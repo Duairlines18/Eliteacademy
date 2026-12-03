@@ -186,6 +186,8 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await readable(page.locator('.du-att .att-day-tabs button.active'),'selected attendance day');
   await readable(page.locator('.du-att .att-compact-row strong').first(),'attendance athlete name');
   await page.locator('#du-school-technique-review #school-send').waitFor();
+  await page.locator('#school-stats').filter({hasText:'0 submitted this week · 0 reviewed · 0 waiting'}).waitFor();checks++;
+  ok(await page.locator('#school-filters button').count()===3,'authenticated coach video review list loaded');
   await paper(page.locator('#du-school-technique-review>section'),'technique review');
   await readable(page.locator('#du-school-technique-review h3'),'technique review heading');
   await readable(page.locator('#school-send'),'technique review submit action');
