@@ -76,7 +76,7 @@
     if(school)return true;
     return audience==='private-athlete'&&delivery?.model==='private-athlete'&&delivery.copyWorkout===true;
   }
-  function copyWorkout({athleteName,week,session={},sections=[],group=''}){
+  function copyWorkout({athleteName,week,session={},sections=[],group='',includeDemos=true}){
     const heading=['Week '+String(week??'to confirm'),text(session.day),text(session.title)].filter(Boolean).join(' · ');
     const lines=['DU AIRLINES ELITE ACADEMY',text(athleteName)||'Assigned school programme',heading];
     if(group)lines.push('Training group: '+group);
@@ -87,7 +87,7 @@
         const title=text(item.title)||'Exercise';
         lines.push((index+1)+'. '+(item.group?'['+item.group+'] ':'')+title+(item.dosage?' — '+item.dosage:'')+(item.rest?' · Rest: '+item.rest:''));
         const demos=Array.isArray(item.demos)?item.demos:[{title:item.title,url:item.videoUrl,id:item.videoId}];
-        for(const demo of demos){
+        for(const demo of (includeDemos?demos:[])){
           const url=safeVideo(demo.url,demo.id),demoTitle=text(demo.title);
           if(url)lines.push('   Demo'+(demoTitle&&demoTitle!==title?' ('+demoTitle+')':'')+': '+url);
         }

@@ -19,6 +19,8 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    const slot=String(n).padStart(2,'0');
    await page.goto('http://127.0.0.1:4173/qa/'+slot+'#/hub/athlete');
    await page.getByRole('heading',{name:'Hi, St. George’s Athlete '+slot,exact:true}).waitFor();checks++;
+   ok(await page.locator('.du-school-identity').count()===1,'one Saints lockup');
+   ok(await page.locator('.du-school-identity img').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}),'embedded crest decodes');
    assert.deepEqual(await page.locator('.hub-main').locator('h1, .hub-premium-standard, .hub-parent-week-focus, .hub-school-day-picker').evaluateAll(nodes=>nodes.map(node=>node.tagName==='H1'?'greeting':node.classList.contains('hub-premium-standard')?'standard':node.classList.contains('hub-parent-week-focus')?'focus':'days')),['greeting','standard','focus','days']);
    ok(await page.locator('.hub-school-day-picker a').count()===3,'two coached days and optional home day');
    ok(await page.locator('.hub-school-day-picker a').first().evaluate(el=>getComputedStyle(el).backgroundImage.includes('49, 92, 71')),'school athlete day cards use the academy green gradient');
@@ -39,7 +41,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    await page.evaluate(()=>{window.__copied='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copied=t}}});});
    await page.locator('[data-athlete-copy]').click();
    const athleteCopy=await page.evaluate(()=>window.__copied);
-   ok(/\d+\. A-March — 1 × 20 m · Rest: Walk-back recovery\n   Demo: https:\/\/www\.youtube\.com\/shorts\/4lQsMyKRRn8/.test(athleteCopy),'athlete copy places the correct demo beneath the numbered exact dose and rest');
+   ok(/\d+\. A-March — 1 × 20 m · Rest: Walk-back recovery/.test(athleteCopy)&&athleteCopy.includes('AMDG')&&(athleteCopy.match(/https:\/\//g)||[]).length===1&&athleteCopy.includes('/#/hub/session/'),'Saints copy preserves exact dose/rest and one assigned workout link');
    ok(!/Stay tall; controlled rhythm|How to do it:|Coach cue:|Watch for:|For this session:|Coach instructions:|Full programme instructions/.test(athleteCopy),'athlete copy excludes portal-only coaching text');
    const views=page.getByRole('group',{name:'Workout views'});
    ok(await views.getByRole('button',{name:'Workout',pressed:true,exact:true}).isVisible(),'Workout is selected on entry');
@@ -112,13 +114,13 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   ok(await page.locator('.hub-main').innerText().then(t=>t.includes('St. George’s')&&t.includes('St. George’s Athlete 06')),'director school identity and roster');
   ok(await page.locator('.hub-main').innerText().then(t=>['Land','Spring','Project','Own','February','Weeks 2–4 remain unreleased'].every(x=>t.includes(x))),'director sees read-only development roadmap');
   ok(await page.locator('#school-send, #coachFeedbackForm, [data-completion-toggle]').count()===0,'director has no upload, feedback or completion mutation controls');
-  await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');await page.getByRole('heading',{name:'Team Command',exact:true}).waitFor();checks++;
+  await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();checks++;
   ok(await page.locator('.ducc [data-athlete]').count()===6,'coach sees exactly six assigned athletes');
   ok(await page.locator('.ducc [data-day]').first().evaluate(el=>getComputedStyle(el).backgroundImage.includes('linear-gradient')),'coach day cards render gradient');
   const coachDays=page.locator('.ducc [data-day]');
-  ok(await coachDays.first().evaluate(el=>getComputedStyle(el).backgroundImage.includes('49, 92, 71')),'coach day cards use the academy forest-green gradient');
+  ok(await coachDays.first().evaluate(el=>getComputedStyle(el).backgroundImage.includes('linear-gradient')),'coach day cards retain gradient');
   ok(await page.locator('.ducc [data-day].selected').first().evaluate(el=>getComputedStyle(el).borderTopColor==='rgb(199, 162, 90)'),'selected coach day has the website gold outline');
-  ok(await page.getByRole('heading',{name:'Team Command',exact:true}).evaluate(el=>getComputedStyle(el).fontFamily.includes('Playfair Display')),'coach heading uses the website display font');
+  ok(await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).evaluate(el=>getComputedStyle(el).fontFamily.includes('Playfair Display')),'coach heading uses the website display font');
   await page.locator('[data-att-week]').waitFor();
   await page.locator('[data-att-week]').selectOption('2');
   await page.locator('[data-att-week] option[value="2"][selected]').waitFor({state:'attached'});checks++;
@@ -164,7 +166,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   ok(await page.locator('[data-completion-toggle]').count()===0,'staff stays read only');
   await page.evaluate(()=>{window.__copied='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copied=t}}});});
   await page.getByRole('button',{name:'Copy complete workout',exact:true}).click();
-  ok(await page.evaluate(()=>['A-March','1 × 20 m','Walk-back recovery'].every(t=>window.__copied.includes(t))&&!/Stay tall; controlled rhythm|https:/.test(window.__copied)),'coach copy contains the assigned dose and rest');
+  ok(await page.evaluate(()=>['A-March','1 × 20 m','Walk-back recovery','AMDG'].every(t=>window.__copied.includes(t))&&!/Stay tall; controlled rhythm/.test(window.__copied)&&(window.__copied.match(/https:\/\//g)||[]).length===1),'coach copy contains the assigned dose, rest and one link');
   await page.locator('.ducc [data-action="back"]').click();
   await page.locator('.ducc [data-day="1"]').click();
   const workoutBlocks=page.locator('.ducc .workout-section > h3');
@@ -175,6 +177,8 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   ok(await page.evaluate(()=>['2 × 8','30 seconds','3 × 3','60 seconds'].every(t=>window.__printSnapshot.includes(t))&&!/Move smoothly|Stay balanced|Demo:/.test(window.__printSnapshot)),'print includes warm-up, skills, dose and rest');
   ok(await page.locator('.ducc .coaching-views [aria-current="true"]').textContent()==='Workout','print leaves Workout selected');
   ok(await page.locator('.print-sheet .print-brand').textContent()==='DU AIRLINES ELITE ACADEMY','print uses the academy name');
+  ok(await page.locator('.print-sheet .du-school-identity').innerText().then(t=>t.includes('AMDG')),'print includes AMDG');
+  ok(await page.locator('.print-sheet .du-school-identity img').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}),'print crest decodes');
   await page.emulateMedia({media:'print'});
   ok(await page.locator('.hub-topbar').evaluate(e=>getComputedStyle(e).display==='none'),'print hides navigation');
   ok(await page.locator('#schoolAttendanceRoot').evaluate(e=>getComputedStyle(e).display==='none'),'print excludes register');

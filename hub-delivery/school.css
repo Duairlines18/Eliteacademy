@@ -41,3 +41,27 @@
  .hub-shell:has(.hub-school-day-intro) .hub-field-session .hub-athlete-movement .hub-quick-toggle{font-size:.72rem;min-height:32px}
  .hub-shell:has(.hub-school-day-intro) .hub-field-session .hub-unified-doses{gap:.2rem}
 }
+
+/* Saints identity: use the academy green frame and high-contrast school paper. */
+.hub-shell[data-school-theme="saints"]{--school-accent:#9b1b30;--school-soft:#ffd5d9;--school-line:#b9878d}
+.du-school-identity{display:flex;align-items:center;gap:1rem;background:#fff;color:#1b211e;border:1px solid #e6d4d5;border-left:5px solid #9b1b30;border-radius:12px;padding:.65rem 1rem;margin:0 0 1rem;min-width:0}
+.du-school-identity img{width:54px;height:92px;object-fit:contain;flex:none}
+.du-school-identity div{display:grid;gap:.15rem;min-width:0}
+.du-school-identity span{font-size:.84rem;font-weight:800;letter-spacing:.14em;color:#901a2d}
+.du-school-identity strong{font-family:Georgia,serif;font-size:clamp(1.15rem,3.5vw,1.65rem);line-height:1.15;color:#901a2d}
+.du-school-identity small{font-size:.82rem;color:#37433b}
+.hub-shell[data-school-theme="saints"] .ducc :is(.workout-section,.panel,.tile,.roster button){background:#fff;color:#202b25;border-color:#d5c2c4}
+.hub-shell[data-school-theme="saints"] .ducc :is(.workout-section,.panel,.tile,.roster button) :is(h2,h3,h4,.row-name,.row-dose,.muted,p){color:#202b25}
+.hub-shell[data-school-theme="saints"] .ducc .workout-row{color:#202b25;border-color:#d5c2c4}
+.hub-shell[data-school-theme="saints"] .ducc .day.selected{background:#fff3f2;color:#86182a;border:2px solid #9b1b30}
+.hub-shell[data-school-theme="saints"] .ducc .day{min-height:48px}
+.hub-shell[data-school-theme="saints"] .hub-athlete-one-sheet .hub-athlete-phase{background:#fff;color:#202b25;border-color:#d5c2c4}
+.hub-shell[data-school-theme="saints"] .hub-athlete-one-sheet .hub-athlete-phase :is(h3,strong,.hub-athlete-movement-line>span,small,p,summary){color:#202b25}
+.hub-shell[data-school-theme="saints"] .hub-athlete-one-sheet .hub-athlete-demo{color:#86182a;text-decoration:underline}
+.hub-shell[data-school-theme="saints"] .hub-athlete-one-sheet button{min-height:44px}
+@media print{
+ .ducc .print-sheet .du-school-identity{border:0;border-bottom:1px solid #777;border-radius:0;padding:0 0 2mm;margin:0 0 2mm;break-inside:avoid}
+ .ducc .print-sheet .du-school-identity img{width:15mm;height:25.5mm}
+ .ducc .print-sheet .du-school-identity span,.ducc .print-sheet .du-school-identity strong,.ducc .print-sheet .du-school-identity small{color:#111!important}
+ .ducc .print-sheet .du-school-identity strong{font-size:13pt}
+}

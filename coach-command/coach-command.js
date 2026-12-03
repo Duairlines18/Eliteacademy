@@ -231,6 +231,8 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
   function mount(host,data,opts={}){
     if(!host||!data||data.role!=='staff'||!data.cohort||!data.programme)throw Error('A validated staff programme response is required.');
     const delivery=global.DuHubDelivery;
+    const schoolIdentity=global.DuPremiumV2;
+    const brand=schoolIdentity?.schoolBrand(data.cohort);
     const programme=data.programme, sessions=Array.isArray(programme.sessions)?programme.sessions:[];
     const exercises=new Map((Array.isArray(data.exercises)?data.exercises:[]).map(e=>[e.code,e]));
     const roster=opts.rosterVerified===true&&Array.isArray(opts.roster)&&opts.roster.every(a=>a&&a.cohort_id===data.cohort.id)?opts.roster:null;
@@ -384,7 +386,7 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
         '<button type="button" class="button" data-action="print-now">Print or save PDF</button>'+
         '<button type="button" class="button secondary" data-action="close-print">Back to workout</button></div>'+
         '<p class="print-help">If the print dialog does not open, use Print in your browser menu.</p>'+
-        '<p class="print-brand">DU AIRLINES ELITE ACADEMY</p><h1>'+esc(week?'Training week':'Training session')+'</h1><p>'+esc(cohortLabel())+'</p>'+
+        (brand?schoolIdentity.schoolBanner(brand):'')+'<p class="print-brand">DU AIRLINES ELITE ACADEMY</p><h1>'+esc(week?'Training week':'Training session')+'</h1><p>'+esc(cohortLabel())+'</p>'+
         '<div'+(week?' class="print-week"':'')+'>'+printable.map(({s,index,blocks})=>
           '<section class="print-day"><h2>'+esc(dayLabel(s,index)+' · '+(s.title||'Workout')+(optional(s)?' · Optional':''))+'</h2>'+
           blocks.map(([title,rows])=>'<h3>'+esc(title)+'</h3><ul>'+rows.map(row=>{
@@ -506,7 +508,7 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
           lines.push((index+1)+'. '+name+(dose?' — '+dose:''));
         });
       });
-      return lines.join('\n').trimEnd();
+      return brand?schoolIdentity.schoolWorkoutText(brand,['Week '+(data.cohort.currentWeek||programme.week||'—'),...lines.slice(2)],String(s.id||'')):lines.join('\n').trimEnd();
     }
     function render(){
       root.dataset.activeView=view;
@@ -518,7 +520,7 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
       }
       const heading=view==='overview'?'Team Command':view==='workout'?'Full Workout':'Athlete Snapshot';
       const header=(view==='workout'?'<header class="workout-header">':'<header><small>DU AIRLINES / COACH ACCESS</small>')+
-        '<h1>'+heading+'</h1><p>'+esc(cohortLabel())+'</p></header>';
+        '<h1>'+esc(brand&&view==='overview'&&txt(data.staffName)?'Hi, '+txt(data.staffName):heading)+'</h1><p>'+esc(cohortLabel())+'</p></header>';
       const canPrintWeek=sessions.some(item=>!item.locked&&sections(item).length);
       const weekPrint=canPrintWeek?'<button class="button secondary" data-action="print-week">Print week</button>':'';
       let body='';
@@ -610,6 +612,8 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
         case 'print-week':showPrint(true,b);return;
         case 'print-now':
           if(!root.querySelectorAll('.print-sheet').length)return;
+          const crest=root.querySelector?.('.print-sheet .du-school-identity img');
+          if(crest?.decode)try{await crest.decode();}catch{/* text identity remains visible */}
           window.print?.();
           return;
         case 'close-print':closePrint();return;
