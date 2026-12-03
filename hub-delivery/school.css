@@ -153,7 +153,7 @@
 #hub-root .hub-shell[data-school-theme="saints"] :is(.hub-athlete-movement,.hub-field-movement,.hub-unified-movement,.hub-school-warmup-item,.hub-quick-item,.hub-unified-shared,.hub-school-warmup-step,.hub-unified-dose-cell,.hub-staff-sheet-group,.hub-staff-sheet-section){background:#fff;color:#202b25;border-color:#ded7d5}
 #hub-root .hub-shell[data-school-theme="saints"] :is(.hub-compact-movement-heading>strong,.hub-athlete-movement-line>span,.hub-athlete-movement-line>strong,.hub-field-movement-main strong,.hub-unified-dose-cell strong,.hub-unified-movement-name,.hub-school-warmup-item strong,.hub-school-prescription-head h3,.hub-unified-overview strong){color:#202b25}
 #hub-root .hub-shell[data-school-theme="saints"] :is(.hub-compact-movement-heading>small,.hub-athlete-movement>small,.hub-athlete-phase-heading span,.hub-unified-phase-title span,.hub-unified-dose-cell small,.hub-school-warmup-item span,.hub-rest-help,.hub-athlete-warmup-hint,.hub-field-movement-main small){color:#515b55}
-#hub-root .hub-shell[data-school-theme="saints"] :is(.hub-athlete-tips,.hub-field-tech,.hub-school-technique,.hub-athlete-demo,.hub-back,.hub-field-links a,.hub-field-day-header>a,.hub-athlete-session-nav a,.hub-quick-toggle,.hub-athlete-warmup>summary:before){color:#901a2d}
+#hub-root .hub-shell[data-school-theme="saints"] :is(.hub-athlete-tips,.hub-field-tech,.hub-school-technique,.hub-athlete-demo,.hub-back,.hub-field-links a,.hub-field-day-header>a,.hub-athlete-session-nav a,.hub-quick-toggle){color:#901a2d}
 #hub-root .hub-shell[data-school-theme="saints"] :is(.hub-exercise-card-v3,.hub-card){border:1px solid #d9d0d0;border-radius:12px}
 #hub-root .hub-shell[data-school-theme="saints"] .hub-library-copy p{color:#515b55}
 #hub-root .hub-shell[data-school-theme="saints"] .hub-library-copy .hub-library-avoid{color:#901a2d!important}
@@ -195,3 +195,25 @@
 #hub-root .hub-shell[data-school-theme="saints"] .hub-private-presentation :is(h3,.hub-private-dose,header p,.hub-private-video-fallback,.hub-private-presentation-empty){color:#901a2d}
 #hub-root .hub-shell[data-school-theme="saints"] .hub-private-presentation :is(.hub-private-video-stage,.hub-compact-demo-stage){background:#111;color:#fff}
 }
+
+@media screen{
+#hub-root .hub-shell[data-school-theme="saints"] .hub-athlete-warmup>summary::before{color:#901a2d}
+#hub-root .hub-shell[data-school-theme="saints"] .school-athlete-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.5rem 0 1rem}
+#hub-root .hub-shell[data-school-theme="saints"] .school-athlete-summary>div{display:grid;gap:.35rem;background:#f5f2ef;border:1px solid #e5dbda;border-radius:11px;padding:.8rem .85rem}
+#hub-root .hub-shell[data-school-theme="saints"] .school-athlete-summary strong{font-size:clamp(25px,6vw,36px);line-height:1;color:#901a2d}
+#hub-root .hub-shell[data-school-theme="saints"] .school-athlete-summary span{font-size:.8rem;line-height:1.3;color:#515b55}
+#hub-root .hub-shell[data-school-theme="saints"] .school-director-session{min-width:0}
+#hub-root .hub-shell[data-school-theme="saints"] .saints-director-session .school-director-open{text-align:right;align-self:center;overflow-wrap:anywhere}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main :is(.hub-athlete-tips p,.hub-field-tech p,.hub-coach-cue,.hub-visible-coach-note,.hub-dose-help,.hub-compact-movement p,.hub-compact-movement details p){color:#202b25}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main :is(.hub-compact-movement details summary,.hub-athlete-warmup>summary,.hub-compact-movement .hub-dose-label){color:#901a2d}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-compact-movement{border-color:#d9d0d0}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-compact-movement details{background:#fff;border-color:#d9d0d0}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-athlete-session-nav{color:#515b55}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-athlete-session-nav span{color:#515b55}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-staff-tabs label{color:#901a2d;border-color:#c8b5b8}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-staff-delivery #hub-staff-sheet:checked~.hub-staff-tabs label[for="hub-staff-sheet"],#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-staff-delivery #hub-staff-movements:checked~.hub-staff-tabs label[for="hub-staff-movements"]{background:#901a2d;color:#fff}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-compact-movement :is(.hub-compact-demo-stage,.hub-private-video-stage){background:#111;color:#fff}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-compact-movement :is(.hub-compact-demo-stage,.hub-private-video-stage) p{color:#fff}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-main .hub-card :is(h3,p){overflow-wrap:anywhere}
+}
+@media screen and (max-width:430px){#hub-root .hub-shell[data-school-theme="saints"] .saints-director-session{grid-template-columns:48px minmax(0,1fr)}#hub-root .hub-shell[data-school-theme="saints"] .saints-director-session .school-director-open{grid-column:2;grid-row:auto;text-align:left}#hub-root .hub-shell[data-school-theme="saints"] .saints-roadmap{grid-template-columns:repeat(2,minmax(0,1fr))}#hub-root .hub-shell[data-school-theme="saints"] .du-att .att-choice{width:44px;min-height:44px}#hub-root .hub-shell[data-school-theme="saints"] .du-att .att-choices{gap:4px}}
