@@ -156,7 +156,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await directorLinks.first().click();
   await page.getByRole('heading',{name:'Movement foundations',exact:true}).waitFor();
   ok(await page.locator('.school-director-readonly').isVisible(),'director workout is explicitly read only');
-  const directorPhase=page.locator('.hub-unified-phase').first();if(!await directorPhase.evaluate(e=>e.open))await directorPhase.locator('summary').click();
+  const directorPhase=page.locator('.hub-unified-phase').first();if(!await directorPhase.evaluate(e=>e.open))await directorPhase.locator(':scope > summary.hub-unified-phase-title').click();
   ok(await page.locator('.hub-unified-field').innerText().then(t=>t.includes('A-March')&&t.includes('1 × 20 m')&&t.includes('Walk-back recovery')),'director sees exact assigned movement, dose and rest');
   ok(await page.locator('[data-athlete-copy],[data-completion-toggle],#du-coach-command-root,#school-send,[data-att-save]').count()===0,'director workout exposes no coach/export/mutation actions');
   await page.getByRole('link',{name:/Back/}).click();
