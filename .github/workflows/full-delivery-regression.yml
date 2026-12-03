@@ -38,6 +38,11 @@ jobs:
           DU_COACHING_ROLLOUT=plain-english-coaching node --test supabase/qa/exercise-coaching.database.mjs
         env:
           PGLITE_MODULE: /tmp/du-checkin-qa/node_modules/@electric-sql/pglite/dist/index.js
+      - name: Build and validate public social preview image
+        run: |
+          python3 -m venv /tmp/du-social-preview
+          /tmp/du-social-preview/bin/pip install Pillow==11.3.0
+          /tmp/du-social-preview/bin/python link-previews/build-card.py
       - name: Full delivery regression tests
         run: |
           set -e
