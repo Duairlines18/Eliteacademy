@@ -26,7 +26,7 @@ const {chromium,webkit}=require('playwright');
    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
    await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4173'?route.continue():route.abort());
    await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');
-   await page.getByRole('heading',{name:'Team Command',exact:true}).waitFor();
+   await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();
    await page.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
    const preview=page.locator('.ducc .print-sheet');
    await page.getByRole('button',{name:'Print week',exact:true}).click();
@@ -40,7 +40,7 @@ const {chromium,webkit}=require('playwright');
    assert.equal(await print.isVisible(),false);
    await page.emulateMedia({media:'screen'});
    await preview.getByRole('button',{name:'Back to workout',exact:true}).click();
-   assert.ok(await page.getByRole('heading',{name:'Team Command',exact:true}).isVisible());
+   assert.ok(await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).isVisible());
    console.log('Coach print preview and print dispatch passed in WebKit at phone width.');
    return;
   }
@@ -61,7 +61,7 @@ const {chromium,webkit}=require('playwright');
     // Hub startup schedules a second render after its account recovery check.
     await page.waitForTimeout(200);
     if(!route.startsWith('session/')){
-     await page.getByRole('heading',{name:'Team Command',exact:true}).waitFor();
+     await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();
      assert.ok(await page.getByText('Synthetic browser test only.',{exact:true}).isVisible());checks++;
      assert.deepEqual(await page.locator('.ducc h1, .ducc .hub-premium-standard, .ducc .hub-parent-week-focus, .ducc .week-head').evaluateAll(nodes=>nodes.map(node=>node.tagName==='H1'?'heading':node.classList.contains('hub-premium-standard')?'standard':node.classList.contains('hub-parent-week-focus')?'focus':'days')),['heading','standard','focus','days']);
      if(evidence&&route==='staff'&&[390,1440].includes(width))
@@ -73,7 +73,7 @@ const {chromium,webkit}=require('playwright');
     await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>window.__copied=t}})});
     await page.locator('.ducc [data-action="copy"]').first().click();
     const copied=await page.evaluate(()=>window.__copied);
-    assert.match(copied,/^DU AIRLINES ELITE ACADEMY\n/);checks++;
+    assert.match(copied,/^\*AMDG\*\n\*ST GEORGE’S COLLEGE\*\nDU AIRLINES ELITE ACADEMY\n/);checks++;
     if(route==='staff'&&width===390){
      await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('Clipboard unavailable')};});
      await page.locator('.ducc [data-action="copy"]').click();
@@ -82,7 +82,7 @@ const {chromium,webkit}=require('playwright');
     }
     assert.match(copied,/WARM-UP\n1\. A-March — 2 × 8 · Rest: 30 seconds/);checks++;
     assert.match(copied,/Snap Down — 3 × 3 · Rest: 60 seconds/);checks++;
-    assert.doesNotMatch(copied,/How to do it|Watch for|Move smoothly|Stay balanced|https:/);checks++;
+    assert.doesNotMatch(copied,/How to do it|Watch for|Move smoothly|Stay balanced/);assert.equal((copied.match(/https:\/\//g)||[]).length,1);assert.match(copied,/#\/hub\/session\//);checks++;
     const selector=page.getByRole('group',{name:'Coaching view'});
     const workout=selector.getByText('Workout',{exact:true});
     const present=selector.getByRole('button',{name:'Present Workout',exact:true});
@@ -273,7 +273,7 @@ const {chromium,webkit}=require('playwright');
     assert.ok((await page.locator('.ducc .workout-head').innerText()).includes('Movement foundations'));checks++;
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'fits viewport');checks++;
     await page.locator('.ducc [data-action="back"]').click();
-    await page.getByRole('heading',{name:'Team Command',exact:true}).waitFor();checks++;
+    await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();checks++;
    }
    await page.goto('http://127.0.0.1:4173/qa/01#/hub/session/fixture-day-1');
    await page.locator('.hub-athlete-one-sheet').waitFor();
