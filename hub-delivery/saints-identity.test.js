@@ -1,0 +1,31 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const identity=require('./premium-v2.js');
+const delivery=require('./delivery.js');
+const saints={id:'3e456205-257e-4954-a5cd-1eb163599bb3'};
+const brand=identity.schoolBrand(saints);
+test('school identity uses authorized cohort identity not a matching school name',()=>{
+ assert.ok(brand);
+ assert.equal(identity.schoolBrand({id:'other',name:'St George’s College'}),null);
+ assert.equal(identity.schoolBrand(null),null);
+ assert.equal(identity.schoolBrand({organization_id:'a827b9b0-bb2b-4429-abaa-98aa32b90e11'}),brand);
+ assert.equal(identity.schoolBanner(null),'');
+ const crest=Buffer.from(brand.crest.split(',')[1],'base64');
+ assert.equal(crest.toString('ascii',0,4),'RIFF');
+ assert.equal(crest.toString('ascii',8,12),'WEBP');
+ assert.equal(crest.readUInt32LE(4)+8,crest.length);
+ assert.match(identity.schoolBanner(brand),/AMDG/);
+});
+test('compact export preserves prescriptions and avoids leaking student details or extra URLs',()=>{
+ const input={athleteName:'Synthetic athlete',week:1,session:{id:'session-1',day:'Day 1',title:'Test'},sections:[{title:'Main',items:[{title:'Test movement',dosage:'3 × 5',rest:'60 seconds',videoUrl:'https://www.youtube.com/watch?v=abcdefghijk'}]}]};
+ const standard=delivery.copyWorkout(input);
+ assert.match(standard,/https:\/\/www.youtube.com/);
+ const compact=delivery.copyWorkout({...input,includeDemos:false});
+ const shared=identity.schoolWorkoutText(brand,compact.split('\n').slice(2),input.session.id);
+ assert.match(shared,/3 × 5 · Rest: 60 seconds/);
+ assert.match(shared,/AMDG/);
+ assert.doesNotMatch(shared,/Synthetic athlete/);
+ assert.equal((shared.match(/https:\/\//g)||[]).length,1);
+ assert.match(shared,/#\/hub\/session\/session-1/);
+ assert.equal(identity.schoolWorkoutText(null,['ordinary'],'session-1'),'ordinary');
+});
