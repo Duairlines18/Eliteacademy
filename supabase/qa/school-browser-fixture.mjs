@@ -9,8 +9,8 @@ import {exchangeAccessCode,bootstrapHub,authorizeSchoolSession,logoutSchoolSessi
 import {schoolCompletionContext} from '../functions/_shared/school-completion.ts';
 const root=process.cwd(),sessions=new Map(),completions=new Map(),codes=new Map(),attendance=new Map();
 const cryptoPort={sha256:async value=>Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(value))).toString('hex'),randomToken:()=>Buffer.from(webcrypto.getRandomValues(new Uint8Array(32))).toString('hex')};
-const cohort={id:'fixture-school',name:'St. George’s — LOCAL TEST FIXTURE',organization_id:'fixture-org',programme_id:'fixture-programme',status:'live',current_week:1};
-const athletes=Array.from({length:6},(_,i)=>({id:'fixture-athlete-'+(i+1),display_name:'St. George’s Athlete 0'+(i+1),athlete_type:'school',organization_id:'fixture-org',cohort_id:cohort.id,access_status:'active',form_tier:null,onboarding_data:{testing_placeholder:true}}));
+const cohort={id:'3e456205-257e-4954-a5cd-1eb163599bb3',name:'St. George’s — LOCAL TEST FIXTURE',organization_id:'a827b9b0-bb2b-4429-abaa-98aa32b90e11',programme_id:'fixture-programme',status:'live',current_week:1};
+const athletes=Array.from({length:6},(_,i)=>({id:'fixture-athlete-'+(i+1),display_name:'St. George’s Athlete 0'+(i+1),athlete_type:'school',organization_id:'a827b9b0-bb2b-4429-abaa-98aa32b90e11',cohort_id:cohort.id,access_status:'active',form_tier:null,onboarding_data:{testing_placeholder:true}}));
 const director={id:'fixture-director',display_name:'Mr Chivandire',access_status:'active',access_profile:'sports_director'};
 const staff={id:'fixture-coach',display_name:'Coach Dube',access_status:'active'};
 const exercise={id:'fixture-march',code:'SPR01',name:'A-March',description:'March forward and lift one knee at a time.',categories:['warm-up','sprint-mechanics'],video_id:'4lQsMyKRRn8',video_url:'https://www.youtube.com/shorts/4lQsMyKRRn8',active:true};
