@@ -65,3 +65,37 @@
  .ducc .print-sheet .du-school-identity span,.ducc .print-sheet .du-school-identity strong,.ducc .print-sheet .du-school-identity small{color:#111!important}
  .ducc .print-sheet .du-school-identity strong{font-size:13pt}
 }
+
+/* Saints visual parity: academy navigation stays forest green; school content is light. */
+@media screen {
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main {
+  --hub-bg:#f7f4f0;--hub-panel:#fff;--hub-panel-2:#f7f1ef;--hub-text:#202b25;
+  --hub-muted:#52605a;--hub-line:#d8c5c7;--hub-gold:#901a2d;--school-paper:#901a2d;
+  --school-soft:#901a2d;--school-line:#d8c5c7;--school-deep:#fff;--school-hero:#fff;
+  background:#f7f4f0;color:#202b25;padding:clamp(1rem,3vw,2rem) 0 4rem;
+ }
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main :is(.ducc,.ducc header,.ducc main,.hub-page-head,.hub-dashboard-head,.hub-field-home-head,.hub-current-week,.hub-premium-standard,.hub-parent-week-focus,.hub-athlete-week-focus,.hub-card,.hub-athlete-session-title,.hub-athlete-phase,.hub-athlete-movement,.saints-director-hero,.saints-director-card,.saints-director-metrics>div,.du-att) {
+  background:#fff;color:#202b25;border-color:#d8c5c7;
+ }
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main :is(h1,h2,.hub-eyebrow,.hub-week-label,.saints-director-kicker,.saints-director-pill,.saints-director-section-head h2,.saints-director-metrics strong,.saints-director-session>span) {color:#901a2d}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main :is(.hub-page-head p,.hub-dashboard-head p,.ducc header p,.ducc .muted,.saints-director-muted,.saints-director-hero-focus,.saints-director-session strong,.saints-director-session small,.saints-director-metrics span,.saints-director-section-head>span,.saints-director-attendance>summary small){color:#52605a}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main :is(.hub-school-day-picker .hub-athlete-day-choice,.ducc [data-day]) {background:linear-gradient(145deg,#fff,#fff4f3);color:#901a2d;border:1px solid #d8c5c7;min-height:48px}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main :is(.hub-school-day-picker .hub-athlete-day-choice.selected,.ducc [data-day].selected){border:2px solid #901a2d;background:#fff0ef;color:#901a2d}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main :is(.hub-athlete-day-choice strong,.hub-school-session-name,.ducc [data-day] strong,.ducc [data-day] span){color:#901a2d}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .ducc .button{background:#901a2d;color:#fff;min-height:44px}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .ducc .button.secondary{background:#fff;color:#901a2d;border:1px solid #b7858e}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .ducc .coaching-views{background:#fff0ef;border-color:#d8c5c7}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .ducc .coaching-views .button[aria-current="true"]{background:#901a2d;color:#fff}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .ducc .coaching-views .button:not([aria-current="true"]){background:#fff;color:#901a2d}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .ducc header small{color:#901a2d}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .ducc header h1{color:#901a2d;font-family:Georgia,serif}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .du-school-identity{border-left:5px solid #901a2d}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .saints-director-hero{border-top:4px solid #901a2d}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .saints-director-roster{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.6rem}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .saints-director-roster li{border:1px solid #e5d6d6;border-radius:9px;padding:.65rem .8rem;display:grid;gap:.2rem;background:#fff}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .saints-director-roster small{color:#52605a;font-size:.78rem}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .saints-director-view :focus-visible{outline:2px solid #901a2d}
+ /* Presenter stays dark for projectors; the track interface is not its background. */
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .ducc .presentation{--hub-text:#f5f1e8;--hub-muted:#d5cbc1;--hub-panel:#17251c;--hub-line:#766a55;color:#f5f1e8}
+ #hub-root .hub-shell[data-school-theme="saints"] .hub-main .ducc .presentation :is(h1,h2){color:#f5f1e8}
+}

@@ -4259,7 +4259,7 @@ document.addEventListener('click',function(e){
 /* SCHOOL_THEME_END */
 </style>
 <script src="/coach-command/coach-command.js?v=20261202-saints"></script>
-<link rel="stylesheet" href="/hub-delivery/school.css?v=20261202-saints">
+<link rel="stylesheet" href="/hub-delivery/school.css?v=20261202-saints-cockpit">
 <script src="/hub-delivery/school-attendance.js?v=20261104-compact"></script>
 <script id="performance-hub-app">
 (function(){
@@ -5279,7 +5279,11 @@ document.addEventListener('click',function(e){
     const metrics='<div class="saints-director-metrics">'+(rosterCount===null?'':'<div><strong>'+rosterCount+'</strong><span>Athletes</span></div>')+'<div><strong>'+coached.length+'</strong><span>Coached sessions</span></div><div><strong>'+optional+'</strong><span>Optional sessions</span></div></div>';
     const sessionCards='<section class="saints-director-card"><div class="saints-director-section-head"><h2>This week’s sessions</h2><span>Coach-led delivery</span></div><div class="saints-director-sessions">'+sessions.map((s,i)=>'<div class="saints-director-session"><span>'+escapeHtml(s.day||'Day '+(i+1))+'</span><strong>'+escapeHtml(s.title||'Training session')+'</strong><small>'+(/optional|recovery|prehab/i.test(s.title||'')?'Optional home session':'Coached session')+'</small></div>').join('')+'</div></section>';
     const participation='<details class="saints-director-card saints-director-attendance"><summary><span><strong>Participation overview</strong><small>Coach-recorded attendance · read only</small></span><span aria-hidden="true">+</span></summary><div id="schoolAttendanceRoot"></div></details>';
-    root.innerHTML=shell('<div class="saints-director-view">'+pageHead('Sports Director','Programme Overview','School leadership view · '+school,'#/hub/staff')+overview+metrics+roadmap+sessionCards+participation+'</div>','dashboard');
+    const directorName=HUB_STATE.staff?.displayName||HUB_STATE.staff?.display_name||'';
+    const roster=Array.isArray(HUB_STATE.roster)?HUB_STATE.roster:null;
+    const squad='<section class="saints-director-card"><div class="saints-director-section-head"><h2>Athlete development roster</h2><span>Authorized school cohort</span></div>'+(roster?'<ul class="saints-director-roster">'+roster.map(a=>'<li><strong>'+escapeHtml(a.display_name||a.full_name||'Athlete')+'</strong><small>'+escapeHtml(a.access_status==='active'?'Access active':'Access inactive')+' · Week '+week+'</small></li>').join('')+'</ul>':'<p>Roster not available yet.</p>')+'<p class="saints-director-muted">Access is not proof of participation or improvement. Use the coach-recorded register to review delivery.</p></section>';
+    const readiness='<section class="saints-director-card"><div class="saints-director-section-head"><h2>Programme readiness</h2><span>Delivery oversight</span></div><p>'+escapeHtml(p.title||'Programme')+'</p><p>Current week: '+escapeHtml(HUB_STATE.contentStatus==='published'?'Published':HUB_STATE.contentStatus==='preparing'?'Preparing': 'Check programme status')+'</p><p class="saints-director-muted">Baseline and performance outcomes will be shown only when recorded and verified. No estimated results.</p></section>';
+    root.innerHTML=shell('<div class="saints-director-view">'+pageHead('Sports Director','Programme Overview',(directorName?'Hi, '+directorName+' · ':'')+'School leadership view · '+school,'#/hub/staff')+overview+metrics+readiness+squad+roadmap+sessionCards+participation+'</div>','dashboard');
     mountSchoolAttendance();
   }
   function renderStaffDashboard(){
