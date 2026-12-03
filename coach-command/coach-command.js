@@ -470,7 +470,7 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
         reviewed.map(({title,rows})=>'<div><h4>'+esc(title)+'</h4>'+renderRows(rows)+'</div>').join('')+
         (sessionDetails?'<h4>Session guidance</h4>'+sessionDetails:'');
       return '<section class="presentation" tabindex="-1" aria-label="Workout presentation">'+
-        '<div class="presentation-toolbar"><span class="presentation-kicker">Present Workout</span>'+
+        '<div class="presentation-toolbar">'+(brand?'<div class="school-present-brand"><img src="'+esc(brand.crest)+'" alt="School crest"><span>'+esc(brand.motto)+'<strong>'+esc(brand.name)+'</strong></span></div>':'')+'<span class="presentation-kicker">Present Workout</span>'+
         '<h2>'+esc(dayLabel(s,day)+' · '+(s.title||'Workout'))+'</h2>'+
         '<span class="presentation-progress" aria-live="polite">'+(slide+1)+' of '+sequence.length+'</span>'+
         '<div class="presentation-actions"><details class="presentation-exports"><summary class="button">Export</summary>'+
@@ -526,8 +526,10 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
       let body='';
       if(view==='overview'){
         const overview=opts.weeklyOverview??(programme.weeklyObjective?'<div class="panel"><h3>Weekly focus</h3><p>'+esc(programme.weeklyObjective)+'</p></div>':'');
-        body=overview+'<div class="week-head"><h2>This week’s sessions</h2>'+weekPrint+'</div>'+weekCards()+
-          (sessions.length?'<div class="panel"><h2>'+esc(s.title||'Session being prepared')+'</h2><p class="muted">'+esc([s.duration,dayLabel(s,day)].filter(Boolean).join(' · '))+'</p><button class="button" data-action="workout">Open full workout →</button></div>':'<p class="muted">No published sessions available yet.</p>')+
+        const available=sessions.length&&!s.locked&&sections(s,true).length>0;
+        const quick=brand?'<section class="school-cockpit-start" aria-label="Coach quick actions"><div class="school-cockpit-metrics"><div><strong>'+esc(roster?String(roster.length).padStart(2,'0'):'—')+'</strong><span>Athlete profiles</span></div><div><strong>'+String(sessions.filter(item=>!optional(item)).length).padStart(2,'0')+'</strong><span>Coached sessions</span></div></div><p class="school-cockpit-selected">'+esc(dayLabel(s,day)+' · '+(s.title||'Session being prepared'))+'</p><button type="button" class="button school-open-workout" data-action="workout"'+(!sessions.length?' disabled':'')+'>Open workout</button><div class="school-quick-actions"><button type="button" class="button secondary" data-action="present"'+(!available?' disabled':'')+'>Present</button><button type="button" class="button secondary" data-action="print"'+(!available?' disabled':'')+'>Print</button><button type="button" class="button secondary" data-action="copy"'+(!available?' disabled':'')+'>Copy</button></div><span role="status" class="school-copy-status"></span></section>':'';
+        body=quick+overview+'<div class="week-head"><h2>This week’s sessions</h2>'+weekPrint+'</div>'+weekCards()+
+          (!brand&&sessions.length?'<div class="panel"><h2>'+esc(s.title||'Session being prepared')+'</h2><p class="muted">'+esc([s.duration,dayLabel(s,day)].filter(Boolean).join(' · '))+'</p><button class="button" data-action="workout">Open full workout →</button></div>':!sessions.length?'<p class="muted">No published sessions available yet.</p>':'')+
           '<div class="panel"><h3>Your squad'+(roster?' · '+active+'/'+roster.length+' active':'')+'</h3>'+
           (roster?'<div class="roster">'+roster.map((a,i)=>'<button data-athlete="'+i+'">'+esc(a.display_name||a.full_name||'Athlete')+'<br><span class="muted">'+esc(a.access_status==='active'?'Active':'Inactive')+'</span></button>').join('')+'</div>':'<p class="muted">Athletes have not been connected to this coach view yet.</p>')+'</div>'+
           '<div class="actions"><a class="button secondary" href="#/hub/coach-feedback">Weekly coach feedback →</a><a class="button secondary" href="#/hub/library">Exercise library →</a></div>';
@@ -595,6 +597,7 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
           container?.querySelector('.hub-copy-fallback')?.remove();
           try{
             await navigator.clipboard.writeText(text);
+            const status=root.querySelector?.('.school-copy-status');if(status)status.textContent='Workout copied — ready for WhatsApp.';
           }catch{
             const field=document.createElement('textarea');
             field.className='hub-copy-fallback';
