@@ -2093,7 +2093,7 @@ footer,
 <!-- DU STORY NAV START --><style>#home-view .du-story-entry{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:1.5rem 0 0;color:var(--cream)}#home-view .du-story-entry>span{display:flex;flex-direction:column;gap:.35rem}#home-view .du-story-entry small{font-size:.6rem;letter-spacing:.16em;color:var(--gold-soft)}#home-view .du-story-entry strong{font:500 1.55rem var(--serif);color:var(--gold-soft)}#home-view .du-story-entry span span{font-size:.8rem;color:var(--sage);max-width:55ch}#home-view .du-story-entry>b{font-size:1.5rem;color:var(--gold-soft);min-width:44px;text-align:center}#home-view .du-story-entry:focus-visible{outline:2px solid var(--gold-soft);outline-offset:6px}#home-view .du-story-entry:hover strong{text-decoration:underline;text-underline-offset:4px}</style><!-- DU STORY NAV END --><script src="/hub-delivery/delivery.js?v=20261118-coaching"></script>
 <link rel="stylesheet" href="/hub-delivery/weekly-checkins.css?v=20261112-dark"><script src="/hub-delivery/weekly-checkins.js?v=20261115-navigation"></script>
 <script src="/hub-delivery/visits.js?v=20261122"></script>
-<script src="/hub-delivery/premium-v2.js?v=20261020"></script>
+<script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
 <link rel="stylesheet" href="/hub-delivery/delivery.css?v=20261122-compact-athlete-demo">
 <link rel="stylesheet" href="/parent-qa/session-card-polish.css">
 <script defer src="/parent-qa/session-card-polish.js"></script>
@@ -4258,8 +4258,8 @@ document.addEventListener('click',function(e){
 #hub-root :is(.hub-dashboard-head h1,.hub-page-head h1,.hub-current-week h2,.hub-section-title,.hub-role-card strong,.hub-session h3){font-family:var(--sans);font-weight:600}
 /* SCHOOL_THEME_END */
 </style>
-<script src="/coach-command/coach-command.js?v=20261122-compact-workout"></script>
-<link rel="stylesheet" href="/hub-delivery/school.css">
+<script src="/coach-command/coach-command.js?v=20261202-saints"></script>
+<link rel="stylesheet" href="/hub-delivery/school.css?v=20261202-saints">
 <script src="/hub-delivery/school-attendance.js?v=20261104-compact"></script>
 <script id="performance-hub-app">
 (function(){
@@ -4700,7 +4700,8 @@ document.addEventListener('click',function(e){
     const p=programme(),a=HUB_STATE.athlete||{},name=a.fullName||a.displayName||HUB_STATE.viewer?.firstName||p.school||'';
     const group=isSharedSchoolViewer()&&session()?.role!=='staff'?schoolGroup():'';
     const scoped={...sessionData,items:group?(sessionData.items||[]).filter(raw=>{const item=parsedGroup(raw);return !item.group||item.group.toLowerCase()===group.toLowerCase();}):sessionData.items};
-    return DuHubDelivery.copyWorkout({athleteName:name,week:p.week,session:scoped,sections:deliverySections(sections),group});
+    const brand=activeSchoolBrand(),copy=DuHubDelivery.copyWorkout({athleteName:brand?'School workout':name,week:p.week,session:scoped,sections:deliverySections(sections),group,includeDemos:!brand});
+    return brand?window.DuPremiumV2.schoolWorkoutText(brand,copy.split('\n').slice(2),String(sessionData.id||'')):copy;
   }
   function athleteWorkoutDemos(item){
     const links=Array.isArray(item.demos)?item.demos:[{title:item.title,url:item.videoUrl,id:item.videoId}];
@@ -4960,12 +4961,9 @@ document.addEventListener('click',function(e){
     return '<header class="hub-topbar"><div class="hub-wrap hub-topbar-row"><a class="hub-brand" href="'+dashboard+'">DU AIRLINES <span>PERFORMANCE HUB</span></a><button class="hub-menu-button" type="button" aria-expanded="false" aria-controls="hubNav">Menu</button><nav class="hub-nav" id="hubNav" aria-label="Performance Hub">'+links.map(x=>'<a href="'+x[1]+'"'+(active===x[0]?' aria-current="page"':'')+'>'+x[2]+'</a>').join('')+'<button class="hub-logout" type="button">Log Out</button></nav></div></header>';
   }
   // SCHOOL_THEME_LOOKUP_START: recognize verified school identity for school-specific layouts.
-  function isSaintsSchool(){
-    const raw=String(HUB_STATE.cohort?.name||HUB_STATE.programme?.school||"");
-    const key=raw.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g," ").trim();
-    return key.startsWith('st georges ');
-  }
-  function shell(content,active){const schoolAttributes=isSaintsSchool()?' class="hub-shell hub-school-themed" data-school-theme="saints"':' class="hub-shell"';return '<div'+schoolAttributes+'>'+nav(active)+'<main class="hub-main"><div class="hub-wrap">'+content+'</div></main></div>';}
+  function activeSchoolBrand(){return isSchoolReferenceViewer()&&session()?.role&&HUB_STATE.cohort?window.DuPremiumV2?.schoolBrand(HUB_STATE.cohort):null;}
+  function isSaintsSchool(){return !!activeSchoolBrand();}
+  function shell(content,active){const brand=activeSchoolBrand(),schoolAttributes=brand?' class="hub-shell hub-school-themed" data-school-theme="saints"':' class="hub-shell"';return '<div'+schoolAttributes+'>'+nav(active)+'<main class="hub-main"><div class="hub-wrap">'+(brand?window.DuPremiumV2.schoolBanner(brand):'')+content+'</div></main></div>';}
   // SCHOOL_THEME_LOOKUP_END
   let HUB_VIDEO_LAST_FOCUS=null;
   let HUB_VIDEO_BODY_OVERFLOW='';
@@ -5302,7 +5300,7 @@ document.addEventListener('click',function(e){
       const coachRoot=root.querySelector('#du-coach-command-root');
       coachRoot.dataset.workoutRoute=location.hash;
       window.DuCoachCommand.mount(coachRoot,{
-        role:'staff',cohort:HUB_STATE.cohort,programme:{...p,sessions:trainingSessions(p)},exercises:EXERCISES
+        role:'staff',staffName:HUB_STATE.staff?.displayName||HUB_STATE.staff?.display_name||HUB_STATE.staff?.fullName||'',cohort:HUB_STATE.cohort,programme:{...p,sessions:trainingSessions(p)},exercises:EXERCISES
       },{initialSessionId,weeklyOverview:weeklyStandard()+weeklyFocus(p.weeklyObjective),rosterVerified:Array.isArray(HUB_STATE.roster),roster:HUB_STATE.roster});
       mountSchoolAttendance();
       return true;
