@@ -42,6 +42,11 @@ jobs:
           node athlete-qa/air-zim.test.cjs
           node coach-command/saved-video-links.test.mjs
           node parent-qa/parent-session.test.cjs
+      - name: Build and validate public social preview image
+        run: |
+          python3 -m venv /tmp/du-social-preview
+          /tmp/du-social-preview/bin/pip install Pillow==11.3.0
+          /tmp/du-social-preview/bin/python link-previews/build-card.py
       - name: Verify public share links
         run: node --test link-previews/links.test.cjs
       - name: Setup Pages
