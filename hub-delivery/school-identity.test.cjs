@@ -29,12 +29,12 @@ test('director oversight explains the four-week skills roadmap without exposing 
 test('Saints layouts apply only to the matching verified school identity',()=>{
  const start=html.indexOf('  // SCHOOL_THEME_LOOKUP_START'),end=html.indexOf('  // SCHOOL_THEME_LOOKUP_END',start);
  assert.ok(start>=0&&end>start);
- const ctx={HUB_STATE:{cohort:{name:'St. George’s — LOCAL TEST FIXTURE'},programme:{school:'Other School'}}};
+ const ctx={session:()=>({role:'athlete'}),isSchoolReferenceViewer:()=>true,window:{DuPremiumV2:require('./premium-v2.js')},HUB_STATE:{cohort:{id:'3e456205-257e-4954-a5cd-1eb163599bb3',name:'St. George’s — LOCAL TEST FIXTURE'},programme:{school:'Other School'}}};
  vm.createContext(ctx);
  vm.runInContext(html.slice(start,end)+';globalThis.isSaintsSchool=isSaintsSchool;',ctx);
  assert.equal(ctx.isSaintsSchool(),true);
  ctx.HUB_STATE.cohort={name:'St George’s College'};
- assert.equal(ctx.isSaintsSchool(),true);
+ assert.equal(ctx.isSaintsSchool(),false);
  ctx.HUB_STATE.cohort={name:'Hillcrest College'};
  assert.equal(ctx.isSaintsSchool(),false);
  ctx.HUB_STATE.cohort=null;ctx.HUB_STATE.programme={school:'Private Athlete'};
