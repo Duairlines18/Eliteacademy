@@ -612,7 +612,7 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
         case 'print-week':showPrint(true,b);return;
         case 'print-now':
           if(!root.querySelectorAll('.print-sheet').length)return;
-          const crest=root.querySelector('.print-sheet .du-school-identity img');
+          const crest=root.querySelector?.('.print-sheet .du-school-identity img');
           if(crest?.decode)try{await crest.decode();}catch{/* text identity remains visible */}
           window.print?.();
           return;
