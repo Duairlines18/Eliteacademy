@@ -15,11 +15,12 @@ const source=extract('  function workoutCoaching(', '  function ')
   +extract('  function visibleNormalizedSections(workout){','  function flattenedWorkoutItems(')
   +extract('  function schoolWorkoutSections(', '  function staffAllGroupsExperience(')
   +extract('  function privateSelfServeViewer(){','  function renderWorkoutExperience(')
+  +extract('  function activeSchoolBrand(){','  function isSaintsSchool(){')
   +extract('  function hubYoutubeEmbed(', '  function openHubVideo(')
   +';globalThis.testApi={compactAthleteWeek,weeklyFocus,visibleNormalizedSections,athleteCopyText,schoolAthleteDelivery,privateSelfServeViewer};';
 let selected='Form 2';
 const context={
-  DuHubDelivery:require('../hub-delivery/delivery.js'),programme:()=>({week:6}),
+  DuHubDelivery:require('../hub-delivery/delivery.js'),window:{DuPremiumV2:require('../hub-delivery/premium-v2.js')},programme:()=>({week:6}),
   escapeHtml:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
   encodeURIComponent,URL,URLSearchParams,location:{hash:'#/hub/session/one',href:'https://duairlineseliteacademy.com/#/hub/session/one'},
   HUB_STATE:{audience:'school',contentStatus:'published'},
@@ -69,6 +70,15 @@ assert.match(copied,/2 × 6/);
 assert.doesNotMatch(copied,/3 × 8|3 × 12/);
 assert.match(copied,/\n\nMAIN STRENGTH\n1\. \[Form 2\] Calf Raise — 2 × 10\n   Demo: https:\/\/www\.youtube\.com\/shorts\/abcdefghijk/);
 assert.doesNotMatch(copied,/Stop when quality falls|javascript:/);
+context.HUB_STATE.cohort={id:'3e456205-257e-4954-a5cd-1eb163599bb3'};
+context.HUB_STATE.athlete={fullName:'Synthetic student'};
+const saintsCopy=api.athleteCopyText({id:'session-1',day:'Day 1',title:'Acceleration'},visible);
+assert.match(saintsCopy,/AMDG/);
+assert.match(saintsCopy,/Calf Raise — 2 × 10/);
+assert.doesNotMatch(saintsCopy,/Synthetic student|youtube\.com|3 × 12/);
+assert.equal((saintsCopy.match(/https:\/\//g)||[]).length,1);
+assert.match(saintsCopy,/#\/hub\/session\/session-1/);
+delete context.HUB_STATE.cohort;delete context.HUB_STATE.athlete;
 selected='Form 3';
 const other=api.visibleNormalizedSections({sections});
 assert.equal(other[1].items.length,1);
