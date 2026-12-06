@@ -14,6 +14,13 @@ export function publicationOperation(input){
     (commit&&!(typeof input.approved_revision==='string'&&revision.test(input.approved_revision))))return null;
   return {rpc:commit?'admin_commit_saved_week_revision':'admin_review_saved_week_revision',args:{p_source:input.source_week_id,p_athlete:input.athlete_id,p_destination:input.destination_week_id,...(commit?{p_approved_revision:input.approved_revision}:{})}};
  }
+ if(action==='review_qa_mirror'||action==='commit_qa_mirror'){
+  const commit=action==='commit_qa_mirror',keys=['action','source_week_id','qa_athlete_id','preview_label',...(commit?['approved_revision']:[])];
+  if(!exact(input,keys)||![input.source_week_id,input.qa_athlete_id].every(v=>typeof v==='string'&&uuid.test(v))||
+    typeof input.preview_label!=='string'||!input.preview_label.trim()||input.preview_label.length>160||
+    (commit&&!(typeof input.approved_revision==='string'&&revision.test(input.approved_revision))))return null;
+  return {rpc:commit?'admin_commit_qa_mirror':'admin_review_qa_mirror',args:{p_source:input.source_week_id,p_qa_athlete:input.qa_athlete_id,p_label:input.preview_label,...(commit?{p_approved_revision:input.approved_revision}:{})}};
+ }
  if(action==='review_week'||action==='commit_week'){
   const commit=action==='commit_week',keys=['action','target_type','target_id','week_number',...(commit?['week_id','approved_revision']:[])];
   if(!exact(input,keys)||!['athlete','cohort'].includes(input.target_type)||typeof input.target_id!=='string'||!uuid.test(input.target_id)||!validWeek(input.week_number)||
