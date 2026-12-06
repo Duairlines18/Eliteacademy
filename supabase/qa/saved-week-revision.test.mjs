@@ -86,7 +86,7 @@ test('actual role grants deny anon and non-coach access to replay ledger and com
  }finally{await db.close();}
 });
 
-const qa='10000000-0000-4000-8000-000000000008', qaUser='10000000-0000-4000-8000-000000000009', label='Pride Mapaya · Week 13 · December 7–13';
+const qa='10000000-0000-4000-8000-000000000008', qaUser='10000000-0000-4000-8000-000000000009', label='Synthetic athlete · Week 13 · Example dates';
 async function qaFixture(){
  const db=await fixture();
  await db.exec(read('./fixtures/qa-copy-week-baseline.sql'));
