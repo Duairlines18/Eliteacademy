@@ -25,6 +25,28 @@ as $payload$
  from public.training_days t where t.programme_week_id=p_week
 $payload$;
 revoke all on function delivery_private.saved_revision_payload(uuid) from public,anon,authenticated;
+-- Explicitly require a canonical row-scoped demo for every structured exercise
+-- in a saved prescription. Free-text running instructions need no demo.
+create function delivery_private.saved_block_video_issues(c jsonb)
+returns setof text language sql stable set search_path to pg_catalog,public
+as $video$
+ select format('Prescription %s: missing or ambiguous canonical video mapping',p.ord)
+ from jsonb_array_elements(case when jsonb_typeof(c->'prescriptions')='array' then c->'prescriptions' else '[]'::jsonb end) with ordinality p(item,ord)
+ where nullif(btrim(p.item->>'exerciseCode'),'') is not null
+ and (select count(*) from public.exercises e
+   join lateral jsonb_array_elements(case when jsonb_typeof(c->'video_links')='array' then c->'video_links' else '[]'::jsonb end) l(item)
+     on l.item->>'item_index'=(p.ord-1)::text and l.item->>'exercise'=e.name
+     and l.item->>'video_url'=e.video_url
+   where e.code=p.item->>'exerciseCode' and delivery_private.has_demo(e)
+     and nullif(btrim(e.video_url),'') is not null)=0
+ union all
+ select format('Prescription %s: duplicate or conflicting video rows',p.ord)
+ from jsonb_array_elements(case when jsonb_typeof(c->'prescriptions')='array' then c->'prescriptions' else '[]'::jsonb end) with ordinality p(item,ord)
+ where nullif(btrim(p.item->>'exerciseCode'),'') is not null
+ and (select count(*) from jsonb_array_elements(case when jsonb_typeof(c->'video_links')='array' then c->'video_links' else '[]'::jsonb end) l(item)
+   where l.item->>'item_index'=(p.ord-1)::text)>1
+$video$;
+revoke all on function delivery_private.saved_block_video_issues(jsonb) from public,anon,authenticated;
 create function public.admin_review_saved_week_revision(p_source uuid,p_athlete uuid,p_destination uuid)
 returns jsonb language plpgsql stable security definer
 set search_path to pg_catalog,public
@@ -81,7 +103,7 @@ begin
   select count(*) into source_blocks from public.session_blocks b join public.training_days t on t.id=b.training_day_id where t.programme_week_id=s.id;
   if source_days<>7 or source_blocks=0 then issues:=array_append(issues,'Source must contain seven days and workout blocks'); end if;
   for v_block in select sb.content,sb.title from public.session_blocks sb join public.training_days td on td.id=sb.training_day_id where td.programme_week_id=s.id loop
-    for issue in select * from delivery_private.block_issues(v_block.content) loop
+    for issue in select * from delivery_private.block_issues(v_block.content) union all select * from delivery_private.saved_block_video_issues(v_block.content) loop
       issues:=array_append(issues,coalesce(v_block.title,'Workout')||': '||issue);
     end loop;
   end loop;
