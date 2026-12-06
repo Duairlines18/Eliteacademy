@@ -72,6 +72,8 @@ jobs:
           name: mandatory-checkin-screenshots
           path: /tmp/checkins-*.png
           if-no-files-found: ignore
+      - name: Verify secure programme publication handoff
+        run: node hub/publication/publication.browser.cjs
       - name: Run real browser smoke checks
         run: node homepage-qa/browser.test.cjs
       - name: Verify dashboard refresh and previous-week feedback on mobile and desktop
