@@ -50,7 +50,9 @@ test('authorized future-week revision preserves block IDs, snapshots old content
  const history=(await db.query("select snapshot from programme_versions where change_note like 'Previous version%'")).rows[0].snapshot;
  assert.equal(history.data.days[0].blocks[0].content.instruction,'Old');
  assert.equal((await db.query('select count(*)::int as n from week_delivery_receipts')).rows[0].n,1);
- await assert.rejects(commit(db,r.approval_revision),/already published next week/);
+ const retry=await commit(db,r.approval_revision);assert.equal(retry.receipt_id,result.receipt_id);assert.equal(retry.previous_version_id,result.previous_version_id);assert.equal(retry.replayed,true);assert.equal(retry.requires_delivery_verification,true);
+ assert.equal((await db.query('select count(*)::int as n from week_delivery_receipts')).rows[0].n,1);
+ assert.equal((await db.query('select count(*)::int as n from programme_versions')).rows[0].n,2);
  }finally{await db.close();}
 });
 test('unauthorized caller is rejected, no writes',async()=>{const db=await fixture();try{
@@ -65,4 +67,21 @@ test('stale approval, hold, completion, shared programme, override and invalid e
  ['insert into athlete_overrides(programme_week_id) values($1)',[dest],/overrides/],
  ["update session_blocks set content=jsonb_build_object('prescriptions',jsonb_build_array(jsonb_build_object('exerciseCode','MISSING','dosage','2 x 8'))) where training_day_id in(select id from training_days where programme_week_id=$1)",[source],/active library demo/]
  ]){const db=await fixture();try{const r=await review(db);await db.query(sql,params);await assert.rejects(commit(db,r.approval_revision),pattern);assert.ok((await blocks(db)).every(b=>b.content.instruction==='Old'));assert.equal((await db.query('select count(*)::int as n from programme_versions')).rows[0].n,0);}finally{await db.close();}}
+});
+
+test('unexpected content rewrite aborts all changes before publication',async()=>{
+ const db=await fixture();try{
+ const r=await review(db);const before=await blocks(db);
+ await db.exec("create function tamper() returns trigger language plpgsql as $$begin new.content:=jsonb_build_object('instruction','Unexpected rewrite');return new;end$$;create trigger tamper before update of content on session_blocks for each row execute function tamper()");
+ await assert.rejects(commit(db,r.approval_revision),/does not match destination readback/);
+ assert.deepEqual(await blocks(db),before);assert.equal((await db.query('select count(*)::int as n from programme_versions')).rows[0].n,0);
+ }finally{await db.close();}
+});
+test('actual role grants deny anon and non-coach access to replay ledger and commit RPC',async()=>{
+ const db=await fixture();try{
+ await db.exec('set role anon');await assert.rejects(review(db),/permission denied/);await assert.rejects(commit(db,'x'),/permission denied/);
+ await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[player]);await db.exec('set role authenticated');
+ await assert.rejects(review(db),/Coach sign-in required/);await assert.rejects(commit(db,'x'),/Coach sign-in required/);await assert.rejects(db.query('select * from delivery_private.saved_week_revision_operations'),/permission denied/);
+ await db.exec('reset role');
+ }finally{await db.close();}
 });
