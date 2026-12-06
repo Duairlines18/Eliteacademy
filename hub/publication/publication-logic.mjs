@@ -13,7 +13,7 @@ export function receiptPair(payload){
 }
 export async function verifyPair(payload,call){
  return Promise.all(receiptPair(payload).map(async([name,id])=>{
-  try{const r=await call({receipt_id:id});if(r.receipt_id!==id||!r.verified_at)throw Error();return {name,id,verified:true,days:r.days,blocks:r.blocks};}
+  try{const r=await call({receipt_id:id});if(r.receipt_id!==id||!r.verified_at)throw Error();return {name,id,verified:true,days:r.days,blocks:r.blocks,exerciseVideoMappings:r.exercise_video_mappings};}
   catch{return {name,id,verified:false};}
  }));
 }
