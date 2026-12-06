@@ -4,6 +4,7 @@ import { loadAccountAssignment } from '../_shared/account-assignment.ts';
 import { prepareBundleForDelivery, shapeBootstrap } from '../_shared/hub-core.ts';
 import { evaluatePrivateAthleteEntitlement, shapePrivateAthleteBootstrap } from '../_shared/private-athlete-core.ts';
 import { shapeParentBootstrap } from '../_shared/parent-core.ts';
+import { verifyDeliveredVideos } from '../_shared/publication-video-readback.mjs';
 
 const headers = {'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS',
   'access-control-allow-headers':'authorization, apikey, content-type, x-client-info',
@@ -48,20 +49,23 @@ Deno.serve(async req => {
     const expectedDays=new Set(expected.days.map((d:any)=>d.day.id));
     const expectedBlocks=new Set(expected.days.flatMap((d:any)=>d.blocks.map((b:any)=>b.id)));
     if (expectedBlocks.size!==bundle.blocks.length || bundle.blocks.some((b:any)=>!expectedBlocks.has(b.id))) throw Error();
+    const videoCounts=[];
     for (const view of views) {
       const sessions=view.programme.sessions;
       if (view.programme.week!==expected.week.week_number || sessions.length!==expectedDays.size ||
         sessions.some((s:any)=>!expectedDays.has(s.id)||s.locked)) throw Error();
       for (const session of sessions) {
-        const blocks=bundle.blocks.filter((b:any)=>b.training_day_id===session.id);
+        const blocks=bundle.blocks.filter((b:any)=>b.training_day_id===session.id).sort((a:any,b:any)=>(a.sort_order||0)-(b.sort_order||0));
         const rows=blocks.flatMap((b:any)=>b.content?.prescriptions||[]).filter((p:any)=>p.exerciseCode);
         if (session.prescriptions.length!==rows.length || rows.some((p:any,i:number)=>
           session.prescriptions[i]?.exerciseCode!==p.exerciseCode || session.prescriptions[i]?.dosage!==p.dosage)) throw Error();
       }
+      videoCounts.push(verifyDeliveredVideos(view,bundle));
     }
+    if (!videoCounts.length || videoCounts.some(c=>c.structured!==videoCounts[0].structured||c.textLinks!==videoCounts[0].textLinks)) throw Error();
     const {data:stamp,error:writeError}=await db.rpc('finish_week_readback',{p_receipt:r.id,p_revision:r.revision});
     if (writeError || !stamp) throw Error();
-    return reply(200,{receipt_id:r.id,verified_at:stamp,days:expectedDays.size,blocks:expectedBlocks.size});
+    return reply(200,{receipt_id:r.id,verified_at:stamp,days:expectedDays.size,blocks:expectedBlocks.size,exercise_video_mappings:videoCounts[0].structured,instruction_video_mappings:videoCounts[0].textLinks});
   } catch {
     return reply(409,{message:'Recipient readback did not match the approved week. Retry verification or review the assignment.'});
   }
