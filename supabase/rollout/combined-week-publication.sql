@@ -4,7 +4,7 @@ begin;
 create function public.admin_review_combined_publication(p_source uuid,p_athlete uuid,p_destination uuid,p_qa_athlete uuid,p_label text)
 returns jsonb language plpgsql stable security definer set search_path to pg_catalog,public
 as $review$
-declare live_review jsonb; qa_review jsonb; s public.programme_weeks; target_name text; plan jsonb;
+declare live_review jsonb; qa_review jsonb; s public.programme_weeks; target_name text; plan jsonb; video_count integer;
 begin
  perform delivery_private.require_coach();
  if p_athlete is not distinct from p_qa_athlete then raise exception 'Live athlete and QA recipient must be distinct'; end if;
@@ -16,7 +16,10 @@ begin
    (select jsonb_agg(jsonb_build_object('title',b.title,'content',b.content) order by b.sort_order,b.id)
     from public.session_blocks b where b.training_day_id=t.id)) order by t.sort_order,t.day_key)
  into plan from public.training_days t where t.programme_week_id=s.id;
- return jsonb_build_object('live',live_review,'qa',qa_review,'athlete_name',target_name,'phase',s.phase,
+ select count(*) into video_count from public.training_days t join public.session_blocks b on b.training_day_id=t.id
+ cross join lateral jsonb_array_elements(case when jsonb_typeof(b.content->'prescriptions')='array' then b.content->'prescriptions' else '[]'::jsonb end) p(item)
+ where t.programme_week_id=s.id and nullif(btrim(p.item->>'exerciseCode'),'') is not null;
+ return jsonb_build_object('exercise_video_mappings',video_count,'live',live_review,'qa',qa_review,'athlete_name',target_name,'phase',s.phase,
    'plan',plan,'issues',coalesce(live_review->'issues','[]'::jsonb)||coalesce(qa_review->'issues','[]'::jsonb));
 end $review$;
 revoke all on function public.admin_review_combined_publication(uuid,uuid,uuid,uuid,text) from public,anon,authenticated;
