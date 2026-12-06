@@ -6,7 +6,7 @@ const review={action:'review_saved_revision',source_week_id:s,athlete_id:a,desti
 const commit={...review,action:'commit_saved_revision',approved_revision:'a'.repeat(64)};
 const request=(body=review,token='coach-token')=>new Request('https://example.test/publish',{method:'POST',headers:{...(token?{authorization:'Bearer '+token}:{}),'content-type':'application/json'},body:JSON.stringify(body)});
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status});
-test('maps only six fixed RPCs with strict IDs, week and approval hash',()=>{
+test('maps only eight fixed RPCs with strict IDs, week and approval hash',()=>{
  assert.equal(publicationOperation(review).rpc,'admin_review_saved_week_revision');
  assert.deepEqual(publicationOperation(commit).args,{p_source:s,p_athlete:a,p_destination:d,p_approved_revision:commit.approved_revision});
  const qaReview={action:'review_qa_mirror',source_week_id:s,qa_athlete_id:a,preview_label:'Week 13'};
@@ -39,4 +39,12 @@ test('returns real RPC receipt unchanged; errors never masquerade as successful 
  const res=await handler(request(commit));assert.equal(res.status,200);assert.deepEqual(await res.json(),receipt);
  const failing=createPublicationHandler({url:'https://project.test',key:'public-key',fetcher:async url=>url.endsWith('/user')?json({id:a}):json({code:'P0001',message:'internal details'},400)});
  const fail=await failing(request(commit));assert.equal(fail.status,409);assert.equal((await fail.json()).code,'PUBLICATION_REJECTED');
+});
+
+test('combined actions bind exact live and QA targets and two independent approval revisions',()=>{
+ const q='10000000-0000-4000-8000-000000000004',input={action:'review_combined',source_week_id:s,athlete_id:a,destination_week_id:d,qa_athlete_id:q,preview_label:'Week 13'};
+ assert.deepEqual(publicationOperation(input),{rpc:'admin_review_combined_publication',args:{p_source:s,p_athlete:a,p_destination:d,p_qa_athlete:q,p_label:'Week 13'}});
+ const both={...input,action:'commit_combined',live_revision:'a'.repeat(64),qa_revision:'b'.repeat(64)};
+ assert.equal(publicationOperation(both).rpc,'admin_commit_combined_publication');
+ for(const invalid of [{...both,qa_revision:''},{...both,qa_athlete_id:a},{...both,actor_id:a},{...input,preview_label:''}])assert.equal(publicationOperation(invalid),null);
 });
