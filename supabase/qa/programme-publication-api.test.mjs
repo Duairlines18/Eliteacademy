@@ -6,9 +6,13 @@ const review={action:'review_saved_revision',source_week_id:s,athlete_id:a,desti
 const commit={...review,action:'commit_saved_revision',approved_revision:'a'.repeat(64)};
 const request=(body=review,token='coach-token')=>new Request('https://example.test/publish',{method:'POST',headers:{...(token?{authorization:'Bearer '+token}:{}),'content-type':'application/json'},body:JSON.stringify(body)});
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status});
-test('maps only four fixed RPCs with strict IDs, week and approval hash',()=>{
+test('maps only six fixed RPCs with strict IDs, week and approval hash',()=>{
  assert.equal(publicationOperation(review).rpc,'admin_review_saved_week_revision');
  assert.deepEqual(publicationOperation(commit).args,{p_source:s,p_athlete:a,p_destination:d,p_approved_revision:commit.approved_revision});
+ const qaReview={action:'review_qa_mirror',source_week_id:s,qa_athlete_id:a,preview_label:'Week 13'};
+ assert.deepEqual(publicationOperation(qaReview),{rpc:'admin_review_qa_mirror',args:{p_source:s,p_qa_athlete:a,p_label:'Week 13'}});
+ assert.equal(publicationOperation({...qaReview,action:'commit_qa_mirror',approved_revision:commit.approved_revision}).rpc,'admin_commit_qa_mirror');
+ for(const invalid of [{...qaReview,preview_label:''},{...qaReview,preview_label:'a'.repeat(161)},{...qaReview,qa_athlete_id:'not-an-id'},{...qaReview,action:'commit_qa_mirror'},{...qaReview,target_id:d}])assert.equal(publicationOperation(invalid),null);
  assert.equal(publicationOperation({action:'review_week',target_type:'athlete',target_id:a,week_number:13}).rpc,'admin_review_week');
  assert.equal(publicationOperation({action:'commit_week',target_type:'cohort',target_id:a,week_number:1,week_id:d,approved_revision:commit.approved_revision}).rpc,'admin_commit_week');
  for(const invalid of [{...commit,approved_revision:'bad'},{...review,actor_id:a},{...review,destination_week_id:'not-an-id'},{action:'execute_sql'},{...review,action:'admin_publish_programme_week'},{action:'review_week',target_type:'athlete',target_id:a,week_number:0}])assert.equal(publicationOperation(invalid),null);
