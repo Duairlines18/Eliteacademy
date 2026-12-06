@@ -12,11 +12,11 @@ async function fixture(){
  create schema auth; create schema delivery_private;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table admin_profiles(user_id uuid primary key);
- create table programmes(id uuid primary key,status text);
+ create table programmes(id uuid primary key,status text,duration_weeks int default 12);
  create table programme_tiers(id uuid primary key,programme_id uuid,name text);
- create table athletes(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,cohort_id uuid,access_status text,parent_user_id uuid,athlete_user_id uuid,access_reason text,payment_status text,exercise_substitutions jsonb);
+ create table athletes(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,cohort_id uuid,access_status text,parent_user_id uuid,athlete_user_id uuid,access_reason text,payment_status text,exercise_substitutions jsonb,athlete_type text,organization_id uuid);
  create table cohorts(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,status text,tier text);
- create table programme_weeks(id uuid primary key,programme_id uuid,tier_id uuid,week_number int,status text,verification_status text,published_at timestamptz,updated_at timestamptz,phase text,weekly_objective text,running_focus text,strength_focus text,event_focus text,athlete_education text);
+ create table programme_weeks(id uuid primary key default gen_random_uuid(),programme_id uuid,tier_id uuid,week_number int,status text,verification_status text,published_at timestamptz,updated_at timestamptz,phase text,weekly_objective text,running_focus text,strength_focus text,event_focus text,athlete_education text,created_at timestamptz default now(),scheduled_for timestamptz);
  create table training_days(id uuid primary key default gen_random_uuid(),programme_week_id uuid,day_key text,title text,intensity text,objective text,duration text,sort_order int,playlist_id text,playlist_url text);
  create table session_blocks(id uuid primary key default gen_random_uuid(),training_day_id uuid,block_type text,title text,saved_block_id uuid,content jsonb,athlete_note text,staff_note text,admin_note text,sort_order int);
  create table exercises(id uuid primary key default gen_random_uuid(),code text,name text,active boolean,video_url text,video_id text);
@@ -27,7 +27,7 @@ async function fixture(){
  create table programme_versions(id uuid primary key default gen_random_uuid(),programme_week_id uuid,snapshot jsonb,change_note text,changed_by uuid);
  create table week_delivery_receipts(id uuid primary key default gen_random_uuid(),programme_week_id uuid,target_type text,target_id uuid,revision text,approved_by uuid,version_id uuid,verified_at timestamptz);
  insert into admin_profiles values ('${coach}');
- insert into programmes values ('${p1}','live'),('${p2}','live');
+ insert into programmes(id,status) values ('${p1}','live'),('${p2}','live');
  insert into athletes(id,programme_id,current_week,access_status,athlete_user_id,access_reason,payment_status) values ('${athlete}','${p2}',12,'active','${player}','complimentary','not_required');
  insert into programme_weeks(id,programme_id,week_number,status,published_at,phase) values ('${source}','${p1}',13,'draft',null,'New'),('${dest}','${p2}',13,'live',now(),'Old');
  insert into training_days(programme_week_id,day_key,title,sort_order) select w.id,'day-'||n,w.phase,n from programme_weeks w cross join generate_series(1,7)n;
@@ -83,5 +83,47 @@ test('actual role grants deny anon and non-coach access to replay ledger and com
  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[player]);await db.exec('set role authenticated');
  await assert.rejects(review(db),/Coach sign-in required/);await assert.rejects(commit(db,'x'),/Coach sign-in required/);await assert.rejects(db.query('select * from delivery_private.saved_week_revision_operations'),/permission denied/);
  await db.exec('reset role');
+ }finally{await db.close();}
+});
+
+const qa='10000000-0000-4000-8000-000000000008', qaUser='10000000-0000-4000-8000-000000000009', label='Pride Mapaya · Week 13 · December 7–13';
+async function qaFixture(){
+ const db=await fixture();
+ await db.exec(read('./fixtures/qa-copy-week-baseline.sql'));
+ await db.exec(read('../rollout/qa-saved-week-mirror.sql'));
+ await db.query("insert into athletes(id,programme_id,current_week,access_status,athlete_user_id,access_reason,payment_status,athlete_type) values($1,$2,10,'active',$3,'complimentary','not_required','private')",[qa,p1,qaUser]);
+ await db.query('insert into delivery_private.qa_preview_targets values($1,$2,true)',[qa,p1]);
+ return db;
+}
+const qaReview=async(db,target=qa)=>(await db.query('select public.admin_review_qa_mirror($1,$2,$3) as result',[source,target,label])).rows[0].result;
+const qaCommit=async(db,token,previewLabel=label)=>(await db.query('select public.admin_commit_qa_mirror($1,$2,$3,$4) as result',[source,qa,previewLabel,token])).rows[0].result;
+test('QA mirror copies seven days into next isolated slot, preserves source and real athlete, and replays receipt',async()=>{
+ const db=await qaFixture();try{
+  const before=await blocks(db);const r=await qaReview(db);assert.deepEqual(r.issues,[]);assert.equal(r.preview_week_number,11);assert.equal(r.source_week_number,13);
+  const result=await qaCommit(db,r.approval_revision);assert.ok(result.receipt_id);assert.equal(result.week_number,11);
+  assert.equal((await db.query('select current_week from athletes where id=$1',[qa])).rows[0].current_week,11);
+  assert.equal((await db.query('select current_week from athletes where id=$1',[athlete])).rows[0].current_week,12);
+  assert.equal((await db.query('select status from programme_weeks where id=$1',[source])).rows[0].status,'draft');
+  const mirror=(await db.query('select id,phase,status from programme_weeks where programme_id=$1 and week_number=11',[p1])).rows[0];
+  assert.equal(mirror.phase,label);assert.equal(mirror.status,'live');
+  assert.equal((await db.query('select delivery_private.saved_revision_payload($1)=delivery_private.saved_revision_payload($2) as identical',[source,mirror.id])).rows[0].identical,true);
+  assert.deepEqual(await blocks(db),before);
+  const retry=await qaCommit(db,r.approval_revision);assert.equal(retry.receipt_id,result.receipt_id);assert.equal(retry.replayed,true);
+  await assert.rejects(qaCommit(db,r.approval_revision,'different label'),/Replay label differs/);
+  assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,1);
+ }finally{await db.close();}
+});
+test('QA mirror fails closed for non-QA recipients, active holds, occupied slots and stale approvals',async()=>{
+ const db=await qaFixture();try{
+  await assert.rejects(qaReview(db,athlete),/configured isolated QA athlete/);
+  const r=await qaReview(db);
+  await db.query('insert into weekly_checkin_holds values($1,null)',[qa]);await assert.rejects(qaCommit(db,r.approval_revision),/readiness hold/);
+  await db.exec('delete from weekly_checkin_holds');
+  await db.query("insert into programme_weeks(programme_id,week_number,status,published_at) values($1,11,'live',now())",[p1]);await assert.rejects(qaCommit(db,r.approval_revision),/contains existing work/);
+  await db.query('delete from programme_weeks where programme_id=$1 and week_number=11',[p1]);
+  await db.query("update programme_weeks set phase='Edited' where id=$1",[source]);await assert.rejects(qaCommit(db,r.approval_revision),/QA review changed/);
+  assert.equal((await db.query('select current_week from athletes where id=$1',[qa])).rows[0].current_week,10);
+  assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[player]);await assert.rejects(qaReview(db),/Coach sign-in required/);
  }finally{await db.close();}
 });
