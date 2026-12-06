@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
+const {PGlite}=await import(pathToFileURL(process.env.PGLITE_MODULE||'/tmp/du-checkin-qa/node_modules/@electric-sql/pglite/dist/index.js'));
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
+const source='10000000-0000-4000-8000-000000000001', dest='10000000-0000-4000-8000-000000000002', athlete='10000000-0000-4000-8000-000000000003', coach='10000000-0000-4000-8000-000000000004', player='10000000-0000-4000-8000-000000000005', p1='10000000-0000-4000-8000-000000000006', p2='10000000-0000-4000-8000-000000000007';
+async function fixture(){
+ const db=new PGlite();
+ await db.exec(`
+ create role anon; create role authenticated;
+ create schema auth; create schema delivery_private;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create table admin_profiles(user_id uuid primary key);
+ create table programmes(id uuid primary key,status text);
+ create table programme_tiers(id uuid primary key,programme_id uuid,name text);
+ create table athletes(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,cohort_id uuid,access_status text,parent_user_id uuid,athlete_user_id uuid,access_reason text,payment_status text,exercise_substitutions jsonb);
+ create table cohorts(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,status text,tier text);
+ create table programme_weeks(id uuid primary key,programme_id uuid,tier_id uuid,week_number int,status text,verification_status text,published_at timestamptz,updated_at timestamptz,phase text,weekly_objective text,running_focus text,strength_focus text,event_focus text,athlete_education text);
+ create table training_days(id uuid primary key default gen_random_uuid(),programme_week_id uuid,day_key text,title text,intensity text,objective text,duration text,sort_order int,playlist_id text,playlist_url text);
+ create table session_blocks(id uuid primary key default gen_random_uuid(),training_day_id uuid,block_type text,title text,saved_block_id uuid,content jsonb,athlete_note text,staff_note text,admin_note text,sort_order int);
+ create table exercises(id uuid primary key default gen_random_uuid(),code text,name text,active boolean,video_url text,video_id text);
+ create table weekly_checkin_holds(athlete_id uuid,released_at timestamptz);
+ create table athlete_overrides(programme_week_id uuid,training_day_id uuid,session_block_id uuid);
+ create table cohort_overrides(programme_week_id uuid,training_day_id uuid,session_block_id uuid);
+ create table workout_item_completions(athlete_id uuid,user_id uuid,week_number int);
+ create table programme_versions(id uuid primary key default gen_random_uuid(),programme_week_id uuid,snapshot jsonb,change_note text,changed_by uuid);
+ create table week_delivery_receipts(id uuid primary key default gen_random_uuid(),programme_week_id uuid,target_type text,target_id uuid,revision text,approved_by uuid,version_id uuid,verified_at timestamptz);
+ insert into admin_profiles values ('${coach}');
+ insert into programmes values ('${p1}','live'),('${p2}','live');
+ insert into athletes(id,programme_id,current_week,access_status,athlete_user_id,access_reason,payment_status) values ('${athlete}','${p2}',12,'active','${player}','complimentary','not_required');
+ insert into programme_weeks(id,programme_id,week_number,status,published_at,phase) values ('${source}','${p1}',13,'draft',null,'New'),('${dest}','${p2}',13,'live',now(),'Old');
+ insert into training_days(programme_week_id,day_key,title,sort_order) select w.id,'day-'||n,w.phase,n from programme_weeks w cross join generate_series(1,7)n;
+ insert into session_blocks(training_day_id,block_type,title,content,sort_order) select t.id,'main',t.title,jsonb_build_object('instruction',t.title),1 from training_days t;
+ `);
+ await db.exec(read('./fixtures/saved-week-revision-baseline.sql'));
+ await db.exec(read('../rollout/saved-week-revision.sql'));
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[coach]);
+ return db;
+}
+const review=async db=>(await db.query('select public.admin_review_saved_week_revision($1,$2,$3) as result',[source,athlete,dest])).rows[0].result;
+const commit=async(db,token)=>(await db.query('select public.admin_commit_saved_week_revision($1,$2,$3,$4) as result',[source,athlete,dest,token])).rows[0].result;
+const blocks=async db=>(await db.query('select b.id,b.content from session_blocks b join training_days d on d.id=b.training_day_id where d.programme_week_id=$1 order by d.sort_order',[dest])).rows;
+test('authorized future-week revision preserves block IDs, snapshots old content, advances assignment and issues receipt',async()=>{
+ const db=await fixture();try{
+ const before=await blocks(db);const r=await review(db);assert.deepEqual(r.issues,[]);assert.equal(r.source_days,7);
+ const result=await commit(db,r.approval_revision);assert.ok(result.receipt_id);assert.ok(result.previous_version_id);
+ const after=await blocks(db);assert.deepEqual(after.map(b=>b.id),before.map(b=>b.id));assert.ok(after.every(b=>b.content.instruction==='New'));
+ assert.equal((await db.query('select current_week from athletes')).rows[0].current_week,13);
+ const history=(await db.query("select snapshot from programme_versions where change_note like 'Previous version%'")).rows[0].snapshot;
+ assert.equal(history.data.days[0].blocks[0].content.instruction,'Old');
+ assert.equal((await db.query('select count(*)::int as n from week_delivery_receipts')).rows[0].n,1);
+ await assert.rejects(commit(db,r.approval_revision),/already published next week/);
+ }finally{await db.close();}
+});
+test('unauthorized caller is rejected, no writes',async()=>{const db=await fixture();try{
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[player]);await assert.rejects(review(db),/Coach sign-in required/);await assert.rejects(commit(db,'x'),/Coach sign-in required/);assert.ok((await blocks(db)).every(b=>b.content.instruction==='Old'));
+ }finally{await db.close();}});
+test('stale approval, hold, completion, shared programme, override and invalid exercise each block writes',async()=>{
+ for(const [sql,params,pattern] of [
+ ["update session_blocks set content=jsonb_build_object('instruction','Edited') where training_day_id in(select id from training_days where programme_week_id=$1)",[source],/changed; review again/],
+ ['insert into weekly_checkin_holds values($1,null)',[athlete],/readiness hold/],
+ ['insert into workout_item_completions values($1,null,13)',[athlete],/completion records/],
+ ["insert into cohorts(id,programme_id,status) values(gen_random_uuid(),$1,'live')",[p2],/Shared programme/],
+ ['insert into athlete_overrides(programme_week_id) values($1)',[dest],/overrides/],
+ ["update session_blocks set content=jsonb_build_object('prescriptions',jsonb_build_array(jsonb_build_object('exerciseCode','MISSING','dosage','2 x 8'))) where training_day_id in(select id from training_days where programme_week_id=$1)",[source],/active library demo/]
+ ]){const db=await fixture();try{const r=await review(db);await db.query(sql,params);await assert.rejects(commit(db,r.approval_revision),pattern);assert.ok((await blocks(db)).every(b=>b.content.instruction==='Old'));assert.equal((await db.query('select count(*)::int as n from programme_versions')).rows[0].n,0);}finally{await db.close();}}
+});
