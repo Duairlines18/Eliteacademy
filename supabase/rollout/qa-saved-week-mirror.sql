@@ -70,7 +70,7 @@ begin
      issues:=array_append(issues,'Source must have seven unique days and unambiguous populated blocks');
  end if;
  for v_block in select b.content,b.title from public.session_blocks b join public.training_days t on t.id=b.training_day_id where t.programme_week_id=s.id loop
-   for issue in select * from delivery_private.block_issues(v_block.content) loop
+   for issue in select * from delivery_private.block_issues(v_block.content) union all select * from delivery_private.saved_block_video_issues(v_block.content) loop
      issues:=array_append(issues,coalesce(v_block.title,'Workout')||': '||issue);
    end loop;
  end loop;
