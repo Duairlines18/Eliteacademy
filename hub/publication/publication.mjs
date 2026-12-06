@@ -39,7 +39,7 @@ async function load(){
   text(status,'Checking both destinations…');const r=await call('programme-publication',{action:'review_combined',...request});
   if(r.live?.source_week_id!==request.source_week_id||r.live?.destination_week_id!==request.destination_week_id||r.qa?.qa_athlete_id!==request.qa_athlete_id||r.qa?.preview_label!==request.preview_label)throw Error('Review target mismatch.');
   text($('heading'),r.athlete_name+' · Week '+r.live.week_number+' · '+r.phase);
-  text($('summary'),r.live.source_days+' days · '+r.live.source_blocks+' blocks · QA slot '+r.qa.preview_week_number+' · '+r.qa.preview_label);
+  text($('summary'),r.live.source_days+' days · '+r.live.source_blocks+' blocks · '+r.exercise_video_mappings+' exercise demos · QA slot '+r.qa.preview_week_number+' · '+r.qa.preview_label);
   for(const issue of r.issues||[])$('issues').append(node('li',issue));
   renderPlan(r.plan);
   review.hidden=false;approved=Array.isArray(r.issues)&&r.issues.length===0&&r.plan?.length===7?r:null;
@@ -50,7 +50,7 @@ async function verify(){
  if(!receipts||busy)return;busy=true;$('verify').disabled=true;
  try{
   const rows=await verifyPair(receipts,b=>call('verify-week-delivery',b));
-  text($('receipts'),rows.map(r=>r.name+' · '+r.id+' · '+(r.verified?'Verified · '+r.days+' days · '+r.blocks+' blocks':'Committed; delivery verification outstanding')).join('\n'));
+  text($('receipts'),rows.map(r=>r.name+' · '+r.id+' · '+(r.verified?'Verified · '+r.days+' days · '+r.blocks+' blocks · '+r.exerciseVideoMappings+' exercise demos':'Committed; delivery verification outstanding')).join('\n'));
   text(status,rows.every(r=>r.verified)?'Both destinations committed and delivery verified.':'Publication committed. One or more delivery verifications need retry.');
  }finally{busy=false;$('verify').disabled=false;}
 }
