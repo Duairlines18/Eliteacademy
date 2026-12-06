@@ -14,7 +14,7 @@ async function fixture(){
  create table admin_profiles(user_id uuid primary key);
  create table programmes(id uuid primary key,status text,duration_weeks int default 12);
  create table programme_tiers(id uuid primary key,programme_id uuid,name text);
- create table athletes(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,cohort_id uuid,access_status text,parent_user_id uuid,athlete_user_id uuid,access_reason text,payment_status text,exercise_substitutions jsonb,athlete_type text,organization_id uuid);
+ create table athletes(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,cohort_id uuid,access_status text,parent_user_id uuid,athlete_user_id uuid,access_reason text,payment_status text,exercise_substitutions jsonb,athlete_type text,organization_id uuid,full_name text,display_name text);
  create table cohorts(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,status text,tier text);
  create table programme_weeks(id uuid primary key default gen_random_uuid(),programme_id uuid,tier_id uuid,week_number int,status text,verification_status text,published_at timestamptz,updated_at timestamptz,phase text,weekly_objective text,running_focus text,strength_focus text,event_focus text,athlete_education text,created_at timestamptz default now(),scheduled_for timestamptz);
  create table training_days(id uuid primary key default gen_random_uuid(),programme_week_id uuid,day_key text,title text,intensity text,objective text,duration text,sort_order int,playlist_id text,playlist_url text);
@@ -91,6 +91,8 @@ async function qaFixture(){
  const db=await fixture();
  await db.exec(read('./fixtures/qa-copy-week-baseline.sql'));
  await db.exec(read('../rollout/qa-saved-week-mirror.sql'));
+ await db.exec(read('../rollout/combined-week-publication.sql'));
+ await db.query("update athletes set full_name='Synthetic athlete' where id=$1",[athlete]);
  await db.query("insert into athletes(id,programme_id,current_week,access_status,athlete_user_id,access_reason,payment_status,athlete_type) values($1,$2,10,'active',$3,'complimentary','not_required','private')",[qa,p1,qaUser]);
  await db.query('insert into delivery_private.qa_preview_targets values($1,$2,true)',[qa,p1]);
  return db;
@@ -125,5 +127,28 @@ test('QA mirror fails closed for non-QA recipients, active holds, occupied slots
   assert.equal((await db.query('select current_week from athletes where id=$1',[qa])).rows[0].current_week,10);
   assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[player]);await assert.rejects(qaReview(db),/Coach sign-in required/);
+ }finally{await db.close();}
+});
+
+const combinedReview=async db=>(await db.query('select public.admin_review_combined_publication($1,$2,$3,$4,$5) as result',[source,athlete,dest,qa,label])).rows[0].result;
+const combinedCommit=async(db,r)=>(await db.query('select public.admin_commit_combined_publication($1,$2,$3,$4,$5,$6,$7) as result',[source,athlete,dest,qa,label,r.live.approval_revision,r.qa.approval_revision])).rows[0].result;
+test('combined review includes the exact saved plan and both target slots; one commit and retry return two unchanged receipts',async()=>{
+ const db=await qaFixture();try{
+  const r=await combinedReview(db);assert.deepEqual(r.issues,[]);assert.equal(r.athlete_name,'Synthetic athlete');assert.equal(r.phase,'New');assert.equal(r.plan.length,7);assert.equal(r.plan[0].blocks[0].content.instruction,'New');assert.equal(r.live.week_number,13);assert.equal(r.qa.preview_week_number,11);
+  const first=await combinedCommit(db,r);assert.ok(first.live.receipt_id);assert.ok(first.qa.receipt_id);assert.notEqual(first.live.receipt_id,first.qa.receipt_id);
+  const retry=await combinedCommit(db,r);assert.equal(retry.live.receipt_id,first.live.receipt_id);assert.equal(retry.qa.receipt_id,first.qa.receipt_id);
+  assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,2);
+ }finally{await db.close();}
+});
+test('combined publication rolls back the live revision if the QA commit fails after live mutation',async()=>{
+ const db=await qaFixture();try{
+  const r=await combinedReview(db);const before=await blocks(db);
+  await db.query("insert into programme_weeks(programme_id,week_number,status,published_at) values($1,11,'live',now())",[p1]);
+  await assert.rejects(combinedCommit(db,r),/contains existing work/);
+  assert.deepEqual(await blocks(db),before);
+  assert.equal((await db.query('select current_week from athletes where id=$1',[athlete])).rows[0].current_week,12);
+  assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
+  assert.equal((await db.query('select count(*)::int n from programme_versions')).rows[0].n,0);
+  assert.equal((await db.query('select count(*)::int n from delivery_private.saved_week_revision_operations')).rows[0].n,0);
  }finally{await db.close();}
 });
