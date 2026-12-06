@@ -2,6 +2,29 @@
 -- Requires the existing delivery_private helpers and admin_commit_week.
 -- Deploy only after isolated database and authenticated regression tests.
 begin;
+-- Private replay ledger: never accessible to an ordinary portal client.
+create table delivery_private.saved_week_revision_operations (
+  source_week_id uuid not null,
+  athlete_id uuid not null,
+  destination_week_id uuid not null,
+  approval_revision text not null,
+  result jsonb not null,
+  approved_by uuid not null,
+  created_at timestamptz not null default now(),
+  primary key(source_week_id,athlete_id,destination_week_id,approval_revision)
+);
+revoke all on delivery_private.saved_week_revision_operations from public,anon,authenticated;
+-- Compare the delivered payload, ignoring identity and local block numbering.
+create function delivery_private.saved_revision_payload(p_week uuid)
+returns jsonb language sql stable set search_path to pg_catalog,public
+as $
+ select coalesce(jsonb_agg(jsonb_build_object('day',to_jsonb(t)-array['id','programme_week_id'],
+   'blocks',coalesce((select jsonb_agg(to_jsonb(b)-array['id','training_day_id','sort_order'] order by b.sort_order,b.id)
+     from public.session_blocks b where b.training_day_id=t.id),'[]'::jsonb))
+   order by t.sort_order,t.day_key),'[]'::jsonb)
+ from public.training_days t where t.programme_week_id=p_week
+$;
+revoke all on function delivery_private.saved_revision_payload(uuid) from public,anon,authenticated;
 create function public.admin_review_saved_week_revision(p_source uuid,p_athlete uuid,p_destination uuid)
 returns jsonb language plpgsql stable security definer
 set search_path to pg_catalog,public
@@ -83,6 +106,13 @@ begin
   lock table public.programmes,public.programme_tiers,public.exercises,public.weekly_checkin_holds in share mode;
   lock table public.training_days,public.session_blocks in share row exclusive mode;
   lock table public.workout_item_completions,public.athlete_overrides,public.cohort_overrides in share mode;
+  select op.result into result from delivery_private.saved_week_revision_operations op
+    where op.source_week_id=p_source and op.athlete_id=p_athlete and op.destination_week_id=p_destination
+      and op.approval_revision=p_approved_revision;
+  if found then
+    -- A replay is the original receipt, never a fresh delivery verification.
+    return result||jsonb_build_object('replayed',true,'requires_delivery_verification',true);
+  end if;
   r:=public.admin_review_saved_week_revision(p_source,p_athlete,p_destination);
   if jsonb_array_length(r->'issues')<>0 then raise exception 'Revision blocked: %',r->'issues'; end if;
   if p_approved_revision is null or p_approved_revision is distinct from r->>'approval_revision' then
@@ -108,11 +138,17 @@ begin
   update public.session_blocks b set block_type=x.block_type,title=x.title,saved_block_id=x.saved_block_id,
     content=x.content,athlete_note=x.athlete_note,staff_note=x.staff_note,admin_note=x.admin_note
     from src x join dst y using(day_key,pos) where b.id=y.id;
+  if delivery_private.saved_revision_payload(s.id) is distinct from delivery_private.saved_revision_payload(d.id) then
+    raise exception 'Saved payload does not match destination readback';
+  end if;
   -- Re-review the new payload and use the existing publisher in this same transaction.
   r:=public.admin_review_week('athlete',p_athlete,d.week_number);
   if jsonb_array_length(r->'issues')<>0 then raise exception 'Publication blocked: %',r->'issues'; end if;
   result:=public.admin_commit_week('athlete',p_athlete,d.week_number,d.id,r->>'revision');
-  return result||jsonb_build_object('previous_version_id',old_version,'source_week_id',s.id);
+  result:=result||jsonb_build_object('previous_version_id',old_version,'source_week_id',s.id,'replayed',false,'requires_delivery_verification',true);
+  insert into delivery_private.saved_week_revision_operations(source_week_id,athlete_id,destination_week_id,approval_revision,result,approved_by)
+    values(s.id,p_athlete,d.id,p_approved_revision,result,auth.uid());
+  return result;
 end $$;
 revoke all on function public.admin_commit_saved_week_revision(uuid,uuid,uuid,text) from public,anon,authenticated;
 grant execute on function public.admin_commit_saved_week_revision(uuid,uuid,uuid,text) to authenticated;
