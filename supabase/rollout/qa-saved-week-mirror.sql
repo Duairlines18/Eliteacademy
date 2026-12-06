@@ -41,7 +41,7 @@ begin
    raise exception 'Select a saved unpublished draft from the isolated QA programme';
  end if;
  slot:=a.current_week+1;
- if slot is null or slot<1 or slot>p.duration_weeks or slot=s.week_number then raise exception 'No separate next QA preview slot'; end if;
+ if slot is null or slot<1 or p.duration_weeks is null or slot>p.duration_weeks or slot=s.week_number then raise exception 'No separate next QA preview slot'; end if;
  if exists(select 1 from public.weekly_checkin_holds h where h.athlete_id=a.id and h.released_at is null) then
    issues:=array_append(issues,'QA athlete has an open readiness hold');
  end if;
@@ -96,7 +96,10 @@ begin
  lock table public.workout_item_completions,public.athlete_overrides,public.cohort_overrides,delivery_private.qa_preview_targets in share mode;
  select op.result into result from delivery_private.qa_mirror_operations op where op.source_week_id=p_source
    and op.qa_athlete_id=p_qa_athlete and op.approval_revision=p_approved_revision;
- if found then return result||jsonb_build_object('replayed',true,'requires_delivery_verification',true); end if;
+ if found then
+   if result->>'preview_label' is distinct from p_label then raise exception 'Replay label differs from approved label'; end if;
+   return result||jsonb_build_object('replayed',true,'requires_delivery_verification',true);
+ end if;
  r:=public.admin_review_qa_mirror(p_source,p_qa_athlete,p_label);
  if jsonb_array_length(r->'issues')<>0 then raise exception 'QA mirror blocked: %',r->'issues'; end if;
  if p_approved_revision is null or p_approved_revision is distinct from r->>'approval_revision' then raise exception 'QA review changed; review again'; end if;
