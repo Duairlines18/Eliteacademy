@@ -1,3 +1,12 @@
+CREATE OR REPLACE FUNCTION delivery_private.has_demo(e exercises)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+ select coalesce(e.active and case when nullif(trim(e.video_url),'') is null then e.video_id ~ '^[A-Za-z0-9_-]{11}$'
+ else trim(e.video_url) ~* '^https://(((www\.|m\.)?youtube\.com|(www\.)?youtube-nocookie\.com)/(watch\?([^#]*&)?v=[A-Za-z0-9_-]{11}(&[^#]*)?|((shorts|embed)/[A-Za-z0-9_-]{11}/?)(\?[^#]*)?)|(www\.)?youtu\.be/[A-Za-z0-9_-]{11}/?(\?[^#]*)?)(#.*)?$' end,false)
+$function$
+;
 -- Read-only capture of existing production function definitions; no athlete records or secrets.
 -- Test fixture only; never deploy this file.
 CREATE OR REPLACE FUNCTION delivery_private.require_coach()
