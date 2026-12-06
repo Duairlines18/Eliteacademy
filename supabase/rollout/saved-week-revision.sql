@@ -17,13 +17,13 @@ revoke all on delivery_private.saved_week_revision_operations from public,anon,a
 -- Compare the delivered payload, ignoring identity and local block numbering.
 create function delivery_private.saved_revision_payload(p_week uuid)
 returns jsonb language sql stable set search_path to pg_catalog,public
-as $
+as $payload$
  select coalesce(jsonb_agg(jsonb_build_object('day',to_jsonb(t)-array['id','programme_week_id'],
    'blocks',coalesce((select jsonb_agg(to_jsonb(b)-array['id','training_day_id','sort_order'] order by b.sort_order,b.id)
      from public.session_blocks b where b.training_day_id=t.id),'[]'::jsonb))
    order by t.sort_order,t.day_key),'[]'::jsonb)
  from public.training_days t where t.programme_week_id=p_week
-$;
+$payload$;
 revoke all on function delivery_private.saved_revision_payload(uuid) from public,anon,authenticated;
 create function public.admin_review_saved_week_revision(p_source uuid,p_athlete uuid,p_destination uuid)
 returns jsonb language plpgsql stable security definer
