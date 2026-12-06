@@ -152,3 +152,34 @@ test('combined publication rolls back the live revision if the QA commit fails a
   assert.equal((await db.query('select count(*)::int n from delivery_private.saved_week_revision_operations')).rows[0].n,0);
  }finally{await db.close();}
 });
+
+test('actual production video sync trigger keeps canonical exercise mappings identical across live and QA',async()=>{
+ const db=await qaFixture();try{
+  await db.exec(read('./fixtures/session-block-video-sync-baseline.sql'));
+  await db.exec("insert into exercises(code,name,active,video_url,video_id) values('EX1','Synthetic Movement One',true,'https://www.youtube.com/watch?v=abcdefghijk','abcdefghijk'),('EX2','Synthetic Movement Two',true,'https://www.youtube.com/watch?v=lmnopqrstuv','lmnopqrstuv')");
+  await db.query("update session_blocks set content=jsonb_build_object('prescriptions',jsonb_build_array(jsonb_build_object('exerciseCode','EX1','dosage','2 x 8'),jsonb_build_object('exerciseCode','EX2','dosage','3 x 5'))) where training_day_id in(select id from training_days where programme_week_id=$1)",[source]);
+  const r=await combinedReview(db);assert.deepEqual(r.issues,[]);
+  const result=await combinedCommit(db,r);assert.ok(result.live.receipt_id);assert.ok(result.qa.receipt_id);
+  const qaWeek=(await db.query('select id from programme_weeks where programme_id=$1 and week_number=11',[p1])).rows[0].id;
+  for(const week of [source,dest,qaWeek]){
+   const rows=(await db.query("select b.content from session_blocks b join training_days t on t.id=b.training_day_id where t.programme_week_id=$1",[week])).rows;
+   assert.equal(rows.length,7);
+   for(const row of rows)assert.deepEqual(row.content.video_links,[{item_index:0,exercise:'Synthetic Movement One',video_url:'https://www.youtube.com/watch?v=abcdefghijk'},{item_index:1,exercise:'Synthetic Movement Two',video_url:'https://www.youtube.com/watch?v=lmnopqrstuv'}]);
+  }
+ }finally{await db.close();}
+});
+test('saved draft rejects missing, wrong-index, duplicate, inactive and stale canonical exercise demo links',async()=>{
+ const db=await qaFixture();try{
+  await db.exec("insert into exercises(code,name,active,video_url,video_id) values('EX1','Synthetic Movement One',true,'https://www.youtube.com/watch?v=abcdefghijk','abcdefghijk')");
+  const good={prescriptions:[{exerciseCode:'EX1',dosage:'2 x 8'}],video_links:[{item_index:0,exercise:'Synthetic Movement One',video_url:'https://www.youtube.com/watch?v=abcdefghijk'}]};
+  for(const payload of [{...good,video_links:[]},{...good,video_links:[{...good.video_links[0],item_index:1}]},{...good,video_links:[...good.video_links,...good.video_links]},{...good,video_links:[{...good.video_links[0],video_url:'https://www.youtube.com/watch?v=lmnopqrstuv'}]}]){
+   await db.query('update session_blocks set content=$1 where training_day_id in(select id from training_days where programme_week_id=$2)',[JSON.stringify(payload),source]);
+   const r=await combinedReview(db);assert.ok(r.issues.some(x=>/video mapping|duplicate or conflicting/.test(x)));
+   await assert.rejects(combinedCommit(db,r),/Revision blocked/);
+  }
+  await db.query('update session_blocks set content=$1 where training_day_id in(select id from training_days where programme_week_id=$2)',[JSON.stringify(good),source]);
+  assert.deepEqual((await combinedReview(db)).issues,[]);
+  await db.exec("update exercises set active=false where code='EX1'");
+  assert.ok((await combinedReview(db)).issues.some(x=>/video mapping/.test(x)));
+ }finally{await db.close();}
+});
