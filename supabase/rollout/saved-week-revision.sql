@@ -7,7 +7,7 @@ returns jsonb language plpgsql stable security definer
 set search_path to pg_catalog,public
 as $$
 declare s public.programme_weeks; d public.programme_weeks; a public.athletes;
-  r jsonb; issues text[]:='{}'; b record; issue text; n integer;
+  r jsonb; issues text[]:='{}'; v_block record; issue text;
   source_days integer; source_blocks integer;
 begin
   perform delivery_private.require_coach();
@@ -57,9 +57,9 @@ begin
   select count(*) into source_days from public.training_days where programme_week_id=s.id;
   select count(*) into source_blocks from public.session_blocks b join public.training_days t on t.id=b.training_day_id where t.programme_week_id=s.id;
   if source_days<>7 or source_blocks=0 then issues:=array_append(issues,'Source must contain seven days and workout blocks'); end if;
-  for b in select sb.content,sb.title from public.session_blocks sb join public.training_days td on td.id=sb.training_day_id where td.programme_week_id=s.id loop
-    for issue in select * from delivery_private.block_issues(b.content) loop
-      issues:=array_append(issues,coalesce(b.title,'Workout')||': '||issue);
+  for v_block in select sb.content,sb.title from public.session_blocks sb join public.training_days td on td.id=sb.training_day_id where td.programme_week_id=s.id loop
+    for issue in select * from delivery_private.block_issues(v_block.content) loop
+      issues:=array_append(issues,coalesce(v_block.title,'Workout')||': '||issue);
     end loop;
   end loop;
   r:=public.admin_review_week('athlete',a.id,d.week_number);
