@@ -187,6 +187,7 @@ test('saved draft rejects missing, wrong-index, duplicate, inactive and stale ca
 async function managementFixture(){
  const db=await qaFixture();
  await db.exec(read('../rollout/authorized-management-publication.sql'));
+ await db.exec('update delivery_private.management_publication_config set enabled=true');
  await db.query("select set_config('request.jwt.claim.sub','',false)");
  return db;
 }
@@ -229,7 +230,7 @@ test('management publication rolls back if QA target becomes occupied and refuse
  const db=await managementFixture();try{
   const r=await mgReview(db);const before=await blocks(db);
   await db.query("insert into programme_weeks(programme_id,week_number,status,published_at) values($1,11,'live',now())",[p1]);
-  await assert.rejects(mgCommit(db,r),/contains existing work/);assert.deepEqual(await blocks(db),before);
+  await assert.rejects(mgCommit(db,r),/QA review changed/);assert.deepEqual(await blocks(db),before);
   assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
   await db.query('delete from programme_weeks where programme_id=$1 and week_number=11',[p1]);
   await db.exec("insert into exercises(code,name,active) values('EX1','Synthetic exercise',true)");
@@ -352,5 +353,30 @@ test('missing assigned next-week draft is created once without touching a publis
   assert.equal(first.status,'draft');assert.equal(first.days,0);assert.ok(first.week_id);
   const second=(await db.query("select public.admin_create_programming_draft('cohort',$1,4) result",[school])).rows[0].result;assert.equal(second.week_id,first.week_id);
   assert.equal((await db.query('select current_week from cohorts where id=$1',[school])).rows[0].current_week,3);
+ }finally{await db.close();}
+});
+
+test('isolated QA preview skips reserved source and safely extends only its programme, leaving real next-week rule intact',async()=>{
+ const db=await managementFixture();try{
+  await db.query('update athletes set current_week=12 where id=$1',[qa]);
+  const r=await mgReview(db);assert.deepEqual(r.issues,[]);assert.equal(r.qa.preview_week_number,14);
+  const result=await mgCommit(db,r);assert.ok(result.qa.receipt_id);
+  assert.equal((await db.query('select current_week from athletes where id=$1',[qa])).rows[0].current_week,14);
+  assert.equal((await db.query('select duration_weeks from programmes where id=$1',[p1])).rows[0].duration_weeks,14);
+  assert.equal((await db.query('select duration_weeks from programmes where id=$1',[p2])).rows[0].duration_weeks,12);
+  assert.equal((await db.query('select status from programme_weeks where id=$1',[source])).rows[0].status,'draft');
+  const readback=(await db.query('select delivery_private.management_verify_publication($1) result',[result.qa.receipt_id])).rows[0].result;assert.equal(readback.week_number,14);
+  const next=(await db.query('select delivery_private.management_review_qa_mirror($1,$2,$3) result',[source,qa,label])).rows[0].result;
+  assert.ok(next.issues.some(x=>/Verify the current QA preview/.test(x)));
+  const normal=(await db.query("select delivery_private.management_review_week('athlete',$1,15) result",[athlete])).rows[0].result;
+  assert.ok(normal.issues.some(x=>/current or immediately following/.test(x)));
+ }finally{await db.close();}
+});
+test('management publication kill switch denies management review but leaves the coach route operational',async()=>{
+ const db=await managementFixture();try{
+  await db.exec('update delivery_private.management_publication_config set enabled=false');
+  await assert.rejects(mgReview(db),/Management publication is disabled/);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[coach]);
+  assert.deepEqual((await combinedReview(db)).issues,[]);
  }finally{await db.close();}
 });
