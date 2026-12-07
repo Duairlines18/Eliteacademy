@@ -48,3 +48,20 @@ test('combined actions bind exact live and QA targets and two independent approv
  assert.equal(publicationOperation(both).rpc,'admin_commit_combined_publication');
  for(const invalid of [{...both,qa_revision:''},{...both,qa_athlete_id:a},{...both,actor_id:a},{...input,preview_label:''}])assert.equal(publicationOperation(invalid),null);
 });
+
+test('programming API accepts exact draft-save and publication fields but not arbitrary management actions',()=>{
+ const input={action:'review_programming_draft',target_type:'athlete',target_id:a,week_id:d};
+ assert.equal(publicationOperation({action:'programming_catalog'}).rpc,'admin_programming_catalog');
+ assert.equal(publicationOperation(input).rpc,'admin_review_programming_draft');
+ const save={...input,action:'save_programming_draft',expected_revision:'a'.repeat(64),programme:{phase:'Synthetic',days:[]},replace:false};
+ assert.equal(publicationOperation(save).rpc,'admin_save_programming_draft');
+ assert.equal(publicationOperation({...save,replace:'true'}),null);
+ assert.equal(publicationOperation({...save,expected_revision:'invalid'}),null);
+ assert.equal(publicationOperation({...save,actor:'management_connection'}),null);
+ assert.equal(publicationOperation({...input,action:'review_programming_live',week_number:13}).rpc,'admin_review_programming_live');
+ const both={action:'review_assigned_week_and_qa',target_type:'cohort',target_id:a,week_id:d,week_number:13,qa_athlete_id:s,preview_label:'Synthetic'};
+ assert.equal(publicationOperation(both).rpc,'admin_review_assigned_week_and_qa');
+ assert.equal(publicationOperation({...both,action:'commit_assigned_week_and_qa',live_revision:'a'.repeat(64),qa_revision:'b'.repeat(64)}).rpc,'admin_commit_assigned_week_and_qa');
+ assert.equal(publicationOperation({...both,qa_athlete_id:a}),null);
+ assert.equal(publicationOperation({action:'management_commit_combined_publication'}),null);
+});
