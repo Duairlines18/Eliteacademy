@@ -591,7 +591,7 @@ begin
  live:=delivery_private.review_week(p_target_type,p_target_id,p_week_number);
  if (live->>'week_id')::uuid is distinct from p_week_id then raise exception 'Selected draft is not assigned to this recipient'; end if;
  qa:=delivery_private.core_review_qa_mirror(p_week_id,p_qa_athlete,p_label,p_channel);
- return jsonb_build_object('live',live,'qa',qa,'issues',live->'issues'||qa->'issues');
+ return jsonb_build_object('live',live,'qa',qa,'issues',(live->'issues')||(qa->'issues'));
 end $review$;
 revoke all on function delivery_private.core_review_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text,text) from public,anon,authenticated,service_role;
 create function delivery_private.core_commit_assigned_week_and_qa(p_target_type text,p_target_id uuid,p_week_number integer,p_week_id uuid,p_qa_athlete uuid,p_label text,p_live_revision text,p_qa_revision text,p_channel text)
