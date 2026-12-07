@@ -8,6 +8,10 @@ const validWeek=v=>Number.isSafeInteger(v)&&v>0&&v<=520;
 export function publicationOperation(input){
  if(!input||typeof input!=='object'||Array.isArray(input))return null;
  const {action}=input;
+ if(action==='review_programming_live'){
+  if(!exact(input,['action','target_type','target_id','week_number','week_id'])||!['athlete','cohort'].includes(input.target_type)||![input.target_id,input.week_id].every(v=>typeof v==='string'&&uuid.test(v))||!validWeek(input.week_number))return null;
+  return {rpc:'admin_review_programming_live',args:{p_target_type:input.target_type,p_target_id:input.target_id,p_week_number:input.week_number,p_week_id:input.week_id}};
+ }
  if(action==='programming_catalog'){
   if(!exact(input,['action']))return null;
   return {rpc:'admin_programming_catalog',args:{}};
