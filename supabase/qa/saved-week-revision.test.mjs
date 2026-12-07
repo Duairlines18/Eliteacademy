@@ -394,3 +394,18 @@ test('management connection can paste and save the same canonical draft without 
   await db.exec('set role authenticated');await assert.rejects(db.query("select delivery_private.management_programming_catalog()"),/permission denied/);await db.exec('reset role');
  }finally{await db.close();}
 });
+
+test('management and coach reviews refuse conflicting video ID/URL or unremapped embedded day references',async()=>{
+ const db=await workspaceFixture();try{
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  const initial=(await db.query("select delivery_private.management_review_programming_draft('athlete',$1,$2) result",[qa,source])).rows[0].result;
+  await db.query("select delivery_private.management_save_programming_draft('athlete',$1,$2,$3,$4,true)",[qa,source,initial.revision,JSON.stringify(pasted)]);
+  await db.exec("update exercises set video_id='lmnopqrstuv' where code='EX1'");
+  const invalid=await mgReview(db);assert.ok(invalid.issues.some(x=>/video ID differs/.test(x)));
+  await assert.rejects(mgCommit(db,invalid),/Revision blocked/);
+  await db.exec("update exercises set video_id='abcdefghijk' where code='EX1'");
+  await db.query("update session_blocks set content=content||jsonb_build_object('preparation',jsonb_build_object('routineIds',jsonb_build_array('source-day-1','source-day-2'))) where training_day_id in(select id from training_days where programme_week_id=$1)",[source]);
+  const refs=await mgReview(db);assert.ok(refs.issues.some(x=>/Embedded routine day references/.test(x)));
+  assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
+ }finally{await db.close();}
+});
