@@ -119,7 +119,7 @@ begin
   if (r->>'week_id')::uuid is distinct from d.id then issues:=array_append(issues,'Destination assignment changed'); end if;
   issues:=issues||array(select jsonb_array_elements_text(r->'issues'));
   return jsonb_build_object('issues',issues,'source_week_id',s.id,'destination_week_id',d.id,
-    'week_number',d.week_number,'source_days',source_days,'source_blocks',source_blocks,
+    'week_number',d.week_number,'source_days',source_days,'source_blocks',source_blocks,'source_snapshot',delivery_private.week_snapshot(s),
     'approval_revision',encode(sha256(convert_to(jsonb_build_array(delivery_private.week_snapshot(s),r->>'revision',a.id,d.id)::text,'UTF8')),'hex'));
 end $core$;
 revoke all on function delivery_private.core_review_saved_week_revision(uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
@@ -238,7 +238,7 @@ begin
  end loop;
  select md5(coalesce(jsonb_agg(jsonb_build_array(code,name,active,video_url,video_id) order by code,id)::text,'')) into library_hash from public.exercises;
  return jsonb_build_object('issues',issues,'source_week_id',s.id,'qa_athlete_id',a.id,'preview_week_number',slot,
-   'source_week_number',s.week_number,'preview_label',p_label,'days',(select count(*) from public.training_days where programme_week_id=s.id),
+   'source_week_number',s.week_number,'preview_label',p_label,'source_snapshot',delivery_private.week_snapshot(s),'days',(select count(*) from public.training_days where programme_week_id=s.id),
    'approval_revision',encode(sha256(convert_to(jsonb_build_array(delivery_private.week_snapshot(s),a.id,a.programme_id,
      a.athlete_user_id,a.current_week,p.duration_weeks,slot,p_label,target_snapshot,library_hash)::text,'UTF8')),'hex'));
 end $core$;
