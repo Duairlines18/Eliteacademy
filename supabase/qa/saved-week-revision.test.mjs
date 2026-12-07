@@ -8,7 +8,7 @@ const source='10000000-0000-4000-8000-000000000001', dest='10000000-0000-4000-80
 async function fixture(){
  const db=new PGlite();
  await db.exec(`
- create role anon; create role authenticated;
+ create role anon; create role authenticated; create role service_role;
  create schema auth; create schema delivery_private;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table admin_profiles(user_id uuid primary key);
@@ -181,5 +181,58 @@ test('saved draft rejects missing, wrong-index, duplicate, inactive and stale ca
   assert.deepEqual((await combinedReview(db)).issues,[]);
   await db.exec("update exercises set active=false where code='EX1'");
   assert.ok((await combinedReview(db)).issues.some(x=>/video mapping/.test(x)));
+ }finally{await db.close();}
+});
+
+async function managementFixture(){
+ const db=await qaFixture();
+ await db.exec(read('../rollout/authorized-management-publication.sql'));
+ await db.query("select set_config('request.jwt.claim.sub','',false)");
+ return db;
+}
+const mgReview=async db=>(await db.query('select delivery_private.management_review_combined_publication($1,$2,$3,$4,$5) as result',[source,athlete,dest,qa,label])).rows[0].result;
+const mgCommit=async(db,r)=>(await db.query('select delivery_private.management_commit_combined_publication($1,$2,$3,$4,$5,$6,$7) as result',[source,athlete,dest,qa,label,r.live.approval_revision,r.qa.approval_revision])).rows[0].result;
+test('management connection publishes both destinations without JWT impersonation, records distinct origin and replays safely',async()=>{
+ const db=await managementFixture();try{
+  assert.equal((await db.query('select auth.uid() as actor')).rows[0].actor,null);
+  const r=await mgReview(db);assert.deepEqual(r.issues,[]);const before=await blocks(db);
+  const result=await mgCommit(db,r);assert.ok(result.live.receipt_id);assert.ok(result.qa.receipt_id);
+  assert.deepEqual((await blocks(db)).map(x=>x.id),before.map(x=>x.id));
+  const receipts=(await db.query('select approved_by,approved_via,approved_db_role,verified_at from week_delivery_receipts')).rows;
+  assert.equal(receipts.length,2);assert.ok(receipts.every(x=>x.approved_by===null&&x.approved_via==='management_connection'&&x.approved_db_role==='postgres'&&x.verified_at===null));
+  assert.equal((await db.query('select count(*)::int n from programme_versions where changed_by is not null')).rows[0].n,0);
+  assert.equal((await db.query('select approved_via from delivery_private.saved_week_revision_operations')).rows[0].approved_via,'management_connection');
+  assert.equal((await db.query('select approved_via from delivery_private.qa_mirror_operations')).rows[0].approved_via,'management_connection');
+  const retry=await mgCommit(db,r);assert.equal(retry.live.receipt_id,result.live.receipt_id);assert.equal(retry.qa.receipt_id,result.qa.receipt_id);
+ }finally{await db.close();}
+});
+test('management review and commit are inaccessible to portal roles including service role; coach API still requires coach',async()=>{
+ const db=await managementFixture();try{
+  const r=await mgReview(db);
+  for(const role of ['anon','authenticated','service_role']){
+   await db.exec('set role '+role);
+   await assert.rejects(mgReview(db),/permission denied|management connection required/);
+   await assert.rejects(mgCommit(db,r),/permission denied|management connection required/);
+   await db.exec('reset role');
+  }
+  await assert.rejects(combinedReview(db),/Coach sign-in required/);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[player]);
+  await assert.rejects(mgReview(db),/management connection required/);
+  await assert.rejects(combinedReview(db),/Coach sign-in required/);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[coach]);
+  await assert.rejects(mgReview(db),/management connection required/);
+  const cr=await combinedReview(db);assert.deepEqual(cr.issues,[]);await combinedCommit(db,cr);
+  assert.ok((await db.query('select approved_by,approved_via,approved_db_role from week_delivery_receipts')).rows.every(x=>x.approved_by===coach&&x.approved_via==='coach_account'&&x.approved_db_role===null));
+ }finally{await db.close();}
+});
+test('management publication rolls back if QA target becomes occupied and refuses stale exercise library',async()=>{
+ const db=await managementFixture();try{
+  const r=await mgReview(db);const before=await blocks(db);
+  await db.query("insert into programme_weeks(programme_id,week_number,status,published_at) values($1,11,'live',now())",[p1]);
+  await assert.rejects(mgCommit(db,r),/contains existing work/);assert.deepEqual(await blocks(db),before);
+  assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
+  await db.query('delete from programme_weeks where programme_id=$1 and week_number=11',[p1]);
+  await db.exec("insert into exercises(code,name,active) values('EX1','Synthetic exercise',true)");
+  await assert.rejects(mgCommit(db,r),/changed; review again/);
  }finally{await db.close();}
 });
