@@ -14,16 +14,22 @@ begin
    select 'cohort',c.id,c.name,c.current_week,c.programme_id,t.id,false
    from public.cohorts c left join public.programme_tiers t on t.programme_id=c.programme_id and t.name=c.tier
    where c.status='live' and c.programme_id is not null and (nullif(c.tier,'') is null or t.id is not null)
+  ), slots as (
+   select c.*,w.week_number,w.id week_id from candidates c join public.programme_weeks w on w.programme_id=c.programme_id and w.tier_id is not distinct from c.tier_id
+   where w.week_number between c.current_week and c.current_week+1 or (c.is_qa and w.status in ('draft','scheduled') and w.published_at is null)
+   union all
+   select c.*,c.current_week+1,null::uuid from candidates c join public.programmes p on p.id=c.programme_id
+   where not c.is_qa and c.current_week between 1 and 51 and c.current_week+1<=p.duration_weeks
+   and not exists(select 1 from public.programme_weeks w where w.programme_id=c.programme_id and w.tier_id is not distinct from c.tier_id and w.week_number=c.current_week+1)
   )
   select jsonb_agg(jsonb_build_object('target_type',c.target_type,'target_id',c.target_id,'recipient',c.recipient,'current_week',c.current_week,
-    'programme_id',c.programme_id,'programme',p.name,'week_number',w.week_number,'week_id',w.id,'phase',w.phase,'status',w.status,'is_qa',c.is_qa,
+    'programme_id',c.programme_id,'tier_id',c.tier_id,'programme',p.name,'week_number',c.week_number,'week_id',w.id,'phase',w.phase,'status',coalesce(w.status,'missing'),'is_qa',c.is_qa,
     'published_at',w.published_at,'days',(select count(*) from public.training_days d where d.programme_week_id=w.id),
     'receipt_id',receipt.id,'verified_at',receipt.verified_at,'database_verified_at',receipt.database_verified_at)
-    order by c.recipient,w.week_number)
-  from candidates c join public.programmes p on p.id=c.programme_id and p.status='live'
-  join public.programme_weeks w on w.programme_id=p.id and w.tier_id is not distinct from c.tier_id
+    order by c.recipient,c.week_number)
+  from slots c join public.programmes p on p.id=c.programme_id and p.status='live'
+  left join public.programme_weeks w on w.id=c.week_id
   left join lateral (select r.id,r.verified_at,r.database_verified_at from public.week_delivery_receipts r where r.programme_week_id=w.id and r.target_type=c.target_type and r.target_id=c.target_id order by r.verified_at desc nulls last,r.database_verified_at desc nulls last,r.id limit 1) receipt on true
-  where w.week_number between c.current_week and c.current_week+1 or (c.is_qa and w.status in ('draft','scheduled') and w.published_at is null)
  ),'[]'::jsonb),
  'exercises',coalesce((select jsonb_agg(jsonb_build_object('code',code,'name',name,'video_url',video_url,'active',active) order by name,code) from public.exercises where active),'[]'::jsonb));
 end $catalog$;
@@ -139,4 +145,25 @@ begin
 end $review$;
 revoke all on function public.admin_review_programming_live(text,uuid,integer,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.admin_review_programming_live(text,uuid,integer,uuid) to authenticated;
+create function public.admin_create_programming_draft(p_target_type text,p_target_id uuid,p_week_number integer)
+returns jsonb language plpgsql security definer set search_path to pg_catalog,public as $create$
+declare selected jsonb; week_id uuid; n integer;
+begin
+ perform delivery_private.require_coach();
+ perform pg_advisory_xact_lock(81234,718);
+ lock table public.athletes,public.cohorts,public.programme_weeks in share row exclusive mode;
+ lock table public.programmes,public.programme_tiers in share mode;
+ select value into strict selected from jsonb_array_elements(public.admin_programming_catalog()->'targets') where value->>'target_type'=p_target_type and (value->>'target_id')::uuid=p_target_id and (value->>'week_number')::int=p_week_number;
+ if p_week_number<>(selected->>'current_week')::int+1 or (selected->>'is_qa')::boolean then raise exception 'Choose the next week of an assigned non-QA programme'; end if;
+ select count(*),(array_agg(id))[1] into n,week_id from public.programme_weeks where programme_id=(selected->>'programme_id')::uuid and tier_id is not distinct from (selected->>'tier_id')::uuid and week_number=p_week_number;
+ if n>1 then raise exception 'Ambiguous assigned week'; end if;
+ if n=0 then
+  if selected->>'status' is distinct from 'missing' then raise exception 'Review the current assignment'; end if;
+  insert into public.programme_weeks(programme_id,tier_id,week_number,phase,weekly_objective,status,verification_status)
+  values((selected->>'programme_id')::uuid,(selected->>'tier_id')::uuid,p_week_number,'Future training week','','draft','needs_verification') returning id into week_id;
+ end if;
+ return delivery_private.programming_draft_context(p_target_type,p_target_id,week_id);
+end $create$;
+revoke all on function public.admin_create_programming_draft(text,uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function public.admin_create_programming_draft(text,uuid,integer) to authenticated;
 commit;
