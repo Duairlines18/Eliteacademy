@@ -33,7 +33,7 @@ grant execute on function public.admin_programming_catalog() to authenticated;
 -- Draft selection is resolved server-side; QA source drafts may sit outside the current programme week.
 create function delivery_private.programming_draft_context(p_target_type text,p_target_id uuid,p_week_id uuid)
 returns jsonb language plpgsql stable security invoker set search_path to pg_catalog,public as $context$
-declare w public.programme_weeks; selected jsonb; lib text; issues text[]:='{}'; b record; issue text;
+declare w public.programme_weeks; selected jsonb; lib text; issues text[]:='{}'; v_block record; issue text;
 begin
  perform delivery_private.require_coach();
  select * into strict w from public.programme_weeks where id=p_week_id;
@@ -47,9 +47,9 @@ begin
  or exists(select 1 from public.cohort_overrides o where o.programme_week_id=w.id or o.training_day_id in(select id from public.training_days where programme_week_id=w.id) or o.session_block_id in(select b.id from public.session_blocks b join public.training_days d on d.id=b.training_day_id where d.programme_week_id=w.id)) then raise exception 'Existing overrides require separate review'; end if;
  if exists(select 1 from public.workout_item_completions x join public.athletes a on x.athlete_id=a.id or x.user_id=a.athlete_user_id or x.user_id=a.parent_user_id where x.week_number=w.week_number and ((p_target_type='athlete' and a.id=p_target_id) or (p_target_type='cohort' and a.cohort_id=p_target_id))) then raise exception 'Existing completion history requires separate review'; end if;
  select md5(coalesce(jsonb_agg(jsonb_build_array(code,name,active,video_url,video_id) order by code,id)::text,'')) into lib from public.exercises;
- for b in select sb.content,sb.title from public.session_blocks sb join public.training_days td on td.id=sb.training_day_id where td.programme_week_id=w.id loop
-   for issue in select * from delivery_private.block_issues(b.content) union all select * from delivery_private.saved_block_video_issues(b.content) loop
-    issues:=array_append(issues,coalesce(b.title,'Workout')||': '||issue);
+ for v_block in select sb.content,sb.title from public.session_blocks sb join public.training_days td on td.id=sb.training_day_id where td.programme_week_id=w.id loop
+   for issue in select * from delivery_private.block_issues(v_block.content) union all select * from delivery_private.saved_block_video_issues(v_block.content) loop
+    issues:=array_append(issues,coalesce(v_block.title,'Workout')||': '||issue);
    end loop;
  end loop;
  return selected||jsonb_build_object('revision',encode(sha256(convert_to(jsonb_build_array(delivery_private.week_snapshot(w),selected->>'target_id',selected->>'current_week',lib)::text,'UTF8')),'hex'),
