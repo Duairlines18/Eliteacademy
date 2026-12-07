@@ -6,13 +6,14 @@ alter table public.week_delivery_receipts alter column approved_by drop not null
 alter table public.week_delivery_receipts add column approved_via text not null default 'coach_account', add column approved_db_role text;
 alter table public.week_delivery_receipts add constraint delivery_receipt_actor_check check (
  (approved_via='coach_account' and approved_by is not null and approved_db_role is null)
- or (approved_via='management_connection' and approved_by is null and approved_db_role='postgres'));
+ or (approved_via='management_connection' and approved_by is null and approved_db_role is not distinct from 'postgres'));
 alter table delivery_private.saved_week_revision_operations alter column approved_by drop not null;
 alter table delivery_private.saved_week_revision_operations add column approved_via text not null default 'coach_account', add column approved_db_role text;
-alter table delivery_private.saved_week_revision_operations add constraint saved_week_revision_operations_actor_check check ((approved_via='coach_account' and approved_by is not null and approved_db_role is null) or (approved_via='management_connection' and approved_by is null and approved_db_role='postgres'));
+alter table delivery_private.saved_week_revision_operations add constraint saved_week_revision_operations_actor_check check ((approved_via='coach_account' and approved_by is not null and approved_db_role is null) or (approved_via='management_connection' and approved_by is null and approved_db_role is not distinct from 'postgres'));
 alter table delivery_private.qa_mirror_operations alter column approved_by drop not null;
 alter table delivery_private.qa_mirror_operations add column approved_via text not null default 'coach_account', add column approved_db_role text;
-alter table delivery_private.qa_mirror_operations add constraint qa_mirror_operations_actor_check check ((approved_via='coach_account' and approved_by is not null and approved_db_role is null) or (approved_via='management_connection' and approved_by is null and approved_db_role='postgres'));create function delivery_private.require_publication_actor(p_channel text)
+alter table delivery_private.qa_mirror_operations add constraint qa_mirror_operations_actor_check check ((approved_via='coach_account' and approved_by is not null and approved_db_role is null) or (approved_via='management_connection' and approved_by is null and approved_db_role is not distinct from 'postgres'));
+create function delivery_private.require_publication_actor(p_channel text)
 returns void language plpgsql stable security invoker set search_path to pg_catalog,public as $actor$
 begin
  if p_channel='coach_account' then
@@ -434,7 +435,8 @@ begin
   );
 end;
 $core$;
-revoke all on function delivery_private.core_copy_programme_week(uuid,integer,text) from public,anon,authenticated,service_role;create or replace function public.admin_commit_week(p_target_type text, p_target_id uuid, p_week_number integer, p_week_id uuid, p_approved_revision text)
+revoke all on function delivery_private.core_copy_programme_week(uuid,integer,text) from public,anon,authenticated,service_role;
+create or replace function public.admin_commit_week(p_target_type text, p_target_id uuid, p_week_number integer, p_week_id uuid, p_approved_revision text)
 returns jsonb language plpgsql security definer set search_path to pg_catalog,public as $wrapper$
 begin
  perform delivery_private.require_coach();
@@ -489,7 +491,8 @@ begin
  return delivery_private.core_commit_combined_publication(p_source,p_athlete,p_destination,p_qa_athlete,p_label,p_live_revision,p_qa_revision,'coach_account');
 end $wrapper$;
 revoke all on function public.admin_commit_combined_publication(uuid,uuid,uuid,uuid,text,text,text) from public,anon,authenticated,service_role;
-grant execute on function public.admin_commit_combined_publication(uuid,uuid,uuid,uuid,text,text,text) to authenticated;create function delivery_private.management_commit_week(p_target_type text, p_target_id uuid, p_week_number integer, p_week_id uuid, p_approved_revision text) returns jsonb language plpgsql security invoker set search_path to pg_catalog,public as $entry$
+grant execute on function public.admin_commit_combined_publication(uuid,uuid,uuid,uuid,text,text,text) to authenticated;
+create function delivery_private.management_commit_week(p_target_type text, p_target_id uuid, p_week_number integer, p_week_id uuid, p_approved_revision text) returns jsonb language plpgsql security invoker set search_path to pg_catalog,public as $entry$
 begin
  perform delivery_private.require_publication_actor('management_connection');
  return delivery_private.core_commit_week(p_target_type,p_target_id,p_week_number,p_week_id,p_approved_revision,'management_connection');
@@ -545,4 +548,34 @@ begin
 end $review$;
 revoke all on function delivery_private.management_review_week(text,uuid,integer) from public,anon,authenticated,service_role;
 grant execute on function delivery_private.management_review_week(text,uuid,integer) to postgres;
+-- Database-side verification is deliberately separate from recipient service verification.
+-- Never stamp verified_at here: verify-week-delivery still owns that field.
+alter table public.week_delivery_receipts add column database_verified_at timestamptz;
+create function delivery_private.management_verify_publication(p_receipt uuid)
+returns jsonb language plpgsql security invoker set search_path to pg_catalog,public as $verify$
+declare r public.week_delivery_receipts; w public.programme_weeks; v jsonb; snapshot jsonb; counts jsonb; stamp timestamptz;
+begin
+ perform delivery_private.require_publication_actor('management_connection');
+ perform pg_advisory_xact_lock(81234,718);
+ lock table public.athletes,public.cohorts,public.programme_weeks,public.programmes,public.programme_tiers,public.training_days,public.session_blocks,public.exercises,public.weekly_checkin_holds in share mode;
+ select * into strict r from public.week_delivery_receipts where id=p_receipt for update;
+ select * into strict w from public.programme_weeks where id=r.programme_week_id;
+ select pv.snapshot into strict snapshot from public.programme_versions pv where pv.id=r.version_id;
+ v:=delivery_private.review_week(r.target_type,r.target_id,w.week_number);
+ if snapshot->>'type' is distinct from 'approved_week' or snapshot->'data' is distinct from delivery_private.week_snapshot(w)
+   or v->>'revision' is distinct from r.revision or (v->>'current_week')::int is distinct from w.week_number
+   or jsonb_array_length(v->'issues')<>0 or w.status not in ('live','completed') or w.verification_status is distinct from 'verified' or w.published_at is null then
+   raise exception 'Published assignment, content, or library has changed; review the recipient';
+ end if;
+ if exists(select 1 from public.training_days d join public.session_blocks b on b.training_day_id=d.id cross join lateral delivery_private.saved_block_video_issues(b.content) where d.programme_week_id=w.id) then
+   raise exception 'A published prescription video is invalid';
+ end if;
+ select jsonb_build_object('days',(select count(*) from public.training_days where programme_week_id=w.id),
+   'blocks',count(*),'exercise_video_mappings',coalesce(sum((select count(*) from jsonb_array_elements(case when jsonb_typeof(b.content->'prescriptions')='array' then b.content->'prescriptions' else '[]'::jsonb end) p where nullif(btrim(p->>'exerciseCode'),'') is not null)),0))
+ into counts from public.session_blocks b join public.training_days d on d.id=b.training_day_id where d.programme_week_id=w.id;
+ update public.week_delivery_receipts set database_verified_at=now() where id=r.id returning database_verified_at into stamp;
+ return counts||jsonb_build_object('receipt_id',r.id,'week_id',w.id,'week_number',w.week_number,'approved_via',r.approved_via,'database_verified_at',stamp,'recipient_service_verified_at',r.verified_at,'requires_delivery_verification',r.verified_at is null);
+end $verify$;
+revoke all on function delivery_private.management_verify_publication(uuid) from public,anon,authenticated,service_role;
+grant execute on function delivery_private.management_verify_publication(uuid) to postgres;
 commit;
