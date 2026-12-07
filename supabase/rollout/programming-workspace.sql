@@ -115,4 +115,18 @@ begin
 end $save$;
 revoke all on function public.admin_save_programming_draft(text,uuid,uuid,text,jsonb,boolean) from public,anon,authenticated,service_role;
 grant execute on function public.admin_save_programming_draft(text,uuid,uuid,text,jsonb,boolean) to authenticated;
+create function public.admin_review_programming_live(p_target_type text,p_target_id uuid,p_week_number integer,p_week_id uuid)
+returns jsonb language plpgsql stable security definer set search_path to pg_catalog,public as $review$
+declare r jsonb; w public.programme_weeks; issues text[];
+begin
+ perform delivery_private.require_coach();
+ r:=delivery_private.review_week(p_target_type,p_target_id,p_week_number);
+ if (r->>'week_id')::uuid is distinct from p_week_id then raise exception 'Assigned week changed'; end if;
+ select * into strict w from public.programme_weeks where id=p_week_id;
+ if w.published_at is not null or w.status not in ('draft','scheduled') then raise exception 'Use a separate saved draft to revise a published week'; end if;
+ select coalesce(array_agg(i),'{}') into issues from public.training_days d join public.session_blocks b on b.training_day_id=d.id cross join lateral delivery_private.saved_block_video_issues(b.content) i where d.programme_week_id=w.id;
+ return r||jsonb_build_object('source_snapshot',delivery_private.week_snapshot(w),'issues',r->'issues'||to_jsonb(issues));
+end $review$;
+revoke all on function public.admin_review_programming_live(text,uuid,integer,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.admin_review_programming_live(text,uuid,integer,uuid) to authenticated;
 commit;
