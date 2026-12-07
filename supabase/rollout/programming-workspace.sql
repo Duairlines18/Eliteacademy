@@ -89,7 +89,9 @@ begin
   for b in select jsonb_array_elements(d->'blocks') loop
    c:=b->'content';
    if length(coalesce(b->>'title','')) not between 1 and 200 or b->>'block_type' is distinct from 'workout' or jsonb_typeof(c) is distinct from 'object' then raise exception '%: invalid block',key; end if;
-   if c ? 'items' and c ? 'prescriptions' then raise exception '%: separate instructions from structured exercises',key; end if;
+   if (c ? 'items')=(c ? 'prescriptions') or exists(select 1 from jsonb_object_keys(c) k where k not in ('items','prescriptions','video_links')) then raise exception '%: use explicit instruction or exercise blocks',key; end if;
+   if c ? 'items' and (jsonb_typeof(c->'items') is distinct from 'array' or jsonb_array_length(c->'items') not between 1 and 100 or coalesce(jsonb_array_length(c->'video_links'),0)<>0) then raise exception '%: invalid instruction block',key; end if;
+   if c ? 'prescriptions' and (jsonb_typeof(c->'prescriptions') is distinct from 'array' or jsonb_array_length(c->'prescriptions') not between 1 and 100) then raise exception '%: invalid exercise block',key; end if;
    if c ? 'prescriptions' and exists(select 1 from jsonb_array_elements(c->'prescriptions') p where nullif(btrim(p->>'exerciseCode'),'') is null) then raise exception '%: exercise rows require a canonical code',key; end if;
    for issue in select * from delivery_private.block_issues(c) union all select * from delivery_private.saved_block_video_issues(c) loop
     raise exception '% · %: %',key,b->>'title',issue;
@@ -109,6 +111,14 @@ begin
   else update public.training_days set title=d->>'title',sort_order=ord where id=dayid; end if;
   perform public.admin_replace_training_day_blocks(dayid,d->'blocks');
   if exists(select 1 from public.session_blocks sb cross join lateral delivery_private.saved_block_video_issues(sb.content) where sb.training_day_id=dayid) then raise exception 'Stored videos differ from canonical exercise mapping'; end if;
+  -- Existing sync triggers must not silently change the coach-reviewed rows or demos.
+  if exists(
+   select 1 from jsonb_array_elements(d->'blocks') with ordinality x(item,pos)
+   full join (select title,block_type,content,sort_order from public.session_blocks where training_day_id=dayid) y on y.sort_order=x.pos
+   where x.item->>'title' is distinct from y.title or x.item->>'block_type' is distinct from y.block_type
+   or (x.item->'content')-'video_links' is distinct from y.content-'video_links'
+   or coalesce(x.item->'content'->'video_links','[]'::jsonb) is distinct from coalesce(y.content->'video_links','[]'::jsonb)
+  ) then raise exception 'Stored draft differs from approved paste; review ambiguous exercise instructions'; end if;
  end loop;
  update public.programme_weeks set phase=p_programme->>'phase',weekly_objective=concat_ws(E'\n',nullif(p_programme->>'objective',''),case when nullif(p_programme->>'dates','') is not null then 'Training dates: '||(p_programme->>'dates') end),verification_status='needs_verification',updated_at=now() where id=week.id;
  return delivery_private.programming_draft_context(p_target_type,p_target_id,p_week_id);
