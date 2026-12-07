@@ -380,3 +380,17 @@ test('management publication kill switch denies management review but leaves the
   assert.deepEqual((await combinedReview(db)).issues,[]);
  }finally{await db.close();}
 });
+
+test('management connection can paste and save the same canonical draft without a portal identity',async()=>{
+ const db=await workspaceFixture();try{
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  const r=(await db.query("select delivery_private.management_review_programming_draft('athlete',$1,$2) result",[qa,source])).rows[0].result;
+  const saved=(await db.query("select delivery_private.management_save_programming_draft('athlete',$1,$2,$3,$4,true) result",[qa,source,r.revision,JSON.stringify(pasted)])).rows[0].result;
+  assert.equal(saved.phase,pasted.phase);assert.ok(saved.snapshot.days.every(d=>d.blocks[0].content.video_links.length===1));
+  const history=(await db.query("select change_note,changed_by from programme_versions where snapshot->>'type'='before_programming_import'")).rows[0];
+  assert.match(history.change_note,/Management-authorized/);assert.equal(history.changed_by,null);
+  const r2=await mgReview(db);assert.deepEqual(r2.issues,[]);
+  const published=await mgCommit(db,r2);assert.ok(published.live.receipt_id);assert.ok(published.qa.receipt_id);
+  await db.exec('set role authenticated');await assert.rejects(db.query("select delivery_private.management_programming_catalog()"),/permission denied/);await db.exec('reset role');
+ }finally{await db.close();}
+});
