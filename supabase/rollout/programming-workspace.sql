@@ -29,7 +29,7 @@ begin
     order by c.recipient,c.week_number)
   from slots c join public.programmes p on p.id=c.programme_id and p.status='live'
   left join public.programme_weeks w on w.id=c.week_id
-  left join lateral (select r.id,r.verified_at,r.database_verified_at from public.week_delivery_receipts r where r.programme_week_id=w.id and r.target_type=c.target_type and r.target_id=c.target_id order by r.verified_at desc nulls last,r.database_verified_at desc nulls last,r.id limit 1) receipt on true
+  left join lateral (select r.id,r.verified_at,r.database_verified_at from public.week_delivery_receipts r where r.programme_week_id=w.id and r.target_type=c.target_type and r.target_id=c.target_id order by r.published_at desc,r.id limit 1) receipt on true
  ),'[]'::jsonb),
  'exercises',coalesce((select jsonb_agg(jsonb_build_object('code',code,'name',name,'video_url',video_url,'active',active) order by name,code) from public.exercises where active),'[]'::jsonb));
 end $catalog$;
