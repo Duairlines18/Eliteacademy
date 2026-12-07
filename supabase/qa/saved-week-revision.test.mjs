@@ -236,3 +236,16 @@ test('management publication rolls back if QA target becomes occupied and refuse
   await assert.rejects(mgCommit(db,r),/changed; review again/);
  }finally{await db.close();}
 });
+
+test('management database readback verifies original snapshot and recipient assignment but never stamps portal service verified',async()=>{
+ const db=await managementFixture();try{
+  const result=await mgCommit(db,await mgReview(db));
+  for(const receipt of [result.live.receipt_id,result.qa.receipt_id]){
+   const r=(await db.query('select delivery_private.management_verify_publication($1) result',[receipt])).rows[0].result;
+   assert.equal(r.days,7);assert.equal(r.blocks,7);assert.ok(r.database_verified_at);assert.equal(r.recipient_service_verified_at,null);assert.equal(r.requires_delivery_verification,true);
+  }
+  await db.query("update session_blocks set content=jsonb_build_object('instruction','Changed after publication') where training_day_id in(select id from training_days where programme_week_id=$1)",[dest]);
+  await assert.rejects(db.query('select delivery_private.management_verify_publication($1)',[result.live.receipt_id]),/has changed/);
+  await db.exec('set role authenticated');await assert.rejects(db.query('select delivery_private.management_verify_publication($1)',[result.qa.receipt_id]),/permission denied/);await db.exec('reset role');
+ }finally{await db.close();}
+});
