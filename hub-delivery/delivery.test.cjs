@@ -70,3 +70,13 @@ test('ordered sheet keeps non-interval running instructions intact and never inv
  assert.equal(sheet[1].items[0].key,row.key);
  assert.equal(sheet[1].items[0].dosage,undefined);
 });
+
+test('change-of-gear projection preserves marker positions, decimal times, target and walking recovery',()=>{
+ const warm={title:'Du Airlines warm-up',items:[{title:'March'}]};
+ const row={key:'i:1:0',title:'Jog easily for 3 minutes, then complete your standard Du Airlines warm-up. Place markers at 0, 30 and 60m. Build smoothly to 30m, then change gear (5.5–6.5 seconds). Aim for 12.5–13.5 seconds total. Walk and recover for 3 full minutes between runs. Finish with an easy cooldown.'};
+ const sheet=api.orderedSessionSheet([warm,{title:'Session prescription',items:[row]}],{title:'Speed · 3 × 60m'});
+ const main=sheet[1].items[0];
+ assert.equal(main.title,'3 × 60m');assert.equal(main.dosage,'12.5–13.5 seconds total');assert.equal(main.rest,'3 full minutes walk');
+ assert.equal(main.sheetCue,'Place markers at 0, 30 and 60m. Build smoothly to 30m, then change gear (5.5–6.5 seconds).');
+ assert.equal(main.key,row.key);
+});
