@@ -51,7 +51,7 @@
     for(const section of sections){
       const previous=result[result.length-1],item=section.items?.[0];
       const raw=text(item?.title);
-      const match=/^Jog easily for (\d+(?:[–-]\d+)? minutes?), then complete your standard Du Airlines warm-up\. (.+?) Finish with (.+?)\.(?: (Log your times\.))?$/i.exec(raw);
+      const match=/^Jog easily for (\d+(?:[–-]\d+)? minutes?), then complete your standard Du Airlines warm-up\. (.+?) Finish with ([^.]+?)\.(?: (Log your times\.))?$/i.exec(raw);
       if(!/^Session prescription$/i.test(text(section.title))||section.items?.length!==1||
         !previous||!/warm[- ]?up/i.test(previous.title)||!match||
         !item||item.code||item.group||item.videoUrl||item.videoId||item.demos?.length||
