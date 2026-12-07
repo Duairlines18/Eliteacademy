@@ -106,11 +106,13 @@ $('reviewPublish').onclick=async()=>{
   else if(revisionMode&&mode==='both'){reviewAction='review_combined';commitAction='commit_combined';fields={source_week_id:source.week_id,athlete_id:target.target_id,destination_week_id:target.week_id,...base};r=await call(reviewAction,fields);commit={...fields,live_revision:r.live?.approval_revision,qa_revision:r.qa?.approval_revision};}
   else if(revisionMode){reviewAction='review_saved_revision';commitAction='commit_saved_revision';fields={source_week_id:source.week_id,athlete_id:target.target_id,destination_week_id:target.week_id};r=await call(reviewAction,fields);commit={...fields,approved_revision:r.approval_revision};}
   else if(mode==='both'){reviewAction='review_assigned_week_and_qa';commitAction='commit_assigned_week_and_qa';fields={...targetWeek(target),week_id:target.week_id,...base};r=await call(reviewAction,fields);commit={...fields,live_revision:r.live?.revision,qa_revision:r.qa?.approval_revision};}
-  else{reviewAction='review_week';commitAction='commit_week';fields=targetWeek(target);r=await call(reviewAction,fields);if(r.week_id!==target.week_id)throw Error('Assigned week changed.');commit={...fields,week_id:r.week_id,approved_revision:r.revision};}
+  else{reviewAction='review_programming_live';commitAction='commit_week';fields={...targetWeek(target),week_id:target.week_id};r=await call(reviewAction,fields);if(r.week_id!==target.week_id)throw Error('Assigned week changed.');commit={...fields,week_id:r.week_id,approved_revision:r.revision};}
   $('approval').hidden=false;
-  const n=counts(context.snapshot.days),qaSlot=r.qa?.preview_week_number??r.preview_week_number;
+  const snapshot=r.source_snapshot||r.live?.source_snapshot||r.qa?.source_snapshot;
+  if(!snapshot||snapshot.week?.id!==source.week_id||!Array.isArray(snapshot.days))throw Error('Reviewed source snapshot unavailable. Review again.');
+  const n=counts(snapshot.days),qaSlot=r.qa?.preview_week_number??r.preview_week_number;
   text('approvalSummary',[target.recipient+' · Week '+target.week_number,mode==='qa'?'QA only':mode==='both'?'Live and QA':'Live only',n.days+' days · '+n.blocks+' blocks · '+n.demos+' demo links',qaSlot?'QA slot '+qaSlot+' · '+label:'',...(r.issues||[])].filter(Boolean).join('\n'));
-  drawPlan('approvalPlan',context.snapshot.days);
+  drawPlan('approvalPlan',snapshot.days);
   if(!Array.isArray(r.issues)||r.issues.length)throw Error('Publication blocked. Resolve the listed issues.');
   approval={action:commitAction,fields:commit,mode};status('Exact destination and saved content reviewed. Approve to publish.');
  }catch(e){status(e.message);}finally{setBusy(false);}
