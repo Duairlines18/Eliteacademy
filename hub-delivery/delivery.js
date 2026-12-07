@@ -71,6 +71,12 @@
         const volumeDistance=volume?.match(/\d+\s*m$/i)?.[0].replace(/\s/g,'').toLowerCase();
         mainRow={...item,title:volumeDistance===distance.replace(/\s/g,'').toLowerCase()?volume:'Run each '+distance,dosage:target,rest:recovery+' walk',sheetCue:cue};
       }
+      const paced=/^(Place markers .+?)\. (.+?)\. Aim for (.+?) total\. Walk and recover for (.+?) between runs\.$/i.exec(main);
+      if(paced){
+        const [,markers,technique,target,recovery]=paced;
+        const volume=text(session.title).match(/(\d+\s*[×x]\s*\d+\s*m)\b/i)?.[1];
+        mainRow={...item,title:volume||'Running session',dosage:target+' total',rest:recovery+' walk',sheetCue:markers+'. '+technique+'.'};
+      }
       result.push({...section,title:'Main session',items:[mainRow]});
       result.push({title:'Cool-down',order:section.order,items:[info(cooldown,'')]});
       if(feedback)result.push({title:'Session feedback',order:section.order,items:[info(feedback,'')]});
