@@ -25,7 +25,7 @@ async function fixture(){
  create table cohort_overrides(programme_week_id uuid,training_day_id uuid,session_block_id uuid);
  create table workout_item_completions(athlete_id uuid,user_id uuid,week_number int);
  create table programme_versions(id uuid primary key default gen_random_uuid(),programme_week_id uuid,snapshot jsonb,change_note text,changed_by uuid);
- create table week_delivery_receipts(id uuid primary key default gen_random_uuid(),programme_week_id uuid,target_type text,target_id uuid,revision text,approved_by uuid,version_id uuid,verified_at timestamptz);
+ create table week_delivery_receipts(id uuid primary key default gen_random_uuid(),programme_week_id uuid,target_type text,target_id uuid,revision text,approved_by uuid,version_id uuid,verified_at timestamptz,published_at timestamptz default now());
  insert into admin_profiles values ('${coach}');
  insert into programmes(id,status) values ('${p1}','live'),('${p2}','live');
  insert into athletes(id,programme_id,current_week,access_status,athlete_user_id,access_reason,payment_status) values ('${athlete}','${p2}',12,'active','${player}','complimentary','not_required');
@@ -338,5 +338,19 @@ test('management delivery job requires a single-use ticket and stamps verified o
   const verified=(await db.query('select public.complete_management_delivery_verification($1,true,$2) result',[queued.job_id,JSON.stringify({days:7,blocks:7,exercise_video_mappings:0,instruction_video_mappings:0})])).rows[0].result;assert.ok(verified.verified_at);
   await db.exec('reset role');
   const status=(await db.query('select delivery_private.management_delivery_verification_status($1) result',[queued.job_id])).rows[0].result;assert.equal(status.state,'verified');assert.ok(status.recipient_service_verified_at);
+ }finally{await db.close();}
+});
+
+test('missing assigned next-week draft is created once without touching a published week',async()=>{
+ const db=await workspaceFixture();try{
+  const school='10000000-0000-4000-8000-000000000021',schoolProgramme='10000000-0000-4000-8000-000000000022';
+  await db.query("insert into programmes(id,status,duration_weeks,name) values($1,'live',12,'Synthetic programme')",[schoolProgramme]);
+  await db.query("insert into cohorts(id,programme_id,current_week,status,name) values($1,$2,3,'live','Synthetic school')",[school,schoolProgramme]);
+  const before=(await db.query('select public.admin_programming_catalog() result')).rows[0].result;
+  assert.ok(before.targets.some(t=>t.target_id===school&&t.week_number===4&&t.status==='missing'));
+  const first=(await db.query("select public.admin_create_programming_draft('cohort',$1,4) result",[school])).rows[0].result;
+  assert.equal(first.status,'draft');assert.equal(first.days,0);assert.ok(first.week_id);
+  const second=(await db.query("select public.admin_create_programming_draft('cohort',$1,4) result",[school])).rows[0].result;assert.equal(second.week_id,first.week_id);
+  assert.equal((await db.query('select current_week from cohorts where id=$1',[school])).rows[0].current_week,3);
  }finally{await db.close();}
 });
