@@ -33,3 +33,14 @@ The frontend fix is in `index.html`. `hub-core.ts` carries reviewed row mappings
 Control Room includes the same `qa/workout-validation.js` preflight. This is an authoring safeguard, not a replacement for backend authorization, nor a guarantee against writes through other clients. This change does not modify schema, RLS, credentials, programme content or current-week assignment.
 
 Rollback: revert the frontend commit and redeploy the previous function bundles. No database rollback is needed.
+
+## Ordered session authoring standard
+
+For ChatGPT and Control Room use separate blocks, in actual execution order:
+- Warm-up (easy jog, activation, drills and build-ups as prescribed).
+- Main session (distance/repetitions, time or effort, recovery, conditional stop rules).
+- Strength or technical work wherever prescribed in the session sequence.
+- Cool-down or recovery.
+- Session feedback (only the requested reporting).
+
+Use explicit `Block:` headings when mixing exercises and instruction rows. For plain text, labeled Warm-up, Run, Recovery, Cooldown and Feedback rows default to phase-specific headings. Never combine an entire session into one paragraph; never invent missing pace, recovery, warm-up or reporting. Preserve authored order, including intentional exceptions. Existing recognizable running paragraphs may be projected into ordered sections in compact views without changing saved blocks or completion IDs; other legacy text remains intact. The additional presentation rows are not independent completion records. Review both Quick View and copied output before publishing. No schema migration is needed for this presentation change.
