@@ -13,6 +13,9 @@ alter table delivery_private.saved_week_revision_operations add constraint saved
 alter table delivery_private.qa_mirror_operations alter column approved_by drop not null;
 alter table delivery_private.qa_mirror_operations add column approved_via text not null default 'coach_account', add column approved_db_role text;
 alter table delivery_private.qa_mirror_operations add constraint qa_mirror_operations_actor_check check ((approved_via='coach_account' and approved_by is not null and approved_db_role is null) or (approved_via='management_connection' and approved_by is null and approved_db_role is not distinct from 'postgres'));
+create table delivery_private.management_publication_config(singleton boolean primary key default true check(singleton),enabled boolean not null default false);
+insert into delivery_private.management_publication_config(singleton,enabled) values(true,false);
+revoke all on delivery_private.management_publication_config from public,anon,authenticated,service_role;
 create function delivery_private.require_publication_actor(p_channel text)
 returns void language plpgsql stable security invoker set search_path to pg_catalog,public as $actor$
 begin
@@ -24,11 +27,32 @@ begin
   if session_user<>'postgres' or current_user<>'postgres' or auth.uid() is not null then
     raise exception 'Authorized database management connection required' using errcode='42501';
   end if;
+  if not exists(select 1 from delivery_private.management_publication_config where singleton and enabled) then raise exception 'Management publication is disabled' using errcode='42501'; end if;
  else raise exception 'Unknown publication authorization channel' using errcode='42501';
  end if;
 end $actor$;
 revoke all on function delivery_private.require_publication_actor(text) from public,anon,authenticated,service_role;
-create function delivery_private.core_commit_week(p_target_type text, p_target_id uuid, p_week_number integer, p_week_id uuid, p_approved_revision text, p_channel text)
+-- The normal current/next-week rule remains unchanged for all real recipients.
+-- Only the explicitly allowlisted isolated preview account can advance past a
+-- reserved or occupied QA slot, after verifying its previous preview.
+create function delivery_private.review_isolated_qa_delivery(p_qa_athlete uuid,p_week_number integer)
+returns jsonb language plpgsql stable security invoker set search_path to pg_catalog,public as $review$
+declare a public.athletes; r jsonb; issues jsonb;
+begin
+ select * into strict a from public.athletes where id=p_qa_athlete;
+ if not exists(select 1 from delivery_private.qa_preview_targets q where q.enabled and q.athlete_id=a.id and q.programme_id=a.programme_id)
+ or a.athlete_type is distinct from 'private' or a.organization_id is not null or a.cohort_id is not null or a.parent_user_id is not null or a.athlete_user_id is null
+ or a.access_status is distinct from 'active' or a.access_reason is distinct from 'complimentary' or a.payment_status is distinct from 'not_required'
+ or exists(select 1 from public.athletes x where x.programme_id=a.programme_id and x.id<>a.id)
+ or exists(select 1 from public.cohorts x where x.programme_id=a.programme_id)
+ or exists(select 1 from public.programme_tiers t where t.programme_id=a.programme_id)
+ or a.current_week is null or p_week_number<=a.current_week or p_week_number>520 then raise exception 'Select the next available isolated QA preview'; end if;
+ r:=delivery_private.review_week('athlete',a.id,p_week_number);
+ select coalesce(jsonb_agg(value),'[]'::jsonb) into issues from jsonb_array_elements(r->'issues') where value<>to_jsonb('Select the current or immediately following week'::text);
+ return jsonb_set(r,'{issues}',issues);
+end $review$;
+revoke all on function delivery_private.review_isolated_qa_delivery(uuid,integer) from public,anon,authenticated,service_role;
+create function delivery_private.core_commit_week(p_target_type text, p_target_id uuid, p_week_number integer, p_week_id uuid, p_approved_revision text, p_channel text,p_is_qa boolean default false)
 returns jsonb language plpgsql security invoker set search_path to pg_catalog,public as $core$
 declare review jsonb; w public.programme_weeks; receipt uuid; version uuid;
 begin
@@ -38,7 +62,10 @@ begin
  perform pg_advisory_xact_lock(81234,718);
  lock table public.athletes, public.cohorts, public.programme_weeks in share row exclusive mode;
  lock table public.programmes, public.programme_tiers, public.training_days, public.session_blocks, public.exercises, public.weekly_checkin_holds in share mode;
- review:=delivery_private.review_week(p_target_type,p_target_id,p_week_number);
+ if p_is_qa then
+  if p_target_type is distinct from 'athlete' then raise exception 'QA must be an isolated athlete'; end if;
+  review:=delivery_private.review_isolated_qa_delivery(p_target_id,p_week_number);
+ else review:=delivery_private.review_week(p_target_type,p_target_id,p_week_number); end if;
  if jsonb_array_length(review->'issues')>0 then raise exception '%',array_to_string(array(select jsonb_array_elements_text(review->'issues')),E'\n'); end if;
  if p_week_id is null or p_week_id is distinct from (review->>'week_id')::uuid or p_approved_revision is distinct from review->>'revision' then raise exception 'Draft, assignment or library changed. Review the current version'; end if;
  receipt:=(review->>'receipt_id')::uuid;
@@ -56,7 +83,7 @@ begin
  update public.programme_weeks set status='live',verification_status='verified',published_at=coalesce(published_at,now()),updated_at=now() where id=w.id;
  return review||jsonb_build_object('receipt_id',receipt,'current_week',w.week_number);
 end $core$;
-revoke all on function delivery_private.core_commit_week(text,uuid,integer,uuid,text,text) from public,anon,authenticated,service_role;
+revoke all on function delivery_private.core_commit_week(text,uuid,integer,uuid,text,text,boolean) from public,anon,authenticated,service_role;
 create function delivery_private.core_review_saved_week_revision(p_source uuid, p_athlete uuid, p_destination uuid, p_channel text)
 returns jsonb language plpgsql stable security invoker set search_path to pg_catalog,public as $core$
 declare s public.programme_weeks; d public.programme_weeks; a public.athletes;
@@ -202,8 +229,22 @@ begin
  if s.status not in ('draft','scheduled') or s.published_at is not null or not exists(select 1 from public.programmes where id=s.programme_id and status='live') or (select count(*) from public.programme_weeks where programme_id=s.programme_id and tier_id is not distinct from s.tier_id and week_number=s.week_number)<>1 then
    raise exception 'Select a unique saved unpublished draft from a live programme';
  end if;
- slot:=a.current_week+1;
- if slot is null or slot<1 or p.duration_weeks is null or slot>p.duration_weeks or (s.programme_id=p.id and slot=s.week_number) then raise exception 'No separate next QA preview slot'; end if;
+ if a.current_week is null or a.current_week<1 or p.duration_weeks is null then raise exception 'QA assignment needs review'; end if;
+ if exists(select 1 from public.week_delivery_receipts r join public.programme_weeks w on w.id=r.programme_week_id where r.target_type='athlete' and r.target_id=a.id and w.programme_id=p.id and w.week_number=a.current_week and r.verified_at is null) then
+  issues:=array_append(issues,'Verify the current QA preview before advancing');
+ end if;
+ select candidate into slot from generate_series(a.current_week+1,520) candidate
+ where not(s.programme_id=p.id and candidate=s.week_number)
+ and (select count(*) from public.programme_weeks w where w.programme_id=p.id and w.tier_id is null and w.week_number=candidate)<=1
+ and not exists(select 1 from public.programme_weeks w where w.programme_id=p.id and w.tier_id is null and w.week_number=candidate and
+  (w.status is distinct from 'draft' or w.published_at is not null or w.verification_status='verified'
+   or exists(select 1 from public.training_days t where t.programme_week_id=w.id)
+   or exists(select 1 from public.athlete_overrides o where o.programme_week_id=w.id)
+   or exists(select 1 from public.cohort_overrides o where o.programme_week_id=w.id)
+   or exists(select 1 from public.week_delivery_receipts r where r.programme_week_id=w.id)))
+ and not exists(select 1 from public.workout_item_completions x where x.week_number=candidate and (x.athlete_id=a.id or x.user_id=a.athlete_user_id))
+ order by candidate limit 1;
+ if slot is null then raise exception 'QA preview history limit reached; archive and provision a new isolated preview programme'; end if;
  if exists(select 1 from public.weekly_checkin_holds h where h.athlete_id=a.id and h.released_at is null) then
    issues:=array_append(issues,'QA athlete has an open readiness hold');
  end if;
@@ -250,7 +291,8 @@ begin
  perform delivery_private.require_publication_actor(p_channel);
  perform pg_advisory_xact_lock(81234,718);
  lock table public.athletes,public.cohorts,public.programme_weeks in share row exclusive mode;
- lock table public.programmes,public.programme_tiers,public.exercises,public.weekly_checkin_holds in share mode;
+ lock table public.programmes in share row exclusive mode;
+ lock table public.programme_tiers,public.exercises,public.weekly_checkin_holds in share mode;
  lock table public.training_days,public.session_blocks in share row exclusive mode;
  lock table public.workout_item_completions,public.athlete_overrides,public.cohort_overrides,delivery_private.qa_preview_targets in share mode;
  select op.result into result from delivery_private.qa_mirror_operations op where op.source_week_id=p_source
@@ -263,15 +305,16 @@ begin
  if jsonb_array_length(r->'issues')<>0 then raise exception 'QA mirror blocked: %',r->'issues'; end if;
  if p_approved_revision is null or p_approved_revision is distinct from r->>'approval_revision' then raise exception 'QA review changed; review again'; end if;
  slot:=(r->>'preview_week_number')::int;
+ update public.programmes set duration_weeks=greatest(duration_weeks,slot) where id=(select programme_id from public.athletes where id=p_qa_athlete);
  copied:=delivery_private.core_copy_programme_week(p_source,slot,(select programme_id from public.athletes where id=p_qa_athlete),p_channel);
  target_id:=(copied->>'target_week_id')::uuid;
  if target_id is null or target_id=p_source or delivery_private.saved_revision_payload(p_source) is distinct from delivery_private.saved_revision_payload(target_id) then
    raise exception 'QA source and copied payload do not match';
  end if;
  update public.programme_weeks set phase=p_label,updated_at=now() where id=target_id;
- r:=delivery_private.review_week('athlete',p_qa_athlete,slot);
+ r:=delivery_private.review_isolated_qa_delivery(p_qa_athlete,slot);
  if (r->>'week_id')::uuid is distinct from target_id or jsonb_array_length(r->'issues')<>0 then raise exception 'QA publication blocked: %',r->'issues'; end if;
- result:=delivery_private.core_commit_week('athlete',p_qa_athlete,slot,target_id,r->>'revision',p_channel);
+ result:=delivery_private.core_commit_week('athlete',p_qa_athlete,slot,target_id,r->>'revision',p_channel,true);
  result:=result||jsonb_build_object('source_week_id',p_source,'preview_label',p_label,'replayed',false,'requires_delivery_verification',true);
  insert into delivery_private.qa_mirror_operations(source_week_id,qa_athlete_id,approval_revision,result,approved_by,approved_via,approved_db_role)
  values(p_source,p_qa_athlete,p_approved_revision,result,auth.uid(),p_channel,case when p_channel='management_connection' then session_user::text end);
