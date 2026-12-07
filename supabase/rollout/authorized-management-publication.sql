@@ -199,11 +199,11 @@ begin
    raise exception 'QA programme is not isolated';
  end if;
  select * into strict s from public.programme_weeks where id=p_source;
- if s.programme_id is distinct from p.id or s.tier_id is not null or s.status not in ('draft','scheduled') or s.published_at is not null then
-   raise exception 'Select a saved unpublished draft from the isolated QA programme';
+ if s.status not in ('draft','scheduled') or s.published_at is not null or not exists(select 1 from public.programmes where id=s.programme_id and status='live') or (select count(*) from public.programme_weeks where programme_id=s.programme_id and tier_id is not distinct from s.tier_id and week_number=s.week_number)<>1 then
+   raise exception 'Select a unique saved unpublished draft from a live programme';
  end if;
  slot:=a.current_week+1;
- if slot is null or slot<1 or p.duration_weeks is null or slot>p.duration_weeks or slot=s.week_number then raise exception 'No separate next QA preview slot'; end if;
+ if slot is null or slot<1 or p.duration_weeks is null or slot>p.duration_weeks or (s.programme_id=p.id and slot=s.week_number) then raise exception 'No separate next QA preview slot'; end if;
  if exists(select 1 from public.weekly_checkin_holds h where h.athlete_id=a.id and h.released_at is null) then
    issues:=array_append(issues,'QA athlete has an open readiness hold');
  end if;
@@ -224,12 +224,12 @@ begin
    (x.athlete_id=a.id or x.user_id=a.athlete_user_id)) then
    issues:=array_append(issues,'QA slot has completion history');
  end if;
- if (select count(distinct day_key) from public.training_days where programme_week_id=s.id)<>7
-   or (select count(*) from public.training_days where programme_week_id=s.id)<>7
+ if (select count(*) from public.training_days where programme_week_id=s.id) not between 1 and 7
+   or (select count(distinct day_key) from public.training_days where programme_week_id=s.id)<>(select count(*) from public.training_days where programme_week_id=s.id)
    or exists(select 1 from public.training_days t where t.programme_week_id=s.id and not exists(select 1 from public.session_blocks b where b.training_day_id=t.id))
    or exists(select 1 from public.session_blocks b join public.training_days t on t.id=b.training_day_id
      where t.programme_week_id=s.id group by b.training_day_id,b.sort_order having count(*)>1 or b.sort_order is null) then
-     issues:=array_append(issues,'Source must have seven unique days and unambiguous populated blocks');
+     issues:=array_append(issues,'Source must have one to seven unique days and unambiguous populated blocks');
  end if;
  for v_block in select b.content,b.title from public.session_blocks b join public.training_days t on t.id=b.training_day_id where t.programme_week_id=s.id loop
    for issue in select * from delivery_private.block_issues(v_block.content) union all select * from delivery_private.saved_block_video_issues(v_block.content) loop
@@ -238,7 +238,7 @@ begin
  end loop;
  select md5(coalesce(jsonb_agg(jsonb_build_array(code,name,active,video_url,video_id) order by code,id)::text,'')) into library_hash from public.exercises;
  return jsonb_build_object('issues',issues,'source_week_id',s.id,'qa_athlete_id',a.id,'preview_week_number',slot,
-   'source_week_number',s.week_number,'preview_label',p_label,'days',7,
+   'source_week_number',s.week_number,'preview_label',p_label,'days',(select count(*) from public.training_days where programme_week_id=s.id),
    'approval_revision',encode(sha256(convert_to(jsonb_build_array(delivery_private.week_snapshot(s),a.id,a.programme_id,
      a.athlete_user_id,a.current_week,p.duration_weeks,slot,p_label,target_snapshot,library_hash)::text,'UTF8')),'hex'));
 end $core$;
@@ -263,7 +263,7 @@ begin
  if jsonb_array_length(r->'issues')<>0 then raise exception 'QA mirror blocked: %',r->'issues'; end if;
  if p_approved_revision is null or p_approved_revision is distinct from r->>'approval_revision' then raise exception 'QA review changed; review again'; end if;
  slot:=(r->>'preview_week_number')::int;
- copied:=delivery_private.core_copy_programme_week(p_source,slot,p_channel);
+ copied:=delivery_private.core_copy_programme_week(p_source,slot,(select programme_id from public.athletes where id=p_qa_athlete),p_channel);
  target_id:=(copied->>'target_week_id')::uuid;
  if target_id is null or target_id=p_source or delivery_private.saved_revision_payload(p_source) is distinct from delivery_private.saved_revision_payload(target_id) then
    raise exception 'QA source and copied payload do not match';
@@ -313,7 +313,7 @@ begin
  return jsonb_build_object('live',live_result,'qa',qa_result,'requires_delivery_verification',true);
 end $core$;
 revoke all on function delivery_private.core_commit_combined_publication(uuid,uuid,uuid,uuid,text,text,text,text) from public,anon,authenticated,service_role;
-create function delivery_private.core_copy_programme_week(p_source_week_id uuid, p_target_week_number integer, p_channel text)
+create function delivery_private.core_copy_programme_week(p_source_week_id uuid, p_target_week_number integer, p_target_programme uuid, p_channel text)
 returns jsonb language plpgsql security invoker set search_path to pg_catalog,public as $core$
 declare
   v_source public.programme_weeks%rowtype;
@@ -357,8 +357,8 @@ begin
 
   select pw.id into v_target_id
   from public.programme_weeks pw
-  where pw.programme_id = v_source.programme_id
-    and pw.tier_id is not distinct from v_source.tier_id
+  where pw.programme_id = p_target_programme
+    and pw.tier_id is null
     and pw.week_number = v_target_number
   order by pw.created_at
   limit 1;
@@ -392,7 +392,7 @@ begin
       status,verification_status,scheduled_for,published_at
     )
     values (
-      v_source.programme_id,v_source.tier_id,v_target_number,v_source.phase,v_source.weekly_objective,
+      p_target_programme,null,v_target_number,v_source.phase,v_source.weekly_objective,
       v_source.running_focus,v_source.strength_focus,v_source.event_focus,v_source.athlete_education,
       'draft','needs_verification',null,null
     )
@@ -435,7 +435,7 @@ begin
   );
 end;
 $core$;
-revoke all on function delivery_private.core_copy_programme_week(uuid,integer,text) from public,anon,authenticated,service_role;
+revoke all on function delivery_private.core_copy_programme_week(uuid,integer,uuid,text) from public,anon,authenticated,service_role;
 create or replace function public.admin_commit_week(p_target_type text, p_target_id uuid, p_week_number integer, p_week_id uuid, p_approved_revision text)
 returns jsonb language plpgsql security definer set search_path to pg_catalog,public as $wrapper$
 begin
@@ -578,4 +578,61 @@ begin
 end $verify$;
 revoke all on function delivery_private.management_verify_publication(uuid) from public,anon,authenticated,service_role;
 grant execute on function delivery_private.management_verify_publication(uuid) to postgres;
+-- Fresh assigned private or cohort draft + isolated QA copy. Copy first, then
+-- publish the source, so its approved unpublished status is still true for QA.
+create function delivery_private.core_review_assigned_week_and_qa(p_target_type text,p_target_id uuid,p_week_number integer,p_week_id uuid,p_qa_athlete uuid,p_label text,p_channel text)
+returns jsonb language plpgsql stable security invoker set search_path to pg_catalog,public as $review$
+declare live jsonb; qa jsonb; w public.programme_weeks; issues jsonb;
+begin
+ perform delivery_private.require_publication_actor(p_channel);
+ if p_target_type='athlete' and p_target_id=p_qa_athlete then raise exception 'Live recipient must be distinct from QA'; end if;
+ select * into strict w from public.programme_weeks where id=p_week_id;
+ if w.published_at is not null or w.status not in ('draft','scheduled') then raise exception 'Use the revision workflow for an already published week'; end if;
+ live:=delivery_private.review_week(p_target_type,p_target_id,p_week_number);
+ if (live->>'week_id')::uuid is distinct from p_week_id then raise exception 'Selected draft is not assigned to this recipient'; end if;
+ qa:=delivery_private.core_review_qa_mirror(p_week_id,p_qa_athlete,p_label,p_channel);
+ return jsonb_build_object('live',live,'qa',qa,'issues',live->'issues'||qa->'issues');
+end $review$;
+revoke all on function delivery_private.core_review_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text,text) from public,anon,authenticated,service_role;
+create function delivery_private.core_commit_assigned_week_and_qa(p_target_type text,p_target_id uuid,p_week_number integer,p_week_id uuid,p_qa_athlete uuid,p_label text,p_live_revision text,p_qa_revision text,p_channel text)
+returns jsonb language plpgsql security invoker set search_path to pg_catalog,public as $commit$
+declare qa jsonb; live jsonb; r jsonb;
+begin
+ perform delivery_private.require_publication_actor(p_channel);
+ if p_target_type='athlete' and p_target_id=p_qa_athlete then raise exception 'Live recipient must be distinct from QA'; end if;
+ perform pg_advisory_xact_lock(81234,718);
+ qa:=delivery_private.core_commit_qa_mirror(p_week_id,p_qa_athlete,p_label,p_qa_revision,p_channel);
+ live:=delivery_private.core_commit_week(p_target_type,p_target_id,p_week_number,p_week_id,p_live_revision,p_channel);
+ return jsonb_build_object('live',live,'qa',qa,'requires_delivery_verification',true);
+end $commit$;
+revoke all on function delivery_private.core_commit_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text,text,text,text) from public,anon,authenticated,service_role;
+create function public.admin_review_assigned_week_and_qa(p_target_type text,p_target_id uuid,p_week_number integer,p_week_id uuid,p_qa_athlete uuid,p_label text) returns jsonb language plpgsql stable security definer set search_path to pg_catalog,public as $entry$
+begin
+ perform delivery_private.require_publication_actor('coach_account');
+ return delivery_private.core_review_assigned_week_and_qa(p_target_type,p_target_id,p_week_number,p_week_id,p_qa_athlete,p_label,'coach_account');
+end $entry$;
+revoke all on function public.admin_review_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function public.admin_review_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text) to authenticated;
+create function delivery_private.management_review_assigned_week_and_qa(p_target_type text,p_target_id uuid,p_week_number integer,p_week_id uuid,p_qa_athlete uuid,p_label text) returns jsonb language plpgsql stable security invoker set search_path to pg_catalog,public as $entry$
+begin
+ perform delivery_private.require_publication_actor('management_connection');
+ return delivery_private.core_review_assigned_week_and_qa(p_target_type,p_target_id,p_week_number,p_week_id,p_qa_athlete,p_label,'management_connection');
+end $entry$;
+revoke all on function delivery_private.management_review_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function delivery_private.management_review_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text) to postgres;
+create function public.admin_commit_assigned_week_and_qa(p_target_type text,p_target_id uuid,p_week_number integer,p_week_id uuid,p_qa_athlete uuid,p_label text,p_live_revision text,p_qa_revision text) returns jsonb language plpgsql security definer set search_path to pg_catalog,public as $entry$
+begin
+ perform delivery_private.require_publication_actor('coach_account');
+ return delivery_private.core_commit_assigned_week_and_qa(p_target_type,p_target_id,p_week_number,p_week_id,p_qa_athlete,p_label,p_live_revision,p_qa_revision,'coach_account');
+end $entry$;
+revoke all on function public.admin_commit_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.admin_commit_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text,text,text) to authenticated;
+create function delivery_private.management_commit_assigned_week_and_qa(p_target_type text,p_target_id uuid,p_week_number integer,p_week_id uuid,p_qa_athlete uuid,p_label text,p_live_revision text,p_qa_revision text) returns jsonb language plpgsql security invoker set search_path to pg_catalog,public as $entry$
+begin
+ perform delivery_private.require_publication_actor('management_connection');
+ return delivery_private.core_commit_assigned_week_and_qa(p_target_type,p_target_id,p_week_number,p_week_id,p_qa_athlete,p_label,p_live_revision,p_qa_revision,'management_connection');
+end $entry$;
+revoke all on function delivery_private.management_commit_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text,text,text) from public,anon,authenticated,service_role;
+grant execute on function delivery_private.management_commit_assigned_week_and_qa(text,uuid,integer,uuid,uuid,text,text,text) to postgres;
+
 commit;
