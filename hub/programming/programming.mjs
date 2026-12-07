@@ -5,7 +5,7 @@ let catalog={targets:[],exercises:[]},target=null,source=null,context=null,parse
 const status=m=>$('status').textContent=m;
 const text=(id,value)=>$(id).textContent=String(value??'');
 const node=(tag,value)=>{const el=document.createElement(tag);el.textContent=String(value??'');return el;};
-const key=t=>[t.target_type,t.target_id,t.week_id].join(':');
+const key=t=>[t.target_type,t.target_id,t.week_id||'missing-'+t.week_number].join(':');
 const openDraft=t=>t&&!t.published_at&&['draft','scheduled'].includes(t.status);
 const identity=t=>({target_type:t.target_type,target_id:t.target_id,week_id:t.week_id});
 const targetWeek=t=>({target_type:t.target_type,target_id:t.target_id,week_number:t.week_number});
@@ -46,7 +46,7 @@ function updateButtons(){
  $('save').disabled=busy||!parsed||!context||(context.days>0&&!$('replace').checked);
  $('publish').disabled=busy||!approval||!$('approve').checked;
 }
-function setBusy(value){busy=value;for(const id of ['target','source','paste','preview','mode','qaLabel','example','logout','replace','approve'])$(id).disabled=value;updateButtons();}
+function setBusy(value){busy=value;for(const id of ['target','source','paste','preview','createDraft','mode','qaLabel','example','logout','replace','approve'])$(id).disabled=value;updateButtons();}
 function chooseQa(){const candidates=[...new Map(catalog.targets.filter(t=>t.is_qa).map(t=>[t.target_id,t])).values()];if(candidates.length!==1)throw Error('Exactly one isolated QA preview account is required.');return candidates[0];}
 function setMode(){
  clearApproval();$('labelGroup').hidden=$('mode').value==='live';updateButtons();
@@ -71,8 +71,9 @@ async function readSource(t,g){
 }
 async function selectTarget(){
  const g=++generation;target=catalog.targets.find(t=>key(t)===$('target').value)||null;source=null;context=null;invalidatePaste();
- $('sourceSection').hidden=true;$('pasteSection').hidden=true;$('savedSection').hidden=true;$('paste').value='';$('results').hidden=true;receipts=[];
+ $('createDraft').hidden=true;$('sourceSection').hidden=true;$('pasteSection').hidden=true;$('savedSection').hidden=true;$('paste').value='';$('results').hidden=true;receipts=[];
  if(!target){text('targetSummary','');updateButtons();return;}
+ if(target.status==='missing'){text('targetSummary',target.recipient+' · Week '+target.week_number+' · No draft');$('createDraft').hidden=false;status('Create the exact assigned next-week draft before adding content.');return;}
  text('targetSummary',target.recipient+' · '+target.programme+' · Week '+target.week_number+' · '+(target.published_at?'Published':target.status));
  $('mode').value=target.is_qa?'qa':'both';$('qaLabel').value=(target.recipient+' · Week '+target.week_number+' · '+(target.phase||'QA Preview')).slice(0,160);setMode();
  try{
@@ -86,6 +87,7 @@ async function selectTarget(){
  }catch(e){if(g===generation)status(e.message);}finally{updateButtons();}
 }
 $('target').onchange=selectTarget;
+$('createDraft').onclick=async()=>{if(!target||target.status!=='missing'||busy)return;setBusy(true);try{const r=await call('create_programming_draft',targetWeek(target));if(!r.week_id||r.target_id!==target.target_id)throw Error('Created draft identity mismatch.');await load([r.target_type,r.target_id,r.week_id].join(':'));}catch(e){status(e.message);}finally{setBusy(false);}};
 $('source').onchange=async()=>{const g=++generation;clearApproval();context=null;source=catalog.targets.find(t=>key(t)===$('source').value)||null;try{await readSource(source,g);}catch(e){if(g===generation)status(e.message);}updateButtons();};
 $('mode').onchange=setMode;$('qaLabel').oninput=clearApproval;$('paste').oninput=invalidatePaste;
 $('example').onclick=async()=>{try{await navigator.clipboard.writeText(sampleProgramme);status('Example copied. Replace all sample values with the approved prescription.');}catch{$('paste').value=sampleProgramme;invalidatePaste();status('Example inserted; edit before validating.');}};
