@@ -8,6 +8,31 @@ const validWeek=v=>Number.isSafeInteger(v)&&v>0&&v<=520;
 export function publicationOperation(input){
  if(!input||typeof input!=='object'||Array.isArray(input))return null;
  const {action}=input;
+ if(action==='review_programming_live'){
+  if(!exact(input,['action','target_type','target_id','week_number','week_id'])||!['athlete','cohort'].includes(input.target_type)||![input.target_id,input.week_id].every(v=>typeof v==='string'&&uuid.test(v))||!validWeek(input.week_number))return null;
+  return {rpc:'admin_review_programming_live',args:{p_target_type:input.target_type,p_target_id:input.target_id,p_week_number:input.week_number,p_week_id:input.week_id}};
+ }
+ if(action==='create_programming_draft'){
+  if(!exact(input,['action','target_type','target_id','week_number'])||!['athlete','cohort'].includes(input.target_type)||typeof input.target_id!=='string'||!uuid.test(input.target_id)||!validWeek(input.week_number))return null;
+  return {rpc:'admin_create_programming_draft',args:{p_target_type:input.target_type,p_target_id:input.target_id,p_week_number:input.week_number}};
+ }
+ if(action==='programming_catalog'){
+  if(!exact(input,['action']))return null;
+  return {rpc:'admin_programming_catalog',args:{}};
+ }
+ if(action==='review_programming_draft'||action==='save_programming_draft'){
+  const save=action==='save_programming_draft',keys=['action','target_type','target_id','week_id',...(save?['expected_revision','programme','replace']:[])];
+  if(!exact(input,keys)||!['athlete','cohort'].includes(input.target_type)||![input.target_id,input.week_id].every(v=>typeof v==='string'&&uuid.test(v))||
+   (save&&(!(typeof input.expected_revision==='string'&&revision.test(input.expected_revision))||!input.programme||typeof input.programme!=='object'||Array.isArray(input.programme)||typeof input.replace!=='boolean')))return null;
+  return {rpc:save?'admin_save_programming_draft':'admin_review_programming_draft',args:{p_target_type:input.target_type,p_target_id:input.target_id,p_week_id:input.week_id,...(save?{p_expected_revision:input.expected_revision,p_programme:input.programme,p_replace:input.replace}:{})}};
+ }
+ if(action==='review_assigned_week_and_qa'||action==='commit_assigned_week_and_qa'){
+  const commit=action==='commit_assigned_week_and_qa',keys=['action','target_type','target_id','week_number','week_id','qa_athlete_id','preview_label',...(commit?['live_revision','qa_revision']:[])];
+  if(!exact(input,keys)||!['athlete','cohort'].includes(input.target_type)||![input.target_id,input.week_id,input.qa_athlete_id].every(v=>typeof v==='string'&&uuid.test(v))||!validWeek(input.week_number)||
+    input.target_id.toLowerCase()===input.qa_athlete_id.toLowerCase()||typeof input.preview_label!=='string'||!input.preview_label.trim()||input.preview_label.length>160||
+    (commit&&![input.live_revision,input.qa_revision].every(v=>typeof v==='string'&&revision.test(v))))return null;
+  return {rpc:commit?'admin_commit_assigned_week_and_qa':'admin_review_assigned_week_and_qa',args:{p_target_type:input.target_type,p_target_id:input.target_id,p_week_number:input.week_number,p_week_id:input.week_id,p_qa_athlete:input.qa_athlete_id,p_label:input.preview_label,...(commit?{p_live_revision:input.live_revision,p_qa_revision:input.qa_revision}:{})}};
+ }
  if(action==='review_saved_revision'||action==='commit_saved_revision'){
   const commit=action==='commit_saved_revision',keys=['action','source_week_id','athlete_id','destination_week_id',...(commit?['approved_revision']:[])];
   if(!exact(input,keys)||![input.source_week_id,input.athlete_id,input.destination_week_id].every(v=>typeof v==='string'&&uuid.test(v))||
@@ -45,7 +70,7 @@ export function createPublicationHandler({url,key,fetcher=fetch}){
   if(!auth?.startsWith('Bearer ')||auth.length<=7)return reply(401,{code:'COACH_SIGN_IN_REQUIRED'});
   if(!base||!key)return reply(503,{code:'PUBLICATION_NOT_CONFIGURED'});
   const raw=await req.text().catch(()=>null);
-  if(!raw||raw.length>16384)return reply(400,{code:'INVALID_REQUEST'});
+  if(!raw||raw.length>180000)return reply(400,{code:'INVALID_REQUEST'});
   let input;try{input=JSON.parse(raw)}catch{return reply(400,{code:'INVALID_REQUEST'})}
   const operation=publicationOperation(input);
   if(!operation)return reply(400,{code:'INVALID_PUBLICATION_ACTION'});
@@ -60,7 +85,7 @@ export function createPublicationHandler({url,key,fetcher=fetch}){
    if(!result.ok){
     if(result.status===401)return reply(401,{code:'COACH_SIGN_IN_REQUIRED'});
     if(result.status===403||payload?.code==='42501')return reply(403,{code:'COACH_ACCESS_REQUIRED'});
-    return reply(409,{code:'PUBLICATION_REJECTED',message:'Review the current draft, assignment and readiness before retrying.'});
+    return reply(409,{code:'PUBLICATION_REJECTED',message:payload?.code==='P0001'&&typeof payload.message==='string'?payload.message.slice(0,1200):'Review the current draft, assignment and readiness before retrying.'});
    }
    if(!payload||typeof payload!=='object'||Array.isArray(payload))return reply(502,{code:'INVALID_PUBLICATION_RESPONSE'});
    return reply(200,payload);

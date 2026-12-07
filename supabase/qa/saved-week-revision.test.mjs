@@ -8,14 +8,14 @@ const source='10000000-0000-4000-8000-000000000001', dest='10000000-0000-4000-80
 async function fixture(){
  const db=new PGlite();
  await db.exec(`
- create role anon; create role authenticated;
+ create role anon; create role authenticated; create role service_role;
  create schema auth; create schema delivery_private;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table admin_profiles(user_id uuid primary key);
- create table programmes(id uuid primary key,status text,duration_weeks int default 12);
+ create table programmes(id uuid primary key,status text,duration_weeks int default 12,name text);
  create table programme_tiers(id uuid primary key,programme_id uuid,name text);
  create table athletes(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,cohort_id uuid,access_status text,parent_user_id uuid,athlete_user_id uuid,access_reason text,payment_status text,exercise_substitutions jsonb,athlete_type text,organization_id uuid,full_name text,display_name text);
- create table cohorts(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,status text,tier text);
+ create table cohorts(id uuid primary key,programme_id uuid,current_week int,current_phase text,updated_at timestamptz,status text,tier text,name text);
  create table programme_weeks(id uuid primary key default gen_random_uuid(),programme_id uuid,tier_id uuid,week_number int,status text,verification_status text,published_at timestamptz,updated_at timestamptz,phase text,weekly_objective text,running_focus text,strength_focus text,event_focus text,athlete_education text,created_at timestamptz default now(),scheduled_for timestamptz);
  create table training_days(id uuid primary key default gen_random_uuid(),programme_week_id uuid,day_key text,title text,intensity text,objective text,duration text,sort_order int,playlist_id text,playlist_url text);
  create table session_blocks(id uuid primary key default gen_random_uuid(),training_day_id uuid,block_type text,title text,saved_block_id uuid,content jsonb,athlete_note text,staff_note text,admin_note text,sort_order int);
@@ -25,7 +25,7 @@ async function fixture(){
  create table cohort_overrides(programme_week_id uuid,training_day_id uuid,session_block_id uuid);
  create table workout_item_completions(athlete_id uuid,user_id uuid,week_number int);
  create table programme_versions(id uuid primary key default gen_random_uuid(),programme_week_id uuid,snapshot jsonb,change_note text,changed_by uuid);
- create table week_delivery_receipts(id uuid primary key default gen_random_uuid(),programme_week_id uuid,target_type text,target_id uuid,revision text,approved_by uuid,version_id uuid,verified_at timestamptz);
+ create table week_delivery_receipts(id uuid primary key default gen_random_uuid(),programme_week_id uuid,target_type text,target_id uuid,revision text,approved_by uuid,version_id uuid,verified_at timestamptz,published_at timestamptz default now());
  insert into admin_profiles values ('${coach}');
  insert into programmes(id,status) values ('${p1}','live'),('${p2}','live');
  insert into athletes(id,programme_id,current_week,access_status,athlete_user_id,access_reason,payment_status) values ('${athlete}','${p2}',12,'active','${player}','complimentary','not_required');
@@ -181,5 +181,231 @@ test('saved draft rejects missing, wrong-index, duplicate, inactive and stale ca
   assert.deepEqual((await combinedReview(db)).issues,[]);
   await db.exec("update exercises set active=false where code='EX1'");
   assert.ok((await combinedReview(db)).issues.some(x=>/video mapping/.test(x)));
+ }finally{await db.close();}
+});
+
+async function managementFixture(){
+ const db=await qaFixture();
+ await db.exec(read('../rollout/authorized-management-publication.sql'));
+ await db.exec('update delivery_private.management_publication_config set enabled=true');
+ await db.query("select set_config('request.jwt.claim.sub','',false)");
+ return db;
+}
+const mgReview=async db=>(await db.query('select delivery_private.management_review_combined_publication($1,$2,$3,$4,$5) as result',[source,athlete,dest,qa,label])).rows[0].result;
+const mgCommit=async(db,r)=>(await db.query('select delivery_private.management_commit_combined_publication($1,$2,$3,$4,$5,$6,$7) as result',[source,athlete,dest,qa,label,r.live.approval_revision,r.qa.approval_revision])).rows[0].result;
+test('management connection publishes both destinations without JWT impersonation, records distinct origin and replays safely',async()=>{
+ const db=await managementFixture();try{
+  assert.equal((await db.query('select auth.uid() as actor')).rows[0].actor,null);
+  const r=await mgReview(db);assert.deepEqual(r.issues,[]);const before=await blocks(db);
+  const result=await mgCommit(db,r);assert.ok(result.live.receipt_id);assert.ok(result.qa.receipt_id);
+  assert.deepEqual((await blocks(db)).map(x=>x.id),before.map(x=>x.id));
+  const receipts=(await db.query('select approved_by,approved_via,approved_db_role,verified_at from week_delivery_receipts')).rows;
+  assert.equal(receipts.length,2);assert.ok(receipts.every(x=>x.approved_by===null&&x.approved_via==='management_connection'&&x.approved_db_role==='postgres'&&x.verified_at===null));
+  assert.equal((await db.query('select count(*)::int n from programme_versions where changed_by is not null')).rows[0].n,0);
+  assert.equal((await db.query('select approved_via from delivery_private.saved_week_revision_operations')).rows[0].approved_via,'management_connection');
+  assert.equal((await db.query('select approved_via from delivery_private.qa_mirror_operations')).rows[0].approved_via,'management_connection');
+  const retry=await mgCommit(db,r);assert.equal(retry.live.receipt_id,result.live.receipt_id);assert.equal(retry.qa.receipt_id,result.qa.receipt_id);
+ }finally{await db.close();}
+});
+test('management review and commit are inaccessible to portal roles including service role; coach API still requires coach',async()=>{
+ const db=await managementFixture();try{
+  const r=await mgReview(db);
+  for(const role of ['anon','authenticated','service_role']){
+   await db.exec('set role '+role);
+   await assert.rejects(mgReview(db),/permission denied|management connection required/);
+   await assert.rejects(mgCommit(db,r),/permission denied|management connection required/);
+   await db.exec('reset role');
+  }
+  await assert.rejects(combinedReview(db),/Coach sign-in required/);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[player]);
+  await assert.rejects(mgReview(db),/management connection required/);
+  await assert.rejects(combinedReview(db),/Coach sign-in required/);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[coach]);
+  await assert.rejects(mgReview(db),/management connection required/);
+  const cr=await combinedReview(db);assert.deepEqual(cr.issues,[]);await combinedCommit(db,cr);
+  assert.ok((await db.query('select approved_by,approved_via,approved_db_role from week_delivery_receipts')).rows.every(x=>x.approved_by===coach&&x.approved_via==='coach_account'&&x.approved_db_role===null));
+ }finally{await db.close();}
+});
+test('management publication rolls back if QA target becomes occupied and refuses stale exercise library',async()=>{
+ const db=await managementFixture();try{
+  const r=await mgReview(db);const before=await blocks(db);
+  await db.query("insert into programme_weeks(programme_id,week_number,status,published_at) values($1,11,'live',now())",[p1]);
+  await assert.rejects(mgCommit(db,r),/QA review changed/);assert.deepEqual(await blocks(db),before);
+  assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
+  await db.query('delete from programme_weeks where programme_id=$1 and week_number=11',[p1]);
+  await db.exec("insert into exercises(code,name,active) values('EX1','Synthetic exercise',true)");
+  await assert.rejects(mgCommit(db,r),/changed; review again/);
+ }finally{await db.close();}
+});
+
+test('management database readback verifies original snapshot and recipient assignment but never stamps portal service verified',async()=>{
+ const db=await managementFixture();try{
+  const result=await mgCommit(db,await mgReview(db));
+  for(const receipt of [result.live.receipt_id,result.qa.receipt_id]){
+   const r=(await db.query('select delivery_private.management_verify_publication($1) result',[receipt])).rows[0].result;
+   assert.equal(r.days,7);assert.equal(r.blocks,7);assert.ok(r.database_verified_at);assert.equal(r.recipient_service_verified_at,null);assert.equal(r.requires_delivery_verification,true);
+  }
+  await db.query("update session_blocks set content=jsonb_build_object('instruction','Changed after publication') where training_day_id in(select id from training_days where programme_week_id=$1)",[dest]);
+  await assert.rejects(db.query('select delivery_private.management_verify_publication($1)',[result.live.receipt_id]),/has changed/);
+  await db.exec('set role authenticated');await assert.rejects(db.query('select delivery_private.management_verify_publication($1)',[result.qa.receipt_id]),/permission denied/);await db.exec('reset role');
+ }finally{await db.close();}
+});
+
+test('management route publishes a fresh assigned school draft and isolated QA copy atomically',async()=>{
+ const db=await managementFixture();try{
+  const school='10000000-0000-4000-8000-000000000015',schoolProgramme='10000000-0000-4000-8000-000000000016',schoolWeek='10000000-0000-4000-8000-000000000017';
+  await db.query("insert into programmes(id,status,duration_weeks,name) values($1,'live',12,'Synthetic School')",[schoolProgramme]);
+  await db.query("insert into cohorts(id,programme_id,current_week,status,name) values($1,$2,3,'live','Synthetic cohort')",[school,schoolProgramme]);
+  await db.query("insert into programme_weeks(id,programme_id,week_number,status,phase) values($1,$2,4,'draft','Synthetic week')",[schoolWeek,schoolProgramme]);
+  await db.query("insert into training_days(programme_week_id,day_key,title,sort_order) values($1,'Monday','Run',1),($1,'Wednesday','Strength',2)",[schoolWeek]);
+  await db.query("insert into session_blocks(training_day_id,title,block_type,content,sort_order) select id,title,'workout',jsonb_build_object('instruction',title),1 from training_days where programme_week_id=$1",[schoolWeek]);
+  const args=['cohort',school,4,schoolWeek,qa,'Synthetic school preview'];
+  const r=(await db.query('select delivery_private.management_review_assigned_week_and_qa($1,$2,$3,$4,$5,$6) result',args)).rows[0].result;
+  assert.deepEqual(r.issues,[]);assert.equal(r.qa.days,2);
+  const result=(await db.query('select delivery_private.management_commit_assigned_week_and_qa($1,$2,$3,$4,$5,$6,$7,$8) result',[...args,r.live.revision,r.qa.approval_revision])).rows[0].result;
+  assert.ok(result.live.receipt_id);assert.ok(result.qa.receipt_id);
+  assert.equal((await db.query('select current_week from cohorts where id=$1',[school])).rows[0].current_week,4);
+  assert.equal((await db.query('select current_week from athletes where id=$1',[athlete])).rows[0].current_week,12);
+ }finally{await db.close();}
+});
+const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+async function workspaceFixture(){
+ const db=await managementFixture();
+ await db.exec(read('./fixtures/programming-management-baseline.sql'));
+ await db.exec(read('./fixtures/session-block-video-sync-baseline.sql'));
+ await db.exec(read('../rollout/programming-workspace.sql'));
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[coach]);
+ await db.exec("update programmes set name='Synthetic programme';update athletes set full_name='Synthetic athlete',display_name='Synthetic athlete';");
+ for(let i=0;i<7;i++)await db.query('update training_days set day_key=$1 where sort_order=$2',[weekdays[i],i+1]);
+ await db.exec("insert into exercises(code,name,active,video_url,video_id) values('EX1','Synthetic Movement One',true,'https://www.youtube.com/watch?v=abcdefghijk','abcdefghijk')");
+ return db;
+}
+const pasted={phase:'Pasted weekly programme',dates:'Example dates',objective:'Controlled rhythm',days:weekdays.map(day=>({day,title:day+' session',blocks:[{title:'Movement',block_type:'workout',content:{prescriptions:[{exerciseCode:'EX1',dosage:'2 × 8'}],video_links:[{item_index:0,exercise:'Synthetic Movement One',video_url:'https://www.youtube.com/watch?v=abcdefghijk'}]}}]}))};
+const workspaceReview=async db=>(await db.query("select public.admin_review_programming_draft('athlete',$1,$2) result",[qa,source])).rows[0].result;
+const workspaceSave=async(db,rev,programme=pasted,replace=true)=>(await db.query("select public.admin_save_programming_draft('athlete',$1,$2,$3,$4,$5) result",[qa,source,rev,JSON.stringify(programme),replace])).rows[0].result;
+test('programming workspace validates exact pasted draft, preserves its previous version and canonical demos',async()=>{
+ const db=await workspaceFixture();try{
+  const catalog=(await db.query('select public.admin_programming_catalog() result')).rows[0].result;
+  assert.ok(catalog.targets.some(t=>t.week_id===source&&t.is_qa));assert.equal(catalog.exercises[0].code,'EX1');
+  const before=await workspaceReview(db);assert.equal(before.days,7);
+  await assert.rejects(workspaceSave(db,before.revision,pasted,false),/explicitly confirm/);
+  const after=await workspaceSave(db,before.revision);assert.equal(after.phase,pasted.phase);
+  assert.equal(after.snapshot.days.length,7);
+  assert.ok(after.snapshot.days.every(d=>d.blocks[0].content.video_links[0].video_url==='https://www.youtube.com/watch?v=abcdefghijk'));
+  assert.equal((await db.query("select count(*)::int n from programme_versions where snapshot->>'type'='before_programming_import'")).rows[0].n,1);
+  assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
+  await assert.rejects(workspaceSave(db,before.revision),/changed; preview again/);
+ }finally{await db.close();}
+});
+test('programming workspace rejects missing days, incorrect demo, unauthorized and published draft replacement',async()=>{
+ const db=await workspaceFixture();try{
+  const before=await workspaceReview(db),bad=structuredClone(pasted);
+  bad.days[0].blocks[0].content.video_links[0].video_url='https://www.youtube.com/watch?v=lmnopqrstuv';
+  await assert.rejects(workspaceSave(db,before.revision,bad),/video|demo/i);
+  await assert.rejects(workspaceSave(db,before.revision,{...pasted,days:pasted.days.slice(0,6)}),/omits an existing training day/);
+  await assert.rejects(db.query("select public.admin_review_programming_draft('athlete',$1,$2)",[athlete,dest]),/unpublished draft/);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[player]);
+  await assert.rejects(workspaceReview(db),/Coach sign-in required/);
+  await assert.rejects(workspaceSave(db,before.revision),/Coach sign-in required/);
+  assert.equal((await db.query('select count(*)::int n from programme_versions')).rows[0].n,0);
+ }finally{await db.close();}
+});
+async function verificationFixture(){
+ const db=await managementFixture();
+ await db.exec(read('./fixtures/programming-management-baseline.sql'));
+ await db.exec(`
+ create schema net;
+ create table net.requests(id bigint generated always as identity,body jsonb);
+ create function net.http_post(url text,body jsonb default '{}'::jsonb,params jsonb default '{}'::jsonb,headers jsonb default '{}'::jsonb,timeout_milliseconds int default 2000) returns bigint language sql as $net$insert into net.requests(body) values($2) returning id$net$;
+ `);
+ await db.exec(read('../rollout/management-delivery-verification.sql'));
+ await db.exec("insert into delivery_private.management_verification_config(endpoint,enabled) values('https://example.supabase.co/functions/v1/management-verify-week-delivery',true)");
+ return db;
+}
+test('management delivery job requires a single-use ticket and stamps verified only after service completion',async()=>{
+ const db=await verificationFixture();try{
+  const result=await mgCommit(db,await mgReview(db)),receipt=result.live.receipt_id;
+  const queued=(await db.query('select delivery_private.management_request_delivery_verification($1) result',[receipt])).rows[0].result;
+  assert.equal(queued.state,'queued');assert.equal(queued.ticket,undefined);
+  const retry=(await db.query('select delivery_private.management_request_delivery_verification($1) result',[receipt])).rows[0].result;assert.equal(retry.job_id,queued.job_id);
+  const token=(await db.query('select body from net.requests')).rows[0].body.ticket;
+  await db.exec('set role authenticated');
+  await assert.rejects(db.query('select public.claim_management_delivery_verification($1,$2)',[queued.job_id,token]),/permission denied/);
+  await db.exec('reset role');await db.exec('set role service_role');
+  const invalid=(await db.query('select public.claim_management_delivery_verification($1,$2) result',[queued.job_id,'0'.repeat(64)])).rows[0].result;assert.equal(invalid,null);
+  const claim=(await db.query('select public.claim_management_delivery_verification($1,$2) result',[queued.job_id,token])).rows[0].result;assert.equal(claim.receipt_id,receipt);
+  const replay=(await db.query('select public.claim_management_delivery_verification($1,$2) result',[queued.job_id,token])).rows[0].result;assert.equal(replay,null);
+  await assert.rejects(db.query('select public.complete_management_delivery_verification($1,true,$2)',[queued.job_id,JSON.stringify({days:6,blocks:7,exercise_video_mappings:0})]),/counts differ/);
+  const verified=(await db.query('select public.complete_management_delivery_verification($1,true,$2) result',[queued.job_id,JSON.stringify({days:7,blocks:7,exercise_video_mappings:0,instruction_video_mappings:0})])).rows[0].result;assert.ok(verified.verified_at);
+  await db.exec('reset role');
+  const status=(await db.query('select delivery_private.management_delivery_verification_status($1) result',[queued.job_id])).rows[0].result;assert.equal(status.state,'verified');assert.ok(status.recipient_service_verified_at);
+ }finally{await db.close();}
+});
+
+test('missing assigned next-week draft is created once without touching a published week',async()=>{
+ const db=await workspaceFixture();try{
+  const school='10000000-0000-4000-8000-000000000021',schoolProgramme='10000000-0000-4000-8000-000000000022';
+  await db.query("insert into programmes(id,status,duration_weeks,name) values($1,'live',12,'Synthetic programme')",[schoolProgramme]);
+  await db.query("insert into cohorts(id,programme_id,current_week,status,name) values($1,$2,3,'live','Synthetic school')",[school,schoolProgramme]);
+  const before=(await db.query('select public.admin_programming_catalog() result')).rows[0].result;
+  assert.ok(before.targets.some(t=>t.target_id===school&&t.week_number===4&&t.status==='missing'));
+  const first=(await db.query("select public.admin_create_programming_draft('cohort',$1,4) result",[school])).rows[0].result;
+  assert.equal(first.status,'draft');assert.equal(first.days,0);assert.ok(first.week_id);
+  const second=(await db.query("select public.admin_create_programming_draft('cohort',$1,4) result",[school])).rows[0].result;assert.equal(second.week_id,first.week_id);
+  assert.equal((await db.query('select current_week from cohorts where id=$1',[school])).rows[0].current_week,3);
+ }finally{await db.close();}
+});
+
+test('isolated QA preview skips reserved source and safely extends only its programme, leaving real next-week rule intact',async()=>{
+ const db=await managementFixture();try{
+  await db.query('update athletes set current_week=12 where id=$1',[qa]);
+  const r=await mgReview(db);assert.deepEqual(r.issues,[]);assert.equal(r.qa.preview_week_number,14);
+  const result=await mgCommit(db,r);assert.ok(result.qa.receipt_id);
+  assert.equal((await db.query('select current_week from athletes where id=$1',[qa])).rows[0].current_week,14);
+  assert.equal((await db.query('select duration_weeks from programmes where id=$1',[p1])).rows[0].duration_weeks,14);
+  assert.equal((await db.query('select duration_weeks from programmes where id=$1',[p2])).rows[0].duration_weeks,12);
+  assert.equal((await db.query('select status from programme_weeks where id=$1',[source])).rows[0].status,'draft');
+  const readback=(await db.query('select delivery_private.management_verify_publication($1) result',[result.qa.receipt_id])).rows[0].result;assert.equal(readback.week_number,14);
+  const next=(await db.query('select delivery_private.management_review_qa_mirror($1,$2,$3) result',[source,qa,label])).rows[0].result;
+  assert.ok(next.issues.some(x=>/Verify the current QA preview/.test(x)));
+  const normal=(await db.query("select delivery_private.management_review_week('athlete',$1,15) result",[athlete])).rows[0].result;
+  assert.ok(normal.issues.some(x=>/current or immediately following/.test(x)));
+ }finally{await db.close();}
+});
+test('management publication kill switch denies management review but leaves the coach route operational',async()=>{
+ const db=await managementFixture();try{
+  await db.exec('update delivery_private.management_publication_config set enabled=false');
+  await assert.rejects(mgReview(db),/Management publication is disabled/);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[coach]);
+  assert.deepEqual((await combinedReview(db)).issues,[]);
+ }finally{await db.close();}
+});
+
+test('management connection can paste and save the same canonical draft without a portal identity',async()=>{
+ const db=await workspaceFixture();try{
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  const r=(await db.query("select delivery_private.management_review_programming_draft('athlete',$1,$2) result",[qa,source])).rows[0].result;
+  const saved=(await db.query("select delivery_private.management_save_programming_draft('athlete',$1,$2,$3,$4,true) result",[qa,source,r.revision,JSON.stringify(pasted)])).rows[0].result;
+  assert.equal(saved.phase,pasted.phase);assert.ok(saved.snapshot.days.every(d=>d.blocks[0].content.video_links.length===1));
+  const history=(await db.query("select change_note,changed_by from programme_versions where snapshot->>'type'='before_programming_import'")).rows[0];
+  assert.match(history.change_note,/Management-authorized/);assert.equal(history.changed_by,null);
+  const r2=await mgReview(db);assert.deepEqual(r2.issues,[]);
+  const published=await mgCommit(db,r2);assert.ok(published.live.receipt_id);assert.ok(published.qa.receipt_id);
+  await db.exec('set role authenticated');await assert.rejects(db.query("select delivery_private.management_programming_catalog()"),/permission denied/);await db.exec('reset role');
+ }finally{await db.close();}
+});
+
+test('management and coach reviews refuse conflicting video ID/URL or unremapped embedded day references',async()=>{
+ const db=await workspaceFixture();try{
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  const initial=(await db.query("select delivery_private.management_review_programming_draft('athlete',$1,$2) result",[qa,source])).rows[0].result;
+  await db.query("select delivery_private.management_save_programming_draft('athlete',$1,$2,$3,$4,true)",[qa,source,initial.revision,JSON.stringify(pasted)]);
+  await db.exec("update exercises set video_id='lmnopqrstuv' where code='EX1'");
+  const invalid=await mgReview(db);assert.ok(invalid.issues.some(x=>/video ID differs/.test(x)));
+  await assert.rejects(mgCommit(db,invalid),/Revision blocked/);
+  await db.exec("update exercises set video_id='abcdefghijk' where code='EX1'");
+  await db.query("update session_blocks set content=content||jsonb_build_object('preparation',jsonb_build_object('routineIds',jsonb_build_array('source-day-1','source-day-2'))) where training_day_id in(select id from training_days where programme_week_id=$1)",[source]);
+  const refs=await mgReview(db);assert.ok(refs.issues.some(x=>/Embedded routine day references/.test(x)));
+  assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
  }finally{await db.close();}
 });
