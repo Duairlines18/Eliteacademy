@@ -1,6 +1,37 @@
 -- Approved management route: same review/commit cores, distinct attribution, no JWT impersonation.
 -- Existing public coach RPCs retain their authorization checks and signatures.
 begin;
+CREATE OR REPLACE FUNCTION delivery_private.saved_block_video_issues(c jsonb)
+ RETURNS SETOF text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+ select format('Prescription %s: missing or ambiguous canonical video mapping',p.ord)
+ from jsonb_array_elements(case when jsonb_typeof(c->'prescriptions')='array' then c->'prescriptions' else '[]'::jsonb end) with ordinality p(item,ord)
+ where nullif(btrim(p.item->>'exerciseCode'),'') is not null
+ and (select count(*) from public.exercises e
+   join lateral jsonb_array_elements(case when jsonb_typeof(c->'video_links')='array' then c->'video_links' else '[]'::jsonb end) l(item)
+     on l.item->>'item_index'=(p.ord-1)::text and l.item->>'exercise'=e.name
+     and l.item->>'video_url'=e.video_url
+   where e.code=p.item->>'exerciseCode' and delivery_private.has_demo(e)
+     and nullif(btrim(e.video_url),'') is not null)=0
+ union all
+ select format('Prescription %s: duplicate or conflicting video rows',p.ord)
+ from jsonb_array_elements(case when jsonb_typeof(c->'prescriptions')='array' then c->'prescriptions' else '[]'::jsonb end) with ordinality p(item,ord)
+ where nullif(btrim(p.item->>'exerciseCode'),'') is not null
+ and (select count(*) from jsonb_array_elements(case when jsonb_typeof(c->'video_links')='array' then c->'video_links' else '[]'::jsonb end) l(item)
+   where l.item->>'item_index'=(p.ord-1)::text)>1
+
+ union all
+ select format('Prescription %s: %s video ID differs from its canonical URL',p.ord,e.code)
+ from jsonb_array_elements(case when jsonb_typeof(c->'prescriptions')='array' then c->'prescriptions' else '[]'::jsonb end) with ordinality p(item,ord)
+ join public.exercises e on e.code in (p.item->>'exerciseCode',p.item->>'alternativeExerciseCode') and e.active
+ where nullif(btrim(e.video_url),'') is not null and nullif(btrim(e.video_id),'') is not null
+ and coalesce(substring(e.video_url from '[?&]v=([A-Za-z0-9_-]{11})'),substring(e.video_url from '(?:youtu[.]be/|/shorts/|/embed/)([A-Za-z0-9_-]{11})')) is distinct from btrim(e.video_id)
+$function$
+;
+revoke all on function delivery_private.saved_block_video_issues(jsonb) from public,anon,authenticated,service_role;
 -- Preserve existing coach audit records; management writes have their own database principal.
 alter table public.week_delivery_receipts alter column approved_by drop not null;
 alter table public.week_delivery_receipts add column approved_via text not null default 'coach_account', add column approved_db_role text;
@@ -74,6 +105,9 @@ begin
   return review;
  end if;
  select * into strict w from public.programme_weeks where id=p_week_id;
+ if p_channel='management_connection' or p_is_qa then
+  if exists(select 1 from public.training_days td join public.session_blocks sb on sb.training_day_id=td.id cross join lateral delivery_private.saved_block_video_issues(sb.content) where td.programme_week_id=w.id) then raise exception 'Canonical exercise video preflight failed; review the draft and library mapping'; end if;
+ end if;
  insert into public.programme_versions(programme_week_id,snapshot,change_note,changed_by)
  values(w.id,jsonb_build_object('type','approved_week','data',delivery_private.week_snapshot(w)),case when p_channel='management_connection' then 'Management-authorized publication' else 'Coach-approved publication' end,auth.uid()) returning id into version;
  insert into public.week_delivery_receipts(programme_week_id,target_type,target_id,revision,approved_by,version_id,approved_via,approved_db_role)
@@ -134,6 +168,7 @@ begin
       where t.programme_week_id in(s.id,d.id)
       group by b.training_day_id,b.sort_order having count(*)>1 or b.sort_order is null
   ) then issues:=array_append(issues,'Day or block shape differs: automatic ID-preserving revision refused'); end if;
+  if exists(select 1 from public.session_blocks sb join public.training_days td on td.id=sb.training_day_id where td.programme_week_id=s.id and sb.content->'preparation' ? 'routineIds') then issues:=array_append(issues,'Embedded routine day references require a reviewed remapping before saved-week revision'); end if;
   select count(*) into source_days from public.training_days where programme_week_id=s.id;
   select count(*) into source_blocks from public.session_blocks b join public.training_days t on t.id=b.training_day_id where t.programme_week_id=s.id;
   if source_days<>7 or source_blocks=0 then issues:=array_append(issues,'Source must contain seven days and workout blocks'); end if;
@@ -272,6 +307,7 @@ begin
      where t.programme_week_id=s.id group by b.training_day_id,b.sort_order having count(*)>1 or b.sort_order is null) then
      issues:=array_append(issues,'Source must have one to seven unique days and unambiguous populated blocks');
  end if;
+ if exists(select 1 from public.session_blocks sb join public.training_days td on td.id=sb.training_day_id where td.programme_week_id=s.id and sb.content->'preparation' ? 'routineIds') then issues:=array_append(issues,'Embedded routine day references require a reviewed remapping before QA copying'); end if;
  for v_block in select b.content,b.title from public.session_blocks b join public.training_days t on t.id=b.training_day_id where t.programme_week_id=s.id loop
    for issue in select * from delivery_private.block_issues(v_block.content) union all select * from delivery_private.saved_block_video_issues(v_block.content) loop
      issues:=array_append(issues,coalesce(v_block.title,'Workout')||': '||issue);
