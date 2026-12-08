@@ -201,6 +201,7 @@ assert.equal((publicHome.match(/<details class="commercial-service"/g)||[]).leng
 assert.ok(publicHome.includes('Drawing on international championship experience, Chengetayi Mapaya brings structured development, specialist expertise and meaningful guidance to athletes, coaches, schools and organisations.'));
 assert.ok(publicHome.includes('Making championship <span class="accent">knowledge accessible.</span>'));
 assert.ok(publicHome.includes('<strong>World</strong><span>Finalist</span>'));
+assert.ok(publicHome.includes('5× World Championships Competitor · Doha 2019, Oregon 2022, Nanjing 2025, Tokyo 2025, Toruń 2026'));
 assert.ok(publicHome.includes('7th · World Indoor Championships, Nanjing 2025'));
 assert.ok(publicHome.includes('African U20 Champion &amp; Championship Record Setter · 16.30m, 2017'));
 assert.ok(publicHome.includes('Different ambitions. One standard of excellence. Explore the expertise and development solutions aligned with your needs.'));
