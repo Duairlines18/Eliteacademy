@@ -202,7 +202,7 @@ assert.ok(publicHome.includes('Drawing on world-class experience, Chengetayi Map
 assert.ok(publicHome.includes('href="#audience-pathways">Explore Services</a>'));
 assert.ok(publicHome.includes('id="audience-pathways"'));
 assert.ok(!publicHome.includes('id="knowledge-behind-system"'));
-for(const route of ['school-services/headmasters/','school-services/directors/','school-services/coaches/','school-services/independent/','private-athlete-development/','corporate-partners/'])assert.ok(publicHome.includes('href="/'+route+'"'),route);
+for(const route of ['school-services/headmasters/','school-services/directors/','school-services/coaches/','private-athlete-development/','corporate-partners/'])assert.ok(publicHome.includes('href="/'+route+'"'),route);
 assert.doesNotMatch(publicHome,/class="premium-path-links"|id="partnershipForm"/);
 assert.ok(publicHome.includes('id="speaking-leadership"'));
 assert.ok(publicHome.includes('id="rank-collaboration"'));
