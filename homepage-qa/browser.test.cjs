@@ -18,7 +18,7 @@ const {chromium}=require('playwright');
  ok(await page.locator('#home-view').isVisible(),`${width}: homepage visible`);
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no horizontal overflow`);
  ok(await page.locator('#home-view > #performance-hub').count()===1,`${width}: Hub section inside homepage`);
- ok(await page.locator('#home-view > #sports').count()===1,`${width}: pathways inside homepage`);
+ ok(await page.locator('#home-view .commercial-services,#home-view .commercial-service').count()===0,`${width}: no duplicate specialist services`);
  ok(await page.locator('#home-view > #credentials + #audience-pathways').count()===1,`${width}: customer pathways immediately follow credentials`);
  ok(await page.locator('#audience-pathways a').count()===6,`${width}: six public buyer pathways`);
  ok(await page.locator('#knowledge-behind-system').count()===0,`${width}: knowledge proof does not clutter homepage`);
@@ -39,37 +39,10 @@ const {chromium}=require('playwright');
  ok(await page.locator('.premium-story-avatar').count()===3,`${width}: existing athlete photos reused`);
  ok(await page.locator('.premium-story-avatar').evaluateAll(images=>images.every(e=>(e.getAttribute('src')||'').startsWith('data:image/'))),`${width}: every athlete photo has its original source`);
  const more=page.locator('.premium-more');await more.locator('summary').click();ok(await more.getAttribute('open')!==null,`${width}: credentials expanded`);ok(await page.locator('.premium-more-grid > div').count()===4,`${width}: four credential groups`);ok((await page.locator('.premium-more-grid > div > strong').allTextContents()).join('|')==='International championships|National recognition|NCAA & conference honours|University honours & records',`${width}: approved credential headings`);ok(await page.locator('.premium-more-grid li').count()===11,`${width}: eleven approved career achievements without duplicate silver medal`);
- const services=page.locator('#sports details.commercial-service');
- const pillars=['Schools & Clubs','Private Athlete Development','Technical Clinics & Education','Speaking & Leadership','Corporate Partnerships'];
- const subjects=['School & Club Partnership Enquiry','Private Athlete Development Enquiry','Technical Clinic & Education Enquiry','Speaking and Leadership Enquiry','Corporate Partnership Enquiry'];
- ok(await services.count()===5,`${width}: five commercial services`);
- for(let i=0;i<pillars.length;i++){
- const service=services.nth(i),summary=service.locator(':scope > summary');
- ok((await summary.innerText()).includes(pillars[i]),`${width}: service ${pillars[i]}`);
- await summary.click();ok(await service.evaluate(e=>e.open),`${width}: service expands`);
- if(i!==4){
- const photo=service.locator('figure.commercial-photo img');
- ok(await photo.count()===1,`${width}: exactly one service photograph`);
- if(i===0||i===2||i===3){const stem=i===0?'technical-clinics-education':i===2?'clinic-pointing':'speaking-leadership';ok(await photo.getAttribute('src')===`/assets/services/${stem}-640.webp`,`${width}: approved service image source`);ok((await photo.getAttribute('srcset')).includes(`/assets/services/${stem}-1024.webp 1024w`),`${width}: high-resolution approved service source`);ok((await photo.getAttribute('alt')).includes(i===0?'red blazers':i===2?'demonstrating technique':'large audience'),`${width}: approved image description`);}
- await photo.scrollIntoViewIfNeeded();
- await photo.evaluate(async img=>{await img.decode();});
- ok(await photo.evaluate(img=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0&&img.alt.trim().length>0),`${width}: service photograph decodes and has alt text`);
- ok(await photo.evaluate(img=>{const b=img.getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=0&&b.right<=innerWidth+1&&getComputedStyle(img).objectFit===(img.closest('.clinic-photo')?'contain':'cover');}),`${width}: service photograph fits viewport`);
- const panelFit=await service.evaluate(e=>{const f=e.querySelector('.commercial-photo'),c=e.querySelector('.commercial-copy'),b=e.querySelector('.commercial-body'),a=c.querySelector('.btn');const F=f.getBoundingClientRect(),C=c.getBoundingClientRect(),B=b.getBoundingClientRect(),A=a.getBoundingClientRect();return {ratio:F.width/F.height,sideBySide:F.right<=C.left+1&&Math.abs(F.top-C.top)<5,stacked:F.bottom<=C.top+1,contained:F.left>=B.left-1&&C.right<=B.right+1&&A.left>=C.left-1&&A.right<=C.right+1&&e.scrollWidth<=e.clientWidth+2&&c.scrollWidth<=c.clientWidth+2,viewport:document.documentElement.scrollWidth<=innerWidth+1};});
- ok(Math.abs(panelFit.ratio-(16/9))<.04,`${width}: photograph keeps approved editorial aspect ratio`);
- ok(await photo.evaluate(img=>img.closest('.clinic-photo')?getComputedStyle(img).objectPosition==='50% 0%':true),`${width}: clinic photograph retains top alignment`);
- ok(width>=900?panelFit.sideBySide:panelFit.stacked,`${width}: correct responsive image-and-copy layout`);
- ok(panelFit.contained&&panelFit.viewport,`${width}: panel copy and CTA fit without clipping or horizontal overflow`);
-
- }else{ok(await service.locator('figure.commercial-photo').count()===0,`${width}: no corporate group photograph`);const rank=service.locator('#rank-collaboration');ok((await rank.locator('.eyebrow').textContent()).trim()==='Current partnership',`${width}: current partnership label`);ok(await service.locator('.commercial-copy > :first-child').getAttribute('id')==='rank-collaboration',`${width}: Rank books lead the corporate service`);ok(await service.evaluate(e=>{const c=e.querySelector('.commercial-copy'),b=e.querySelector('.commercial-body'),a=c.querySelector('.btn');const C=c.getBoundingClientRect(),B=b.getBoundingClientRect(),A=a.getBoundingClientRect();return C.left>=B.left-1&&C.right<=B.right+1&&A.left>=C.left-1&&A.right<=C.right+1&&e.scrollWidth<=e.clientWidth+2&&c.scrollWidth<=c.clientWidth+2&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: corporate content and CTA fit viewport`);ok(await rank.isVisible(),`${width}: Rank collaboration visible`);const covers=rank.locator('figure img');ok(await covers.count()===2,`${width}: two book covers`);for(const img of await covers.all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());ok(await img.evaluate(e=>{const b=e.getBoundingClientRect();return e.naturalWidth>0&&e.alt.length>0&&b.left>=0&&b.right<=innerWidth+1}),`${width}: Rank cover loads and fits`);}await rank.locator('details > summary').click();const artwork=rank.locator('details img');await artwork.scrollIntoViewIfNeeded();await artwork.evaluate(e=>e.decode());ok(await artwork.evaluate(e=>{const b=e.getBoundingClientRect();return e.naturalWidth>0&&e.alt.length>0&&b.left>=0&&b.right<=innerWidth+1}),`${width}: Rank campaign artwork loads and fits`);await rank.locator('details > summary').click();ok(!await artwork.isVisible(),`${width}: Rank artwork collapses`);}
- if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await service.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,`service-${i+1}-${width}.png`)});}
- const link=service.locator('a[href^="/enquire/#"]');
- ok(await link.isVisible(),`${width}: enquiry visible`);
- ok(await link.getAttribute('href')==='/enquire/#'+['school','athlete','clinic','speaking','corporate'][i],`${width}: exact guided enquiry destination`);
- if(i===0)ok(await service.locator('a[href="/school-services/"]').isVisible(),`${width}: school services link visible`);
- if(i===3)ok(await service.locator('a[href="/school-booking/"]').isVisible(),`${width}: school engagement booking link visible`);
- await summary.click();ok(!await service.evaluate(e=>e.open),`${width}: service collapses`);
- }
+ await page.goto(base+'/#sports');
+ await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');
+ ok(await page.locator('#audience-pathways').isVisible(),`${width}: legacy services hash resolves to audience catalogue`);
+ ok(await page.locator('#speaking-leadership').getAttribute('href')==='/school-services/headmasters/'&&await page.locator('#rank-collaboration').getAttribute('href')==='/corporate-partners/',`${width}: legacy speaking and Rank anchors retain relevant destinations`);
  ok(await page.locator('#home-view .premium-path-links').count()===0,`${width}: obsolete promotion removed`);
  for(const sport of ['soccer','track']){
  await page.goto(base+'/#/'+sport);await page.locator('#'+sport+'-view').waitFor({state:'visible'});
@@ -280,8 +253,11 @@ const {chromium}=require('playwright');
   ok(await proof.count()===1&&await proof.isVisible(),`${width}: one visible knowledge proof ${route}`);
   ok(await proof.locator('.knowledge-grid li').count()===6&&await proof.locator('.knowledge-grid svg[aria-hidden=true]').count()===6,`${width}: six illustrated knowledge pillars ${route}`);
   ok(await proof.locator('#knowledge-title').innerText()==='International exposure.\nLocal application.',`${width}: approved knowledge headline ${route}`);
-  ok(await proof.evaluate(e=>e.previousElementSibling===e.parentElement.querySelectorAll(':scope > section')[1]),`${width}: knowledge follows primary catalogue ${route}`);
+  ok(await proof.evaluate(e=>e===e.parentElement.querySelector(':scope > section')),`${width}: knowledge is first content section ${route}`);
   ok(await proof.evaluate(e=>{const items=[...e.querySelectorAll('.knowledge-grid li')];return getComputedStyle(e.querySelector('.knowledge-grid')).gridTemplateColumns.split(' ').length===2&&items.every(i=>i.scrollWidth<=i.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: illustrated knowledge grid fits ${route}`);
+  const catalogueLink=proof.locator('.knowledge-cta');const target=await catalogueLink.getAttribute('href');
+  ok(target.startsWith('#')&&await page.locator(target).count()===1,`${width}: knowledge CTA points to catalogue ${route}`);
+  await catalogueLink.click();ok(await page.evaluate(h=>location.hash===h,target),`${width}: explore catalogue scroll link works ${route}`);
   if(process.env.HOMEPAGE_SCREENSHOT_DIR&&route==='/school-services/coaches/'){await page.evaluate(()=>document.fonts.ready);await proof.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'knowledge-proof-'+width+'.png')});}
  }
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){for(const [name,route] of Object.entries({schools:'/school-services/',headmasters:'/school-services/headmasters/',directors:'/school-services/directors/',coaches:'/school-services/coaches/',parents:'/private-athlete-development/',corporate:'/corporate-partners/',licences:'/school-services/licences/',independent:'/school-services/independent/',toolkits:'/school-services/toolkits/',guided:'/school-services/guided/',partnerships:'/school-services/partnerships/',demo:'/school-services/demo/',request:'/school-services/request/?plan=school-a&programme=mobility&role=School%20coach',booking:'/school-booking/?theme=The%20Final%20Jump#leadership-address'})){await page.goto(base+route);ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: ${name} fits viewport`);ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(32, 71, 53)'&&getComputedStyle(document.body).color==='rgb(243, 239, 228)'&&getComputedStyle(document.body).fontFamily.includes('Inter')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Playfair Display')),`${width}: ${name} matches original homepage design tokens`);await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,name+'-'+width+'.png'),fullPage:true});}}

@@ -184,7 +184,8 @@ function protectedPage(source){
   .replace(commercialShareMetadata,approvedShareMetadata)
   .replace(/<style id="commercial-homepage-css">[^]*?<\/style>/,'')
   .replace(/<style id="commercial-final-polish">[^]*?<\/style>/,'')
-  .replace(/<script id="commercial-anchor-navigation">[^]*?<\/script>/,''));
+  .replace(/<script id="commercial-anchor-navigation">[^]*?<\/script>/,'')
+  .replace("        const pathways = document.getElementById('audience-pathways');", "        const pathways = document.getElementById('sports');\r\n        pathways.querySelector('details').open = true;"));
 }
  // Permit only the nine founder-approved Hub CSS lines; retain the immutable integration baseline.
 let hubPaletteNormalized=normalize(withoutSaintsExport(currentHtml));
@@ -195,18 +196,13 @@ for(const approved of ["  --green:#204735;\n  --green-2:#28513e;\n  --green-3:#3
 assert.equal(protectedPage(hubPaletteNormalized),protectedPage(commercialBase),'all non-commercial HTML, integration scripts and shared assets remain byte-identical to pre-commercial main');
 assert.ok(currentHtml.includes('<title>Du Airlines Elite Academy — Specialist Performance Consultancy</title>'));
 const publicHome=currentHtml.slice(currentHtml.indexOf('<div class="site-view" id="home-view">'),currentHtml.indexOf(routeStart));
-assert.equal((publicHome.match(/<details class="commercial-service"/g)||[]).length,5);
+assert.equal((publicHome.match(/<details class="commercial-service"/g)||[]).length,0,'duplicate specialist services removed');
 assert.ok(publicHome.includes('Drawing on world-class experience, Chengetayi Mapaya helps individuals, teams and organisations unlock potential, elevate performance and develop a mindset for excellence.'));
 assert.ok(publicHome.includes('href="#audience-pathways">Explore Services</a>'));
-assert.equal((publicHome.match(/class="commercial-art commercial-photo clinic-photo"/g)||[]).length,0);
-assert.ok(publicHome.includes('class="commercial-art commercial-photo"><img src="/assets/services/clinic-pointing-640.webp"'));
-assert.ok(currentHtml.includes('.clinic-photo img{object-fit:contain;object-position:center top;}'));
-
-for(const title of ['Schools &amp; Clubs','Private Athlete Development','Technical Clinics &amp; Education','Speaking &amp; Leadership','Corporate Partnerships'])assert.ok(publicHome.includes('<strong>'+title+'</strong>'),title);
-for(const key of ['school','athlete','clinic','speaking','corporate'])assert.ok(publicHome.includes('href="/enquire/#'+key+'"'));
+assert.ok(publicHome.includes('id="audience-pathways"'));
+assert.ok(!publicHome.includes('id="knowledge-behind-system"'));
+for(const route of ['school-services/headmasters/','school-services/directors/','school-services/coaches/','school-services/independent/','private-athlete-development/','corporate-partners/'])assert.ok(publicHome.includes('href="/'+route+'"'),route);
 assert.doesNotMatch(publicHome,/class="premium-path-links"|id="partnershipForm"/);
-assert.ok(publicHome.includes('href="/school-services/"'));
-assert.ok(publicHome.includes('href="/school-booking/"'));
 assert.ok(publicHome.includes('id="speaking-leadership"'));
 assert.ok(publicHome.includes('href="/my-journey/"'));
 for(const role of ['athlete','coach','parent','private'])assert.ok(publicHome.includes('data-premium-role="'+role+'"'));
