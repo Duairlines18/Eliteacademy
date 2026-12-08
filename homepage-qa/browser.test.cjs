@@ -130,7 +130,7 @@ const {chromium}=require('playwright');
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.goto(base);await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');await page.evaluate(()=>document.fonts.ready);await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,`homepage-${width}.png`),fullPage:true});}
  await page.goto(base);
  await page.locator('#audience-pathways a[href="/private-athlete-development/"]').click();
- ok(await page.locator('h1').innerText()==='Unlock your athletic potential.',`${width}: dedicated parent and athlete catalogue`);
+ ok(await page.locator('h1').innerText()==='Talent deserves direction.',`${width}: dedicated parent and athlete catalogue`);
  ok(await page.locator('main details').count()===3,`${width}: three expandable private options`);
  await page.locator('main details summary').first().click();
  await page.locator('main details a').first().click();
