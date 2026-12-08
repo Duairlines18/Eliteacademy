@@ -161,7 +161,7 @@ const {chromium}=require('playwright');
  ok(await page.locator('#role-sports-director .role-offer').count()===8,`${width}: director package catalogue`);
  ok(await page.locator('.licence-comparison tbody tr').count()===7,`${width}: clear licence comparison`);
  ok(await page.locator('.catalogue-group').count()===3,`${width}: programme groups present`);
- ok(await page.locator('#jumps .proof-strip').count()===1&&await page.locator('#800 .proof-strip').count()===1,`${width}: contextual athlete stories`);
+ ok(await page.locator('#jumps .proof-strip').count()===1&&await page.locator('[id="800"] .proof-strip').count()===1,`${width}: contextual athlete stories`);
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: catalogue comparison stays within viewport`);
  await page.goto(base+'/school-services/#role-independent-coach');
  ok(await page.locator('#role-independent-coach').evaluate(e=>e.open),`${width}: independent coach entry expands`);
