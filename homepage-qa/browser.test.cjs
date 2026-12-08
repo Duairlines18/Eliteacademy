@@ -79,7 +79,7 @@ const {chromium}=require('playwright');
  await page.waitForFunction(()=>!document.getElementById('home-view').checkVisibility());
  ok(await page.locator('#hub-root').isVisible(),`${width}: ${role} login rendered`);
  ok(await page.locator('#hub-root input').count()>0,`${width}: ${role} login inputs present`);
- ok(!await page.locator('.premium-pathways').isVisible(),`${width}: homepage pathways hidden on Hub`);
+ ok(await page.locator('#home-view .premium-pathways').evaluateAll(sections=>sections.length>0&&sections.every(e=>!e.checkVisibility())),`${width}: all homepage pathways hidden on Hub`);
  await page.goto(base);
  }
  await page.goto(base+'/#/hub/login');
@@ -146,6 +146,36 @@ const {chromium}=require('playwright');
  await page.goto(base);
  ok(errors.length===0,`${width}: no uncaught JavaScript errors: ${errors.join('; ')}`);
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.goto(base);await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');await page.evaluate(()=>document.fonts.ready);await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,`homepage-${width}.png`),fullPage:true});}
+ await page.goto(base+'/school-services/#role-independent-coach');
+ ok(await page.locator('#role-independent-coach').evaluate(e=>e.open),`${width}: independent coach entry expands`);
+ ok((await page.locator('#methodology').innerText()).includes('2018–Present'),`${width}: founder experience visible in catalogue`);
+ ok(await page.locator('.role-entry-price').count()===5,`${width}: role entry prices present`);
+ ok(await page.locator('.programme').count()===8,`${width}: eight development areas`);
+ ok(await page.locator('.programme-outcomes').count()===8,`${width}: measurable outcomes for all programmes`);
+ ok(await page.locator('.exercise').count()===40,`${width}: forty expandable exercise cues`);
+ for(const programme of await page.locator('.programme').all()){
+  await programme.locator(':scope > summary').click();
+  ok(await programme.evaluate(e=>e.open),`${width}: programme expands`);
+  ok(await page.locator('.programme[open]').count()===1,`${width}: only one programme open`);
+  ok(await programme.locator('.programme-outcomes').isVisible(),`${width}: outcome visible`);
+  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: programme fits viewport`);
+ }
+ await page.locator('#jumps > summary').click();
+ await page.locator('#jumps .exercise > summary').first().click();
+ ok(await page.locator('#jumps .exercise[open] .exercise-cue').first().isVisible(),`${width}: cue expands`);
+ await page.locator('#jumps a[data-programme="jumps"]').click();
+ await page.locator('#independent-licence a[data-plan="independent"]').click();
+ ok(await page.locator('#plan').inputValue()==='independent',`${width}: package selected`);
+ ok(await page.locator('input[name="programme"][value="jumps"]').isChecked(),`${width}: programme selection retained`);
+ await page.locator('input[name="name"]').fill('Demo Coach');
+ await page.locator('input[name="email"]').fill('demo@example.com');
+ await page.locator('select[name="role"]').selectOption('Independent coach');
+ await page.locator('#enquiry button[type="submit"]').click();
+ ok(await page.locator('#email-preview').isVisible(),`${width}: enquiry draft prepared`);
+ const draft=await page.locator('#draft').inputValue();
+ ok(draft.includes('Horizontal Jumps')&&draft.includes('$75'),`${width}: draft preserves programme and price`);
+ ok((await page.locator('#send').getAttribute('href')).startsWith('mailto:coachdu@duairlineseliteacademy.com?'),`${width}: correct email destination`);
+ ok(errors.length===0,`${width}: catalogue has no uncaught JavaScript errors: ${errors.join('; ')}`);
  console.log(`${width}px viewport checks passed`);
  }
  console.log(`Homepage browser QA passed: ${checks} assertions across five viewport widths.`);
