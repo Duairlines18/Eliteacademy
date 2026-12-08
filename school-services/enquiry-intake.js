@@ -15,10 +15,10 @@
   if(busy||!form.reportValidity())return;
   if(!consent.checked){status.textContent='Please confirm consent before submitting.';return}
   if(!challenge){status.textContent='Please complete the verification first.';return}
-  form.requestSubmit(emailButton);if(preview.hidden)return;
+  preview.hidden=true;form.requestSubmit(emailButton);if(preview.hidden)return;
   preview.hidden=true;
   const fields=new FormData(form),payload=Object.fromEntries(fields);payload.programme=fields.getAll('programme');payload.consent=true;payload.challenge=challenge;payload.requestId=requestId;
-  busy=true;button.disabled=true;status.textContent='Recording your enquiry…';
+  const enabled=[...form.querySelectorAll('input,select,textarea,button')].filter(el=>!el.disabled);busy=true;enabled.forEach(el=>el.disabled=true);status.textContent='Recording your enquiry…';
   try{
    const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
    const data=await res.json();
@@ -27,7 +27,7 @@
    online.hidden=true;emailButton.hidden=true;form.querySelectorAll('input, select, textarea, button').forEach(el=>el.disabled=true);
   }catch{
    status.textContent='We could not confirm your enquiry. Please retry using a fresh verification, or send the email instead. No payment has been taken.';
-   preview.hidden=false;challenge='';window.turnstile.reset(widget);
-  }finally{busy=false;if(!online.hidden)button.disabled=false}
+   enabled.forEach(el=>el.disabled=false);preview.hidden=false;challenge='';window.turnstile.reset(widget);
+  }finally{busy=false}
  });
 })();
