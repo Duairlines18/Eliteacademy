@@ -25,10 +25,10 @@ test('story navigation is present without disturbing the academy homepage struct
  const current=fs.readFileSync('index.html','utf8');
  const original=execFileSync('git',['show','921607a:index.html'],{encoding:'utf8',maxBuffer:12e6});
  // Preserve the academy sections; historical whole-file equality would reject later approved changes.
- for(const marker of ['id="home-view"','id="performance-hub"','id="sports"']){
-  assert.ok(original.includes(marker),'baseline contains '+marker);
-  assert.ok(current.includes(marker),'current homepage preserves '+marker);
-  assert.equal(current.split(marker).length,original.split(marker).length,'landmark count preserved: '+marker);
+ for(const [before,after] of [['id="home-view"','id="home-view"'],['id="performance-hub"','id="performance-hub"'],['id="sports"','id="audience-pathways"']]){
+  assert.ok(original.includes(before),'baseline contains '+before);
+  assert.ok(current.includes(after),'current homepage preserves '+after);
+  assert.equal(current.split(after).length,original.split(before).length,'landmark count preserved: '+after);
  }
  assert.ok(current.includes('href="/my-journey/"'),'story navigation link');
  assert.ok(current.includes('<!-- DU STORY NAV START -->'),'story navigation start');
@@ -88,13 +88,14 @@ test('Story CTA opens pathways at the correct header offset and preserves other 
  const vm=require('node:vm');
  const home=fs.readFileSync('index.html','utf8');
  const html=fs.readFileSync('my-journey/index.html','utf8');
- const arrival=home.match(/      if \(activeView === homeView && location.hash === '#sports'\) \{[\s\S]*?      \} else if \(!isHub\) \{\r?\n        window.scrollTo\(\{top:0, behavior:'instant'\}\);\r?\n      \}/)[0];
- for(const height of [54,84])for(const hash of ['#sports','#/','#/hub/login']){
-  const details={open:false};let scroll;
+ const arrival=home.match(/      if \(activeView === homeView && \['#sports','#audience-pathways','#speaking-leadership','#rank-collaboration'\]\.includes\(location.hash\)\) \{[\s\S]*?      \} else if \(!isHub\) \{\r?\n        window.scrollTo\(\{top:0, behavior:'instant'\}\);\r?\n      \}/)[0];
+ const anchors={'#sports':'audience-pathways','#audience-pathways':'audience-pathways','#speaking-leadership':'speaking-leadership','#rank-collaboration':'rank-collaboration'};
+ for(const height of [54,84])for(const hash of [...Object.keys(anchors),'#/','#/hub/login']){
+  let scroll,lookups=0;
   const homeView={querySelector:()=>({offsetHeight:height})};
-  const context={activeView:hash.startsWith('#/hub')?null:homeView,homeView,isHub:hash.startsWith('#/hub'),location:{hash},document:{getElementById:id=>{assert.equal(id,'sports');return {querySelector:()=>details,getBoundingClientRect:()=>({top:900})};}},window:{scrollY:100,scrollTo:options=>{scroll=options;}}};
+  const context={activeView:hash.startsWith('#/hub')?null:homeView,homeView,isHub:hash.startsWith('#/hub'),location:{hash},document:{getElementById:id=>{lookups++;assert.equal(id,anchors[hash]);return {getBoundingClientRect:()=>({top:900})};}},window:{scrollY:100,scrollTo:options=>{scroll=options;}}};
   vm.runInNewContext(arrival,context);
-  assert.equal(details.open,hash==='#sports');assert.equal(scroll?.top,hash==='#sports'?1000-height-16:hash==='#/hub/login'?undefined:0);
+  assert.equal(lookups,anchors[hash]?1:0);assert.equal(scroll?.top,anchors[hash]?1000-height-16:hash==='#/hub/login'?undefined:0);
  }
  assert.ok(html.includes('Partner with Du Airlines'));
  assert.ok(!html.includes('Bring Du Airlines to your school'));
