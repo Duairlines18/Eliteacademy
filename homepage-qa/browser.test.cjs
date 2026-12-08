@@ -39,9 +39,13 @@ const {chromium}=require('playwright');
  ok(await page.locator('.premium-story-avatar').count()===3,`${width}: existing athlete photos reused`);
  ok(await page.locator('.premium-story-avatar').evaluateAll(images=>images.every(e=>(e.getAttribute('src')||'').startsWith('data:image/'))),`${width}: every athlete photo has its original source`);
  const more=page.locator('.premium-more');await more.locator('summary').click();ok(await more.getAttribute('open')!==null,`${width}: credentials expanded`);ok(await page.locator('.premium-more-grid > div').count()===4,`${width}: four credential groups`);ok((await page.locator('.premium-more-grid > div > strong').allTextContents()).join('|')==='International championships|National recognition|NCAA & conference honours|University honours & records',`${width}: approved credential headings`);ok(await page.locator('.premium-more-grid li').count()===11,`${width}: eleven approved career achievements without duplicate silver medal`);
- await page.goto(base+'/#sports');
+ for(const [hash,id] of Object.entries({'sports':'audience-pathways','audience-pathways':'audience-pathways','speaking-leadership':'speaking-leadership','rank-collaboration':'rank-collaboration'})){
+ await page.goto(base+'/#'+hash);await page.reload();
  await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');
- ok(await page.locator('#audience-pathways').isVisible(),`${width}: legacy services hash resolves to audience catalogue`);
+ ok(await page.locator('#'+id).isVisible(),`${width}: ${hash} resolves to ${id}`);
+ await page.waitForFunction(id=>{const t=document.getElementById(id),bar=document.querySelector('#home-view .topbar');return Math.abs(t.getBoundingClientRect().top-(bar.offsetHeight+16))<=4;},id);
+ ok(true,`${width}: ${hash} scrolls to correct header offset`);
+ }
  ok(await page.locator('#speaking-leadership').getAttribute('href')==='/school-services/headmasters/'&&await page.locator('#rank-collaboration').getAttribute('href')==='/corporate-partners/',`${width}: legacy speaking and Rank anchors retain relevant destinations`);
  ok(await page.locator('#home-view .premium-path-links').count()===0,`${width}: obsolete promotion removed`);
  for(const sport of ['soccer','track']){

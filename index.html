@@ -3241,8 +3241,8 @@ He is patient, supportive and brings an energy that makes athletics enjoyable. H
         const offset = topbar ? topbar.offsetHeight + 16 : 72;
         window.scrollTo({top:stories.getBoundingClientRect().top + window.scrollY - offset, behavior:'instant'});
       } else
-      if (activeView === homeView && location.hash === '#sports') {
-        const pathways = document.getElementById('audience-pathways');
+      if (activeView === homeView && ['#sports','#audience-pathways','#speaking-leadership','#rank-collaboration'].includes(location.hash)) {
+        const pathways = document.getElementById(location.hash === '#sports' ? 'audience-pathways' : location.hash.slice(1));
         const topbar = homeView.querySelector('.topbar');
         const offset = topbar ? topbar.offsetHeight + 16 : 72;
         window.scrollTo({top:pathways.getBoundingClientRect().top + window.scrollY - offset, behavior:'instant'});

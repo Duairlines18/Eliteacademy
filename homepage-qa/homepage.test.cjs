@@ -94,7 +94,7 @@ function withoutWorkoutNavigation(source){
 }
 const html=restoreTitles(withoutPrivateSetup(withoutDashboardRefresh(withoutMandatoryCheckins(withoutHubVisits(withoutWorkoutNavigation(withoutSaintsExport(currentHtml))))))).replace(/<!-- DU STORY NAV START -->[\s\S]*?<!-- DU STORY NAV END -->/g,'').replace(/<div class="premium-more-grid" style="[^"]+">[\s\S]*?<\/ul><\/div><\/div>/,previousCredentials);
 // These checks catch the duplicated homepage fragments and their stale controllers.
-for(const id of ['sports','performance-hub','credentials','premium-story-grid']){
+for(const id of ['audience-pathways','performance-hub','credentials','premium-story-grid']){
   assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,`${id} must identify one section`);
 }
 assert.equal((html.match(/aria-label="Championship credentials"/g)||[]).length,1,'one championship proof band');
@@ -185,7 +185,8 @@ function protectedPage(source){
   .replace(/<style id="commercial-homepage-css">[^]*?<\/style>/,'')
   .replace(/<style id="commercial-final-polish">[^]*?<\/style>/,'')
   .replace(/<script id="commercial-anchor-navigation">[^]*?<\/script>/,'')
-  .replace("        const pathways = document.getElementById('audience-pathways');", "        const pathways = document.getElementById('sports');\r\n        pathways.querySelector('details').open = true;"));
+  .replace("if (activeView === homeView && ['#sports','#audience-pathways','#speaking-leadership','#rank-collaboration'].includes(location.hash)) {", "if (activeView === homeView && location.hash === '#sports') {")
+  .replace("        const pathways = document.getElementById(location.hash === '#sports' ? 'audience-pathways' : location.hash.slice(1));", "        const pathways = document.getElementById('sports');\r\n        pathways.querySelector('details').open = true;"));
 }
  // Permit only the nine founder-approved Hub CSS lines; retain the immutable integration baseline.
 let hubPaletteNormalized=normalize(withoutSaintsExport(currentHtml));
@@ -204,6 +205,9 @@ assert.ok(!publicHome.includes('id="knowledge-behind-system"'));
 for(const route of ['school-services/headmasters/','school-services/directors/','school-services/coaches/','school-services/independent/','private-athlete-development/','corporate-partners/'])assert.ok(publicHome.includes('href="/'+route+'"'),route);
 assert.doesNotMatch(publicHome,/class="premium-path-links"|id="partnershipForm"/);
 assert.ok(publicHome.includes('id="speaking-leadership"'));
+assert.ok(publicHome.includes('id="rank-collaboration"'));
+assert.ok(currentHtml.includes("if (activeView === homeView && ['#sports','#audience-pathways','#speaking-leadership','#rank-collaboration'].includes(location.hash)) {"),'legacy and current public anchors are explicitly routed');
+assert.ok(currentHtml.includes("const pathways = document.getElementById(location.hash === '#sports' ? 'audience-pathways' : location.hash.slice(1));"),'legacy sports anchor maps to the customer pathways');
 assert.ok(publicHome.includes('href="/my-journey/"'));
 for(const role of ['athlete','coach','parent','private'])assert.ok(publicHome.includes('data-premium-role="'+role+'"'));
 // Private workout view routing has its own authenticated browser coverage.
