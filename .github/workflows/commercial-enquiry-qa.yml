@@ -1,0 +1,17 @@
+name: Commercial enquiry QA
+on:
+  pull_request:
+    paths: ['school-services/**','supabase/functions/website-enquiry/**','supabase/qa/website-enquiry.test.mjs','ops/website-enquiry-rate-gate.sql','.github/workflows/commercial-enquiry-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  enquiry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check school-services/enquiry-intake.js
+      - run: node --test supabase/qa/website-enquiry.test.mjs
