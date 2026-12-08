@@ -157,6 +157,7 @@ const {chromium}=require('playwright');
  await page.locator('main details summary').first().click();
  await page.locator('main details a').first().click();
  ok(await page.locator('#services input:checked').count()===1,`${width}: private enquiry retains selected service`);
+ ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(15, 39, 28)'&&getComputedStyle(document.querySelector('form')).backgroundColor==='rgb(20, 50, 34)'&&getComputedStyle(document.body).fontFamily.includes('Inter')),`${width}: legacy enquiry matches original public design tokens`);
  await page.goto(base+'/school-services/');
  ok(await page.locator('#pathways .product-card').count()===4,`${width}: four dedicated school buyer destinations`);
  ok(await page.locator('details').count()===0,`${width}: no accordion on school landing page`);
@@ -250,6 +251,8 @@ const {chromium}=require('playwright');
  for(const img of await page.locator('.rank-covers img').all()){await img.evaluate(e=>e.decode());ok(await img.evaluate(e=>e.naturalWidth>0),`${width}: Rank artwork decodes`);}
  ok((await page.locator('main').innerText()).includes('subject to separate agreement and funding approval'),`${width}: no unapproved Rank CSR claim`);
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: corporate page fits`);
+ await page.locator('main .product-card').first().click();
+ ok(await page.locator('#services input:checked').count()===1,`${width}: corporate enquiry retains selected opportunity`);
  ok(errors.length===0,`${width}: no uncaught JavaScript errors: ${errors.join('; ')}`);
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){for(const [name,route] of Object.entries({schools:'/school-services/',headmasters:'/school-services/headmasters/',directors:'/school-services/directors/',coaches:'/school-services/coaches/',parents:'/private-athlete-development/',corporate:'/corporate-partners/',licences:'/school-services/licences/',independent:'/school-services/independent/',toolkits:'/school-services/toolkits/',guided:'/school-services/guided/',partnerships:'/school-services/partnerships/',demo:'/school-services/demo/',request:'/school-services/request/?plan=school-a&programme=mobility&role=School%20coach',booking:'/school-booking/?theme=The%20Final%20Jump#leadership-address'})){await page.goto(base+route);ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: ${name} fits viewport`);ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(15, 39, 28)'&&getComputedStyle(document.body).color==='rgb(243, 239, 228)'&&getComputedStyle(document.body).fontFamily.includes('Inter')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Playfair Display')),`${width}: ${name} matches original homepage design tokens`);await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,name+'-'+width+'.png'),fullPage:true});}}
  console.log(`${width}px viewport checks passed`);
