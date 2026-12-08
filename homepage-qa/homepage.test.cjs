@@ -334,7 +334,25 @@ const withoutSchoolIdentity=source=>source
  .replace(/\r\n/g,'\n');
 // Story arrival is covered by my-journey/story.test.cjs; exclude only its exact scoped branch.
 const withoutPartnershipPresentation=source=>source.replace("if (activeView === homeView && ['#sports','#audience-pathways','#speaking-leadership','#rank-collaboration'].includes(location.hash)) {","if (activeView === homeView && location.hash === '#sports') {").replace(/      if \(activeView === homeView && location.hash === '#stories'\) \{[\s\S]*?      \} else\r?\n/, '').replace(/      if \(activeView === homeView && location.hash === '#sports'\) \{[\s\S]*?      \} else \{\r?\n        window.scrollTo\(\{top:0, behavior:'instant'\}\);\r?\n      \}/,"      window.scrollTo({top:0, behavior:'instant'});").replace(/  const openButton=document.getElementById\('openPartnershipForm'\);[\s\S]*?(?=  const method=document.getElementById\('partner-contact'\);)/,'');
-const actualIntegration=withoutCoachingDisplay(withoutSchoolIdentity(withoutJourneyPresentation(withoutAirZimPresentation(withoutHubRepair(withoutPrivateWorkoutViews(withoutCompactVideo(withoutPartnershipPresentation(withoutDeploymentAdditions(html.slice(html.indexOf(routeStart),html.indexOf(homepageController)))))))))));
+// Restore only the exact reviewed library fragments before the older integration
+// normalizers run, preserving their original line endings and all other checks.
+const preLibraryRaw=execFileSync('git',['show','45235b99871db718fb5cbe8508cb2776202dcbc6:index.html'],{encoding:'utf8',maxBuffer:12e6});
+const reviewedLibraryRaw=execFileSync('git',['show','c9ed9308f4f8bdcd14e5c977c6f7eeaf442270a3:index.html'],{encoding:'utf8',maxBuffer:12e6});
+function withoutApprovedLibrary(source){
+ for(const [before,after,end] of [
+  ['  function exerciseCard(','  function prescribedLibraryCodes(){','  function assignedAirZim('],
+  ['  function renderWarmup(','  function renderWarmup(','  function renderCategory('],
+  ['  function renderCategory(','  function renderCategory(','\r\n\r\n  function renderAdmin(']
+ ]){
+  const approved=exactLibraryFragment(reviewedLibraryRaw,after,end);
+  const original=exactLibraryFragment(preLibraryRaw,before,end);
+  assert.equal(source.split(approved).length,2,'exact reviewed integration library fragment occurs once');
+  source=source.replace(approved,original);
+ }
+ return source;
+}
+const integrationSource=withoutApprovedLibrary(html);
+const actualIntegration=withoutCoachingDisplay(withoutSchoolIdentity(withoutJourneyPresentation(withoutAirZimPresentation(withoutHubRepair(withoutPrivateWorkoutViews(withoutCompactVideo(withoutPartnershipPresentation(withoutDeploymentAdditions(integrationSource.slice(integrationSource.indexOf(routeStart),integrationSource.indexOf(homepageController)))))))))));
 const expectedIntegration=withoutSchoolIdentity(withoutJourneyPresentation(withoutAirZimPresentation(withoutHubRepair(withoutPartnershipPresentation(baseline.slice(baseline.indexOf(routeStart),baseline.indexOf(homepageController))))))).replace(/^      \+'<button class="hub-role-card" data-account-role="professional"><strong>Professional Performance<\/strong><span>Account access for your structured Professional Performance programme\.<\/span><\/button>'\n/m,'');
 if(actualIntegration!==expectedIntegration){
  const a=actualIntegration.replace(/\r\n/g,'\n'),b=expectedIntegration.replace(/\r\n/g,'\n');
