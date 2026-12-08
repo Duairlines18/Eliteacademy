@@ -21,6 +21,7 @@ const {chromium}=require('playwright');
  ok(await page.locator('#home-view > #sports').count()===1,`${width}: pathways inside homepage`);
  ok(await page.locator('#home-view > #credentials + #audience-pathways').count()===1,`${width}: customer pathways immediately follow credentials`);
  ok(await page.locator('#audience-pathways a').count()===6,`${width}: six public buyer pathways`);
+ ok(await page.locator('#knowledge-behind-system').count()===0,`${width}: knowledge proof does not clutter homepage`);
  ok(await page.locator('#audience-pathways a').evaluateAll(items=>items.every(e=>getComputedStyle(e).backgroundColor==='rgb(40, 81, 62)'&&e.getBoundingClientRect().height>=72)),`${width}: role cards use exact homepage raised-panel colour and accessible touch size`);
  ok(await page.locator('#audience-pathways a').evaluateAll(items=>new Set(items.map(e=>Math.round(e.getBoundingClientRect().left))).size===1),`${width}: approved single-column role cards`);
  ok(await page.locator('#home-view footer').count()===1,`${width}: footer inside homepage`);
@@ -272,6 +273,17 @@ const {chromium}=require('playwright');
  }
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.locator('.corporate-offer summary').first().click();await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'corporate-expanded-'+width+'.png'),fullPage:true});}
  ok(errors.length===0,`${width}: no uncaught JavaScript errors: ${errors.join('; ')}`);
+ const knowledgeRoutes=["/school-services/headmasters/","/school-services/directors/","/school-services/coaches/","/school-services/independent/","/private-athlete-development/","/corporate-partners/"];
+ for(const route of knowledgeRoutes){
+  await page.goto(base+route);
+  const proof=page.locator('#knowledge-behind-system');
+  ok(await proof.count()===1&&await proof.isVisible(),`${width}: one visible knowledge proof ${route}`);
+  ok(await proof.locator('.knowledge-grid li').count()===6&&await proof.locator('.knowledge-grid svg[aria-hidden=true]').count()===6,`${width}: six illustrated knowledge pillars ${route}`);
+  ok(await proof.locator('#knowledge-title').innerText()==='International exposure.\nLocal application.',`${width}: approved knowledge headline ${route}`);
+  ok(await proof.evaluate(e=>e.previousElementSibling===e.parentElement.querySelectorAll(':scope > section')[1]),`${width}: knowledge follows primary catalogue ${route}`);
+  ok(await proof.evaluate(e=>{const items=[...e.querySelectorAll('.knowledge-grid li')];return getComputedStyle(e.querySelector('.knowledge-grid')).gridTemplateColumns.split(' ').length===2&&items.every(i=>i.scrollWidth<=i.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: illustrated knowledge grid fits ${route}`);
+  if(process.env.HOMEPAGE_SCREENSHOT_DIR&&route==='/school-services/coaches/'){await page.evaluate(()=>document.fonts.ready);await proof.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'knowledge-proof-'+width+'.png')});}
+ }
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){for(const [name,route] of Object.entries({schools:'/school-services/',headmasters:'/school-services/headmasters/',directors:'/school-services/directors/',coaches:'/school-services/coaches/',parents:'/private-athlete-development/',corporate:'/corporate-partners/',licences:'/school-services/licences/',independent:'/school-services/independent/',toolkits:'/school-services/toolkits/',guided:'/school-services/guided/',partnerships:'/school-services/partnerships/',demo:'/school-services/demo/',request:'/school-services/request/?plan=school-a&programme=mobility&role=School%20coach',booking:'/school-booking/?theme=The%20Final%20Jump#leadership-address'})){await page.goto(base+route);ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: ${name} fits viewport`);ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(32, 71, 53)'&&getComputedStyle(document.body).color==='rgb(243, 239, 228)'&&getComputedStyle(document.body).fontFamily.includes('Inter')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Playfair Display')),`${width}: ${name} matches original homepage design tokens`);await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,name+'-'+width+'.png'),fullPage:true});}}
  console.log(`${width}px viewport checks passed`);
  }
