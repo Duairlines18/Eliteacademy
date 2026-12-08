@@ -198,7 +198,8 @@ assert.equal(protectedPage(hubPaletteNormalized),protectedPage(commercialBase),'
 assert.ok(currentHtml.includes('<title>Du Airlines Elite Academy — Specialist Performance Consultancy</title>'));
 const publicHome=currentHtml.slice(currentHtml.indexOf('<div class="site-view" id="home-view">'),currentHtml.indexOf(routeStart));
 assert.equal((publicHome.match(/<details class="commercial-service"/g)||[]).length,0,'duplicate specialist services removed');
-assert.ok(publicHome.includes('Drawing on world-class experience, Chengetayi Mapaya helps individuals, teams and organisations unlock potential, elevate performance and develop a mindset for excellence.'));
+assert.ok(publicHome.includes('Drawing on international championship experience, Chengetayi Mapaya brings structured development, specialist expertise and meaningful guidance to athletes, coaches, schools and organisations.'));
+assert.ok(publicHome.includes('Championship experience. <span class="accent">Expertise made accessible.</span>'));
 assert.ok(publicHome.includes('href="#audience-pathways">Explore Services</a>'));
 assert.ok(publicHome.includes('id="audience-pathways"'));
 assert.ok(!publicHome.includes('id="knowledge-behind-system"'));
