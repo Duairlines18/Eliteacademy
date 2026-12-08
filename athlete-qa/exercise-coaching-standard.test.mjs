@@ -11,7 +11,7 @@ const delivery=createRequire(import.meta.url)('../hub-delivery/delivery.js');
 const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ctx={activeSchoolBrand:()=>null,URL,URLSearchParams,location:{href:'https://duairlineseliteacademy.com/#/hub/session/d1',hash:'#/hub/session/d1'},DuHubDelivery:delivery,programme:()=>({week:1}),HUB_STATE:{audience:'parent'},session:()=>({role:'athlete'}),schoolGroup:()=>'',isSchoolReferenceViewer:()=>false,isSharedSchoolViewer:()=>false,isSchoolWarmupSection:s=>/warm[- ]?up/i.test(s.title),hubPhaseRows:()=>'',escapeHtml,encodeURIComponent,isWorkoutComplete:()=>false};
 vm.createContext(ctx);
-vm.runInContext(extract('  function simpleText(','  function visibleNormalizedSections(')+extract('  function guidedCard(','  function quickView(')+extract('  function deliverySections(','  function staffAllGroupsExperience(')+extract('  function privateSelfServeViewer(){','  function renderWorkoutExperience(')+extract('  function hubYoutubeEmbed(', '  function openHubVideo(')+extract('  function exerciseCard(','  function airZimTool(')+';this.api={coachingParts,normalizeWorkoutSession,guidedCard,schoolAthleteDelivery,athleteCopyText,exerciseCard};',ctx);
+vm.runInContext(extract('  function simpleText(','  function visibleNormalizedSections(')+extract('  function guidedCard(','  function quickView(')+extract('  function deliverySections(','  function staffAllGroupsExperience(')+extract('  function privateSelfServeViewer(){','  function renderWorkoutExperience(')+extract('  function hubYoutubeEmbed(', '  function openHubVideo(')+extract('  function prescribedLibraryCodes(){','  function airZimTool(')+';this.api={coachingParts,normalizeWorkoutSession,guidedCard,schoolAthleteDelivery,athleteCopyText,exerciseCard,prescribedLibraryCodes,libraryExerciseCards};',ctx);
 test('all 85 entries have coaching guidance or a review warning, purpose, parsed cues and donts',()=>{
  assert.equal(rows.length,85);
  for(const row of rows){
@@ -62,5 +62,33 @@ test('empty, phase-only and Avoid-only workout notes fall back independently',()
  for(const [cues,cue,avoid] of cases){
   const row=ctx.api.normalizeWorkoutSession({prescriptions:[{exerciseCode:'STR01',cues,dosage:'2 × 8',rest:'60 seconds'}]},[ex]).sections[0].items[0];
   assert.equal(row.cue,cue,cues);assert.equal(row.avoid,avoid,cues);
+ }
+});
+
+test('real workout normalization keeps weekly prescribed and routine demos open only for the assigned private or parent account',()=>{
+ const original={session:ctx.session,programme:ctx.programme,exercises:ctx.EXERCISES,status:ctx.HUB_STATE.contentStatus};
+ const exercise=(code,id)=>({id:code,code,title:code,videoId:id});
+ const weekly=exercise('WU01','abcdefghijk'),routine=exercise('ACT01','ABCDEFGHIJK'),other=exercise('ST01','12345678901');
+ ctx.EXERCISES=[weekly,routine,other];
+ const rx=(exerciseCode,sectionTitle='Exercises')=>({exerciseCode,sectionTitle,dosage:'2 × 5'});
+ const current={week:1,separateWarmups:true,sessions:[{id:'day',prescriptions:[rx('WU01','Air Zim Warm-Up')],preparation:{routineIds:['routine']}},{id:'routine',prescriptions:[rx('ACT01')]}]};
+ try{
+  ctx.HUB_STATE.contentStatus='published';ctx.programme=()=>current;
+  for(const audience of ['private-athlete','parent']){
+   ctx.session=()=>({mode:'account',role:'athlete',audience});
+   assert.deepEqual([...ctx.api.prescribedLibraryCodes()].sort(),['ACT01','WU01']);
+   for(const ex of [weekly,routine])assert.match(ctx.api.exerciseCard(ex,0),/href=/);
+   assert.doesNotMatch(ctx.api.exerciseCard(other,0),/href=|src=|12345678901/);
+   assert.match(ctx.api.exerciseCard(other,0),/Not prescribed/);
+  }
+  ctx.HUB_STATE.contentStatus='draft';assert.equal(ctx.api.prescribedLibraryCodes().size,0);
+  ctx.HUB_STATE.contentStatus='published';ctx.programme=()=>({week:2,sessions:[{prescriptions:[rx('ST01')]}]});
+  assert.match(ctx.api.exerciseCard(other,0),/href=/);
+  assert.doesNotMatch(ctx.api.exerciseCard(weekly,0),/href=|src=/);
+  for(const s of [{role:'staff'},{role:'athlete'},{mode:'account',audience:'professional'},{mode:'account',audience:'admin'}]){
+   ctx.session=()=>s;assert.match(ctx.api.exerciseCard(weekly,0),/href=/);
+  }
+ }finally{
+  ctx.session=original.session;ctx.programme=original.programme;ctx.EXERCISES=original.exercises;ctx.HUB_STATE.contentStatus=original.status;
  }
 });
