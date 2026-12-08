@@ -197,7 +197,7 @@ assert.ok(currentHtml.includes('<title>Du Airlines Elite Academy — Specialist 
 const publicHome=currentHtml.slice(currentHtml.indexOf('<div class="site-view" id="home-view">'),currentHtml.indexOf(routeStart));
 assert.equal((publicHome.match(/<details class="commercial-service"/g)||[]).length,5);
 assert.ok(publicHome.includes('Drawing on world-class experience, Chengetayi Mapaya helps individuals, teams and organisations unlock potential, elevate performance and develop a mindset for excellence.'));
-assert.ok(publicHome.includes('href="#sports">Explore Services</a>'));
+assert.ok(publicHome.includes('href="#audience-pathways">Explore Services</a>'));
 assert.equal((publicHome.match(/class="commercial-art commercial-photo clinic-photo"/g)||[]).length,0);
 assert.ok(publicHome.includes('class="commercial-art commercial-photo"><img src="/assets/services/clinic-pointing-640.webp"'));
 assert.ok(currentHtml.includes('.clinic-photo img{object-fit:contain;object-position:center top;}'));
