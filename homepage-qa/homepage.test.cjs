@@ -199,7 +199,13 @@ assert.ok(currentHtml.includes('<title>Du Airlines Elite Academy — Specialist 
 const publicHome=currentHtml.slice(currentHtml.indexOf('<div class="site-view" id="home-view">'),currentHtml.indexOf(routeStart));
 assert.equal((publicHome.match(/<details class="commercial-service"/g)||[]).length,0,'duplicate specialist services removed');
 assert.ok(publicHome.includes('Drawing on international championship experience, Chengetayi Mapaya brings structured development, specialist expertise and meaningful guidance to athletes, coaches, schools and organisations.'));
-assert.ok(publicHome.includes('Championship experience. <span class="accent">Expertise made accessible.</span>'));
+assert.ok(publicHome.includes('Making championship <span class="accent">knowledge accessible.</span>'));
+assert.ok(publicHome.includes('<strong>World</strong><span>Finalist</span>'));
+assert.ok(publicHome.includes('7th · World Indoor Championships, Nanjing 2025'));
+assert.ok(publicHome.includes('African U20 Champion &amp; Championship Record Setter · 16.30m, 2017'));
+assert.ok(publicHome.includes('Different ambitions. One standard of excellence. Explore the expertise and development solutions aligned with your needs.'));
+for(const copy of ['Build a culture of excellence.','Strengthen your sporting department.','Coach with greater confidence.','Unlock individual potential.','Make opportunity accessible.'])assert.ok(publicHome.includes(copy),copy);
+assert.ok(publicHome.includes('<p><strong>Making championship knowledge accessible.</strong></p>'));
 assert.ok(publicHome.includes('href="#audience-pathways">Explore Services</a>'));
 assert.ok(publicHome.includes('id="audience-pathways"'));
 assert.ok(!publicHome.includes('id="knowledge-behind-system"'));
