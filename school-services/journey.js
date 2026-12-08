@@ -60,7 +60,6 @@
      }
    }
  }
- if(role&&path.startsWith('/school-services/toolkits/')&&path!=='/school-services/toolkits/'){const dest=Object.keys(defaults).find(k=>defaults[k]===role);if(dest){back.href=dest;back.textContent='← Back to your catalogue'}}}}
  if(role&&role!=='Parent or athlete'&&role!=='Corporate partner')document.querySelectorAll('main a[href^="/school-services/"],main a[href^="'+location.origin+'/school-services/"]').forEach(a=>{if(a.closest('.crumb'))return;const u=new URL(a.href);if(!/^\/school-services\/(toolkits\/|licences\/|demo\/|guided\/|partnerships\/|request\/)/.test(u.pathname))return;u.searchParams.set('role',role);a.href=u.pathname+u.search+u.hash;});
  const routes={'School leader':'/school-services/headmasters/#customer-catalogue','Sports director':'/school-services/directors/#development-catalogue','School coach':'/school-services/coaches/#development-catalogue','Independent coach':'/school-services/coaches/#development-catalogue','Club coach':'/school-services/coaches/#development-catalogue','Club director':'/school-services/coaches/#development-catalogue','Parent or athlete':'/private-athlete-development/#customer-catalogue','Corporate partner':'/corporate-partners/#corporate-catalogue'};
  if(crumb&&!isCatalogue&&(routes[role]||path.startsWith('/school-services/'))){const link=document.createElement('a');link.className='catalogue-return';link.href=routes[role]||'/school-services/coaches/#development-catalogue';link.textContent='Your catalogue';crumb.insertBefore(link,crumb.lastElementChild);}
