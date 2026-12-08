@@ -251,8 +251,26 @@ const {chromium}=require('playwright');
  for(const img of await page.locator('.rank-covers img').all()){await img.evaluate(e=>e.decode());ok(await img.evaluate(e=>e.naturalWidth>0),`${width}: Rank artwork decodes`);}
  ok((await page.locator('main').innerText()).includes('subject to separate agreement and funding approval'),`${width}: no unapproved Rank CSR claim`);
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: corporate page fits`);
- await page.locator('main .product-card').first().click();
- ok(await page.locator('#services input:checked').count()===1,`${width}: corporate enquiry retains selected opportunity`);
+ const corporateServices=["Corporate social responsibility partnerships","International athlete sponsorship","Corporate-funded school development programmes","Brand ambassadorship & campaign collaboration","Corporate speaking & employee engagement","Youth education & sporting opportunity initiatives"];
+ ok(await page.locator('.corporate-offer').count()===corporateServices.length,`${width}: six corporate opportunities`);
+ ok(await page.locator('.corporate-offer[open]').count()===0,`${width}: corporate catalogue starts compact`);
+ for(const service of corporateServices){
+  const offer=page.locator('.corporate-offer').filter({has:page.locator('a[href*="service='+encodeURIComponent(service)+'"]')});
+  ok(await offer.count()===1,`${width}: distinct corporate opportunity ${service}`);
+  ok(!await offer.locator('.corporate-deliverables').isVisible(),`${width}: corporate details initially collapsed`);
+  await offer.locator('summary').click();
+  ok(await offer.locator('.corporate-deliverables').isVisible()&&await offer.locator('li').count()===3,`${width}: corporate deliverables expand ${service}`);
+  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: expanded corporate offer fits`);
+  await offer.locator('summary').click();
+  ok(!await offer.locator('.corporate-deliverables').isVisible(),`${width}: corporate details collapse`);
+  await offer.locator('summary').click();
+  await offer.locator('.button').click();
+  ok(await page.locator('#area').inputValue()==='corporate'&&await page.locator('#services input:checked').count()===1&&await page.locator('#services input:checked').inputValue()===service,`${width}: corporate enquiry retains exact opportunity ${service}`);
+  ok(await page.locator('#catalogue-back').getAttribute('href')==='/corporate-partners/',`${width}: corporate catalogue back link`);
+  await page.locator('#catalogue-back').click();
+  await page.waitForURL('**/corporate-partners/');
+ }
+ if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.locator('.corporate-offer summary').first().click();await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'corporate-expanded-'+width+'.png'),fullPage:true});}
  ok(errors.length===0,`${width}: no uncaught JavaScript errors: ${errors.join('; ')}`);
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){for(const [name,route] of Object.entries({schools:'/school-services/',headmasters:'/school-services/headmasters/',directors:'/school-services/directors/',coaches:'/school-services/coaches/',parents:'/private-athlete-development/',corporate:'/corporate-partners/',licences:'/school-services/licences/',independent:'/school-services/independent/',toolkits:'/school-services/toolkits/',guided:'/school-services/guided/',partnerships:'/school-services/partnerships/',demo:'/school-services/demo/',request:'/school-services/request/?plan=school-a&programme=mobility&role=School%20coach',booking:'/school-booking/?theme=The%20Final%20Jump#leadership-address'})){await page.goto(base+route);ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: ${name} fits viewport`);ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(32, 71, 53)'&&getComputedStyle(document.body).color==='rgb(243, 239, 228)'&&getComputedStyle(document.body).fontFamily.includes('Inter')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Playfair Display')),`${width}: ${name} matches original homepage design tokens`);await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,name+'-'+width+'.png'),fullPage:true});}}
  console.log(`${width}px viewport checks passed`);
