@@ -241,7 +241,7 @@ const {chromium}=require('playwright');
   await page.goto(base+route);
   ok(await page.locator('h1').count()===1,`${width}: one product title ${route}`);
   ok(await page.locator('.week-grid').count()===0&&await page.locator('main > section .metrics').count()===1,`${width}: compact product scope without repeated weekly prescriptions ${route}`);
-  ok(await page.locator('.offer-list li strong').count()===3&&await page.getByText('How your coach uses it:',{exact:true}).isVisible(),`${width}: clear product inclusions and practical coach workflow ${route}`);
+  ok(await page.locator('.product-experience .core-features li strong').count()===4&&await page.locator('.product-role-grid article').evaluateAll(items=>items.length===2&&items.every(e=>e.querySelector('p')?.textContent.trim().length>20))&&await page.locator('.product-block').isVisible(),`${width}: clear product inclusions, role-specific practical guidance and structured application ${route}`);
   if(!route.includes('/mobility/'))ok(await page.locator('main > section .metrics').innerText().then(s=>s.includes('8')&&s.includes('core sessions/week'))&&await page.getByText('Flexible delivery:',{exact:true}).isVisible(),`${width}: eight core sessions with flexible school scheduling ${route}`);
   ok(await page.locator('.technical-figure').isVisible(),`${width}: technical illustration ${route}`);
   const experience=page.locator('.product-experience');
