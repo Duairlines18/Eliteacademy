@@ -140,10 +140,20 @@ const {chromium}=require('playwright');
  await page.goto(base);
  await page.locator('#audience-pathways a[href="/private-athlete-development/"]').click();
  ok(await page.locator('h1').innerText()==='Talent deserves direction.',`${width}: dedicated parent and athlete catalogue`);
- ok(await page.locator('main details').count()===3,`${width}: three expandable private options`);
- await page.locator('main details summary').first().click();
- await page.locator('main details a').first().click();
- ok(await page.locator('#services input:checked').count()===1,`${width}: private enquiry retains selected service`);
+ const athleteCatalogue=page.locator('#customer-catalogue');
+ ok(await athleteCatalogue.locator('details').count()===2&&await athleteCatalogue.locator('details > summary strong').allTextContents().then(a=>a.join('|')==='Athlete Development Toolkits|Exclusive Private Development'),`${width}: two approved athlete development options`);
+ ok(await athleteCatalogue.locator('details[open]').count()===0,`${width}: athlete catalogue initially compact`);
+ await page.locator('#athlete-option-1 > summary').click();
+ ok(await page.locator('#athlete-option-1 .athlete-feature-grid').evaluateAll(grids=>grids.length===3&&grids.every(g=>g.querySelectorAll('li').length===4&&getComputedStyle(g).gridTemplateColumns.split(' ').length===2)),`${width}: eight illustrated development areas and four learning benefits`);
+ ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: expanded athlete toolkit fits viewport`);
+ await page.locator('#athlete-option-2 > summary').click();
+ ok(await page.locator('#athlete-option-1').evaluate(e=>!e.open)&&await page.locator('#athlete-option-2 .athlete-feature-grid li').count()===4,`${width}: exclusive development expands independently`);
+ for(const [id,service] of [['athlete-option-2','Personalised training programmes & progression'],['athlete-option-2','Video analysis & personalised technical feedback'],['athlete-option-1','Digital coaching & Performance Hub access']]){
+  await page.goto(base+'/private-athlete-development/');
+  await page.locator('#'+id+' > summary').click();
+  await page.locator('#'+id+' a[href*="service='+encodeURIComponent(service)+'"]').click();
+  ok(await page.locator('#services input:checked').count()===1&&await page.locator('#services input:checked').inputValue()===service,`${width}: athlete enquiry retains exact service ${service}`);
+ }
  ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(32, 71, 53)'&&getComputedStyle(document.querySelector('form')).backgroundColor==='rgb(40, 81, 62)'&&getComputedStyle(document.body).fontFamily.includes('Inter')),`${width}: legacy enquiry matches original public design tokens`);
  await page.goto(base+'/school-services/');
  ok(await page.locator('#pathways .product-card').count()===3,`${width}: three dedicated school buyer destinations`);
@@ -349,7 +359,7 @@ const {chromium}=require('playwright');
   const overview=page.locator('.toolkit-overview');
   ok(await overview.count()===1&&await overview.isVisible(),`${width}: connected toolkit overview ${route}`);
   ok(await overview.locator('.toolkit-roles li').count()===3&&await overview.locator('.toolkit-roles strong').allTextContents().then(a=>a.join('|')==='For coaches|For athletes|For schools & clubs'),`${width}: three distinct stakeholder benefits ${route}`);
-  ok(await overview.locator('.toolkit-access-note').innerText().then(t=>t.includes('optional individual athlete access')&&t.includes('approved product availability')),`${width}: access limits remain explicit ${route}`);
+  ok(await overview.locator('.toolkit-access-note').innerText().then(t=>t.includes('optional athlete access')&&t.includes('approved availability')&&t.includes('licence')),`${width}: access limits remain explicit ${route}`);
   ok(await overview.evaluate(e=>{const card=document.querySelector('a.product-card[href^="/school-services/toolkits/jumps/"]');return !!card&&!!(e.compareDocumentPosition(card)&Node.DOCUMENT_POSITION_FOLLOWING)&&e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: overview precedes toolkit selection and fits ${route}`);
   ok(await overview.getByRole('link',{name:'Preview the development experience'}).evaluate(a=>new URL(a.href).pathname==='/school-services/demo/'),`${width}: shared demo link ${route}`);
   if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await overview.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'connected-toolkit-'+route.split('/').filter(Boolean).at(-1)+'-'+width+'.png')});}
