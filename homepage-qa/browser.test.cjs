@@ -248,7 +248,10 @@ const {chromium}=require('playwright');
   ok(await experience.locator('.core-features li').count()===4&&await experience.locator('.product-role-grid h3').allTextContents().then(a=>a.join('|')==='For coaches|For athletes'),`${width}: illustrated core features and both roles ${route}`);
   const preview=experience.locator('.product-preview');const draft=['jumps','sprints','400m'].some(k=>route.includes('/'+k+'/'));
   ok(await preview.count()===(draft?1:0),`${width}: only verified prototype areas have preview ${route}`);
-  if(draft)ok(await preview.locator('.preview-features li').count()===4&&await preview.locator('.product-qualification').innerText().then(t=>t.includes('not guaranteed current licence features')),`${width}: preview features explicitly qualified ${route}`);
+  if(draft){ok(!await preview.locator('.preview-features').isVisible(),`${width}: specialist preview initially compact ${route}`);await preview.locator('summary').click();ok(await preview.locator('.preview-features li').count()===4&&await preview.locator('.product-qualification').innerText().then(t=>t.includes('not guaranteed current licence features')),`${width}: preview features explicitly qualified ${route}`);}
+  ok(await experience.locator('.product-focus li').count()===4,`${width}: four concise development focuses ${route}`);
+  ok(await experience.evaluate(e=>[...e.querySelectorAll('.product-feature-grid')].every(g=>getComputedStyle(g).display==='grid'&&getComputedStyle(g).gridTemplateColumns.split(' ').length===2&&getComputedStyle(g).listStyleType==='none')&&[...e.querySelectorAll('.product-feature-grid svg')].every(s=>{const b=s.getBoundingClientRect();return b.width>=24&&b.width<=28&&b.height>=24&&b.height<=28})),`${width}: two-column compact layout and small icons ${route}`);
+  ok(await page.locator('link[href*="commercial.css?v=toolkit-compact"]').count()===1&&await page.locator('#toolkit-critical-layout').count()===1,`${width}: versioned CSS and critical fallback ${route}`);
   ok(await experience.evaluate(e=>[...e.querySelectorAll('.product-feature-grid li,.product-role-grid article')].every(x=>x.scrollWidth<=x.clientWidth+1)),`${width}: illustrated cards fit ${route}`);
   ok((await page.locator('.price-note').innerText()).includes('USD per four weeks'),`${width}: clear pricing period ${route}`);
   ok(await page.locator('.exercise').count()===5,`${width}: five sample exercise cues ${route}`);
@@ -263,6 +266,7 @@ const {chromium}=require('playwright');
   ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(32, 71, 53)'&&getComputedStyle(document.body).color==='rgb(243, 239, 228)'&&getComputedStyle(document.body).fontFamily.includes('Inter')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Playfair Display')),`${width}: original homepage palette and font families ${route}`);
   if(process.env.HOMEPAGE_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'toolkit-'+route.split('/').filter(Boolean).at(-1)+'-'+width+'.png'),fullPage:true});
  }
+ if(width===390){const stale=await context.newPage();await stale.route('**/school-services/commercial.css*',r=>r.abort());await stale.goto(base+'/school-services/toolkits/jumps/');const compact=await stale.locator('.core-features').evaluate(e=>getComputedStyle(e).display==='grid'&&getComputedStyle(e).gridTemplateColumns.split(' ').length===2&&[...e.querySelectorAll('svg')].every(s=>s.getBoundingClientRect().width<=28&&s.getBoundingClientRect().height<=28));ok(compact,'compact toolkit layout survives missing external stylesheet');await stale.close();}
  await page.goto(base+'/school-services/toolkits/mobility/');
  await page.locator('a[href*="plan=school-a"][href*="programme=mobility"]').first().click();
  ok(await page.locator('#plan').inputValue()==='school-a'&&await page.locator('input[name="programme"][value="mobility"]').isChecked(),`${width}: standalone mobility preselection`);
