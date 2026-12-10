@@ -38,3 +38,6 @@ body{background:var(--green);color:var(--cream)}header{background:var(--ink);bor
 .catalogue-body .product-card:is(:hover, :focus-visible) {
   border-color: var(--gold-soft);
 }
+
+/* Connected toolkit value: scoped to the pre-selection overview. */
+.toolkit-overview .toolkit-roles{list-style:none;margin:12px 0;padding:0;display:grid;gap:0}.toolkit-overview .toolkit-roles li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;margin:0;padding:12px 0;border-top:1px solid var(--hair)}.toolkit-roles svg{width:24px;height:24px;color:var(--gold);flex:none}.toolkit-roles strong{display:block;font-size:.95rem;line-height:1.4;color:var(--cream)}.toolkit-roles p{margin:3px 0 0;font-size:.88rem;line-height:1.5}.toolkit-overview .toolkit-access-note{font-size:.8rem;line-height:1.5;border-top:1px solid var(--hair);padding-top:12px;margin-bottom:12px}.toolkit-overview h3{margin-top:0}
