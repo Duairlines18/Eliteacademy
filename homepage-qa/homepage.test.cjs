@@ -218,7 +218,7 @@ assert.ok(currentHtml.includes('<title>Du Airlines Elite Academy — Specialist 
 const publicHome=currentHtml.slice(currentHtml.indexOf('<div class="site-view" id="home-view">'),currentHtml.indexOf(routeStart));
 assert.equal((publicHome.match(/<details class="commercial-service"/g)||[]).length,0,'duplicate specialist services removed');
 assert.ok(publicHome.includes('Drawing on international championship experience, Chengetayi Mapaya brings structured development, specialist expertise and meaningful guidance to athletes, coaches, schools and organisations.'));
-assert.ok(publicHome.includes('Making championship <span class="accent">knowledge accessible.</span>'));
+assert.ok(publicHome.includes('Championship expertise. <span class="accent">Within your reach.</span>'));
 assert.ok(publicHome.includes('<strong>World</strong><span>Finalist</span>'));
 assert.ok(publicHome.includes('5× World Championships Competitor · Doha 2019, Oregon 2022, Nanjing 2025, Tokyo 2025, Toruń 2026'));
 assert.ok(publicHome.includes('7th · World Indoor Championships, Nanjing 2025'));
