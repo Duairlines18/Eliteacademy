@@ -328,6 +328,17 @@ const {chromium}=require('playwright');
  }
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.locator('.corporate-offer summary').first().click();await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'corporate-expanded-'+width+'.png'),fullPage:true});}
  ok(errors.length===0,`${width}: no uncaught JavaScript errors: ${errors.join('; ')}`);
+ for(const route of ['/school-services/directors/','/school-services/coaches/','/school-services/toolkits/']){
+  await page.goto(base+route);
+  if(!route.endsWith('/toolkits/')) await page.locator('#digital-toolkits > summary').click();
+  const overview=page.locator('.toolkit-overview');
+  ok(await overview.count()===1&&await overview.isVisible(),`${width}: connected toolkit overview ${route}`);
+  ok(await overview.locator('.toolkit-roles li').count()===3&&await overview.locator('.toolkit-roles strong').allTextContents().then(a=>a.join('|')==='For coaches|For athletes|For schools & clubs'),`${width}: three distinct stakeholder benefits ${route}`);
+  ok(await overview.locator('.toolkit-access-note').innerText().then(t=>t.includes('optional individual athlete access')&&t.includes('approved product availability')),`${width}: access limits remain explicit ${route}`);
+  ok(await overview.evaluate(e=>{const card=document.querySelector('a.product-card[href="/school-services/toolkits/jumps/"]');return !!card&&!!(e.compareDocumentPosition(card)&Node.DOCUMENT_POSITION_FOLLOWING)&&e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: overview precedes toolkit selection and fits ${route}`);
+  ok(await overview.getByRole('link',{name:'Preview the development experience'}).getAttribute('href')==='/school-services/demo/',`${width}: shared demo link ${route}`);
+  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await overview.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'connected-toolkit-'+route.split('/').filter(Boolean).at(-1)+'-'+width+'.png')});}
+ }
  const knowledgeRoutes=["/school-services/headmasters/","/school-services/directors/","/school-services/coaches/","/private-athlete-development/","/corporate-partners/"];
  for(const route of knowledgeRoutes){
   await page.goto(base+route);
