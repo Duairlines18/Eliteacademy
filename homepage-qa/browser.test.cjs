@@ -25,7 +25,7 @@ const {chromium}=require('playwright');
  ok(await page.locator('#audience-pathways a').evaluateAll(items=>items.every(e=>getComputedStyle(e).backgroundColor==='rgb(40, 81, 62)'&&e.getBoundingClientRect().height>=72)),`${width}: role cards use exact homepage raised-panel colour and accessible touch size`);
  ok(await page.locator('#audience-pathways a').evaluateAll(items=>new Set(items.map(e=>Math.round(e.getBoundingClientRect().left))).size===1),`${width}: approved single-column role cards`);
  ok(await page.locator('#home-view footer').count()===1,`${width}: footer inside homepage`);
- ok((await page.locator('.premium-hero h1').innerText()).replace(/\s+/g,' ').trim()==='Making championship knowledge accessible.',`${width}: mission headline`);
+ ok((await page.locator('.premium-hero h1').innerText()).replace(/\s+/g,' ').trim()==='Championship expertise. Within your reach.',`${width}: mission headline`);
  ok((await page.locator('.premium-cred-grid .premium-cred span').allTextContents()).join('|')==='NCAA Division I Champion|Finalist|Senior Silver Medalist',`${width}: concise credential band`);
  ok(await page.locator('#home-view footer').getByText('Making championship knowledge accessible.',{exact:true}).isVisible(),`${width}: footer mission`);
  ok((await page.locator('#audience-pathways a > span:first-of-type > span').allTextContents()).join('|')==='Build a culture of excellence.|Strengthen your sporting department.|Coach with greater confidence.|Unlock individual potential.|Make opportunity accessible.',`${width}: audience outcome copy`);
