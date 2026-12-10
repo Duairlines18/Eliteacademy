@@ -162,6 +162,14 @@ const {chromium}=require('playwright');
  ok(await page.locator('h1').innerText()==='Build a culture of excellence.',`${width}: dedicated school leadership page`);
  ok(await page.locator('#customer-catalogue .catalogue-group[open]').count()===0,`${width}: compact headmaster catalogue`);
  ok(await page.locator('#organisation-speaking').isVisible()&&await page.locator('#organisation-speaking a').getAttribute('href')==='mailto:coachdu@duairlineseliteacademy.com?subject=Speaking%20and%20leadership%20enquiry',`${width}: wider speaking enquiry separate from school packages`);
+ ok(await page.locator('h1').innerText()==='Build a culture of excellence.'&&await page.locator('.compact-hero .lead').innerText().then(s=>s.includes('Championship principles for life, leadership and performance.')&&!s.includes('schools, universities')), `${width}: speaking positioning is theme-led`);
+ ok(await page.locator('#speaking-experience-title').isVisible()&&await page.locator('section[aria-labelledby="speaking-experience-title"]').innerText().then(s=>s.includes('TCU Women’s Golf')&&s.includes('St George’s College')&&s.includes('podcast conversations')), `${width}: selected speaking experience visible`);
+ const dream=page.locator('#dream-chaser-preview');
+ ok(await dream.count()===1&&await dream.getAttribute('open')===null,`${width}: compact Dream Chaser preview collapsed by default`);
+ await dream.locator('summary').click();
+ ok(await dream.locator('img').count()===2&&await dream.locator('a[href="/corporate-partners/"]').isVisible(),`${width}: Dream Chaser covers and collaboration link accessible`);
+ for(const img of await dream.locator('img').all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());ok(await img.evaluate(e=>e.naturalWidth>0),`${width}: actual exercise book cover loaded`);}
+ await dream.locator('summary').click();
  await page.locator('#masterclass-engagement > summary').click();
  ok(await page.locator('#masterclass-engagement .catalogue-option').count()===5,`${width}: five masterclass focus choices`);
  ok(await page.locator('#customer-catalogue .price-card').count()===2&&await page.locator('a[href*="technical-clinic"]').count()===0,`${width}: headmasters see two speaking engagements only`);
