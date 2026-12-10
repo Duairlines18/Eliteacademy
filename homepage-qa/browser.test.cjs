@@ -237,6 +237,7 @@ const {chromium}=require('playwright');
   ok(await page.locator('h1').count()===1,`${width}: one product title ${route}`);
   ok(await page.locator('.week-grid').count()===0&&await page.locator('main > section .metrics').count()===1,`${width}: compact product scope without repeated weekly prescriptions ${route}`);
   ok(await page.locator('.offer-list li strong').count()===3&&await page.getByText('How your coach uses it:',{exact:true}).isVisible(),`${width}: clear product inclusions and practical coach workflow ${route}`);
+  if(!route.includes('/mobility/'))ok(await page.locator('main > section .metrics').innerText().then(s=>s.includes('8')&&s.includes('core sessions/week'))&&await page.getByText('Flexible delivery:',{exact:true}).isVisible(),`${width}: eight core sessions with flexible school scheduling ${route}`);
   ok(await page.locator('.technical-figure').isVisible(),`${width}: technical illustration ${route}`);
   ok((await page.locator('.price-note').innerText()).includes('USD per four weeks'),`${width}: clear pricing period ${route}`);
   ok(await page.locator('.exercise').count()===5,`${width}: five sample exercise cues ${route}`);
