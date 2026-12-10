@@ -232,7 +232,7 @@ assert.ok(publicHome.includes('5× World Championships Competitor · Doha 2019, 
 assert.ok(publicHome.includes('7th · World Indoor Championships, Nanjing 2025'));
 assert.ok(publicHome.includes('African U20 Champion &amp; Championship Record Setter · 16.30m, 2017'));
 assert.ok(publicHome.includes('Learn, develop or lead with confidence. Choose the expertise and support that fit your ambition.'));
-for(const copy of ['Schools, teams &amp; organisations.','Strengthen your sporting department.','Coach with greater confidence.','Unlock individual potential.','Make opportunity accessible.'])assert.ok(publicHome.includes(copy),copy);
+for(const copy of ['Championship principles for life and leadership.','Strengthen your sporting department.','Coach with greater confidence.','Unlock individual potential.','Make opportunity accessible.'])assert.ok(publicHome.includes(copy),copy);
 assert.ok(publicHome.includes('<p><strong>Making championship knowledge accessible.</strong></p>'));
 assert.ok(publicHome.includes('href="#audience-pathways">Explore Services</a>'));
 assert.ok(publicHome.includes('id="audience-pathways"'));
