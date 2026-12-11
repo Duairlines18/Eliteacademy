@@ -161,7 +161,7 @@ const {chromium}=require('playwright');
  await page.locator('#pathways a[href="/school-services/headmasters/"]').click();
  ok(await page.locator('h1').innerText()==='Build a culture of excellence.',`${width}: dedicated school leadership page`);
  ok(await page.locator('#customer-catalogue .catalogue-group[open]').count()===0,`${width}: compact headmaster catalogue`);
- ok(await page.locator('#organisation-speaking').isVisible()&&await page.locator('#organisation-speaking a').getAttribute('href')==='mailto:coachdu@duairlineseliteacademy.com?subject=Speaking%20and%20leadership%20enquiry',`${width}: wider speaking enquiry separate from school packages`);
+ ok(await page.locator('#organisation-speaking').isVisible()&&await page.locator('#organisation-speaking a').count()===0&&await page.locator('#organisation-speaking + .service-groups #leadership-engagement').count()===1&&!(await page.locator('#organisation-speaking').innerText()).includes('agreed by consultation'),`${width}: compact speaking overview flows directly into existing engagement onboarding`);
  const speaking=page.locator('#organisation-speaking');
  ok((await speaking.locator('ul li strong').allTextContents()).join('|')==='Schools|Universities|Sports teams|Organisations'&&await speaking.locator('ul li svg').count()===4,`${width}: four illustrated speaking audiences`);
  ok((await speaking.locator('ul li span').allTextContents()).join('|')==='Ambition & opportunity|Identity & preparation|Composure & execution|Leadership & team culture',`${width}: audience-specific outcomes`);
