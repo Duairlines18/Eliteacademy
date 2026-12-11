@@ -8,7 +8,6 @@ import { css,bootSource } from './ui.mjs';
 import { makeQaApi } from './api-handler.mjs';
 const phaseNames=['approach','hop','step','jump','landing'];
 const phasePhotos=Object.fromEntries(phaseNames.map((name,i)=>[name,['UklGRhwAAABXRUJQVlA4TA8AAAAvA8AAAAcQ/Y/+ByKi/wEA','UklGRhwAAABXRUJQVlA4TA8AAAAvA8AAAAdQwIj+ByKi/wEA','UklGRhwAAABXRUJQVlA4TA8AAAAvA8AAAAcQ0f/+ByKi/wEA','UklGRhwAAABXRUJQVlA4TBAAAAAvA8AAAAfQ//5H/wMR0f8A','UklGRhwAAABXRUJQVlA4TBAAAAAvA8AAAAcQBSxg/wMR0f8A'][i]]));
-phasePhotos.hero=phasePhotos.approach;
 const qaApi=makeQaApi({verify:async token=>token==='founder',events,phasePhotos});
 const apiRequest=async (token,role)=>qaApi(new Request('https://example.test',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({role})}));
 for(const token of [null,'customer']){const r=await apiRequest(token,'coach');assert.equal(r.status,token?403:401);assert.equal((await r.text()).includes('UklGR'),false);}
@@ -79,7 +78,7 @@ try{
      await page.locator('[data-event="'+id+'"]').click();
      await page.locator('.learning-grid').waitFor();
      assert.equal(await page.locator('.learning-tile').count(),6);
-     if(id==='TJ'){const hero=page.locator('.tj-hero img');assert.equal(await hero.count(),1);await hero.evaluate(el=>el.decode());assert.equal(await hero.getAttribute('src'),'data:image/webp;base64,'+phasePhotos.hero);assert.equal(await page.locator('.event-visual svg').count(),0);}else{assert.equal(await page.locator('.event-visual svg').count(),1);assert.equal(await page.locator('.tj-hero').count(),0);}
+     if(id==='TJ'){assert.equal(await page.locator('.tj-hero,.tj-phase-photo,.event-visual').count(),0);}else{assert.equal(await page.locator('.event-visual svg').count(),1);assert.equal(await page.locator('.tj-hero').count(),0);}
      assert.equal(await page.locator('.week-tabs button').count(),4);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
      if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:process.env.QA_SCREENSHOT_DIR+'/actual-'+role+'-'+id+'.png',fullPage:true});
