@@ -111,9 +111,16 @@
        back.textContent = '← All customer categories';
      } else if (role && path.startsWith('/school-services/toolkits/')) {
        const destination = role === 'Sports director' ? '/school-services/directors/' : ['School coach','Independent coach','Club coach','Club director'].includes(role) ? '/school-services/coaches/' : '/school-services/toolkits/';
-       if (destination) {
-         back.href = destination+'#toolkit-'+path.split('/').filter(Boolean).pop();
-         back.textContent = '← Back to your catalogue';
+       const product=path.match(/^\/school-services\/toolkits\/([^/]+)\/$/)?.[1];
+       if (destination === path) {
+         back.href='/school-services/';
+         back.textContent='← Schools & clubs';
+       } else {
+         const target=new URL(destination,location.origin);
+         if(destination==='/school-services/coaches/')target.searchParams.set('role',role);
+         target.hash=product?'toolkit-'+product:'digital-toolkits';
+         back.href=target.pathname+target.search+target.hash;
+         back.textContent='← Back to your catalogue';
        }
      }
 
