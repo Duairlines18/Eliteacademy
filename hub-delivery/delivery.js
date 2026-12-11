@@ -43,6 +43,46 @@
     const visible=prep.routines.length?sections.filter(s=>!prep.replacedSectionOrders.includes(s.order)):sections;
     return programme.separateWarmups===true&&(session.prescriptions||[]).some(rx=>rx.sectionTitle==='Air Zim Warm-Up')?visible.filter(s=>s.title!=='Air Zim Warm-Up'):visible;
   }
+  // Read-only projection of a narrowly recognized legacy running paragraph.
+  // Unknown instructions, linked demos, group-specific rows and original keys remain untouched.
+  function orderedSessionSheet(sections,session={}){
+    if(!Array.isArray(sections))return [];
+    const result=[];
+    for(const section of sections){
+      const previous=result[result.length-1],item=section.items?.[0];
+      const raw=text(item?.title);
+      const match=/^Jog easily for (\d+(?:[–-]\d+)? minutes?), then complete your standard Du Airlines warm-up\. (.+?) Finish with ([^.]+?)\.(?: (Log your times\.))?$/i.exec(raw);
+      if(!/^Session prescription$/i.test(text(section.title))||section.items?.length!==1||
+        !previous||!/warm[- ]?up/i.test(previous.title)||!match||
+        !item||item.code||item.group||item.videoUrl||item.videoId||item.demos?.length||
+        item.dosage||item.rest||item.cue||item.sessionCue||item.avoid||item.description||item.purpose){
+        result.push(section);continue;
+      }
+      const [,jog,main,cooldown,feedback]=match;
+      // Preserve the original prescribed movement row and completion identity.
+      // Extra presentation rows have no independently persisted completion.
+      const info=(title,dosage)=>({title,dosage,type:'instruction',displayOnly:true});
+      result[result.length-1]={...previous,items:[info('Easy jog',jog),...previous.items]};
+      const interval=/^Run each (\d+\s*m) in (.+?)\. Walk for (.+?) between reps\. (.+)$/i.exec(main);
+      let mainRow={...item,title:main};
+      if(interval){
+        const [,distance,target,recovery,cue]=interval;
+        const volume=text(session.title).match(/(\d+\s*[×x]\s*\d+\s*m)\b/i)?.[1];
+        const volumeDistance=volume?.match(/\d+\s*m$/i)?.[0].replace(/\s/g,'').toLowerCase();
+        mainRow={...item,title:volumeDistance===distance.replace(/\s/g,'').toLowerCase()?volume:'Run each '+distance,dosage:target,rest:recovery+' walk',sheetCue:cue};
+      }
+      const paced=/^(Place markers .+?)\. (.+?)\. Aim for (.+?) total\. Walk and recover for (.+?) between runs\.$/i.exec(main);
+      if(paced){
+        const [,markers,technique,target,recovery]=paced;
+        const volume=text(session.title).match(/(\d+\s*[×x]\s*\d+\s*m)\b/i)?.[1];
+        mainRow={...item,title:volume||'Running session',dosage:target+' total',rest:recovery+' walk',sheetCue:markers+'. '+technique+'.'};
+      }
+      result.push({...section,title:'Main session',items:[mainRow]});
+      result.push({title:'Cool-down',order:section.order,items:[info(cooldown,'')]});
+      if(feedback)result.push({title:'Session feedback',order:section.order,items:[info(feedback,'')]});
+    }
+    return result;
+  }
   function explainDose(value){
     const dose=text(value),m=dose.match(/^(\d+)\s*[×x]\s*(\d+(?:\s*[–-]\s*\d+)?)(?:\s*(seconds?|secs?|s|breaths?|steps?))?(?:\s*\/\s*(leg|side))?$/i);
     if(!m)return '';
@@ -86,6 +126,7 @@
       section.items.forEach((item,index)=>{
         const title=text(item.title)||'Exercise';
         lines.push((index+1)+'. '+(item.group?'['+item.group+'] ':'')+title+(item.dosage?' — '+item.dosage:'')+(item.rest?' · Rest: '+item.rest:''));
+        if(item.sheetCue)lines.push('   Coach instruction: '+item.sheetCue);
         const demos=Array.isArray(item.demos)?item.demos:[{title:item.title,url:item.videoUrl,id:item.videoId}];
         for(const demo of (includeDemos?demos:[])){
           const url=safeVideo(demo.url,demo.id),demoTitle=text(demo.title);
@@ -131,7 +172,7 @@
     const selected=overviewData.training.find(s=>s.id===sessionId);
     return selected?{session:selected,routines:routineCards(programme,selected)}:null;
   }
-  const api=Object.freeze({coachingParts,sessionCoaching,coachingRows,safeVideo,canCopy,copyWorkout,overview,explainDose,trainingHelp,displayRest,preparationFor,trainingSections,routineCards,dayDetail});
+  const api=Object.freeze({orderedSessionSheet,coachingParts,sessionCoaching,coachingRows,safeVideo,canCopy,copyWorkout,overview,explainDose,trainingHelp,displayRest,preparationFor,trainingSections,routineCards,dayDetail});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.DuHubDelivery=api;
 })(typeof globalThis==='object'?globalThis:this);

@@ -2090,7 +2090,7 @@ footer,
 #home-view .partnership-copy .lede{font-size:.91rem}
 }
 </style><link rel="stylesheet" href="/performance-journey/journey.css?v=20261017">
-<!-- DU STORY NAV START --><style>#home-view .du-story-entry{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:1.5rem 0 0;color:var(--cream)}#home-view .du-story-entry>span{display:flex;flex-direction:column;gap:.35rem}#home-view .du-story-entry small{font-size:.6rem;letter-spacing:.16em;color:var(--gold-soft)}#home-view .du-story-entry strong{font:500 1.55rem var(--serif);color:var(--gold-soft)}#home-view .du-story-entry span span{font-size:.8rem;color:var(--sage);max-width:55ch}#home-view .du-story-entry>b{font-size:1.5rem;color:var(--gold-soft);min-width:44px;text-align:center}#home-view .du-story-entry:focus-visible{outline:2px solid var(--gold-soft);outline-offset:6px}#home-view .du-story-entry:hover strong{text-decoration:underline;text-underline-offset:4px}</style><!-- DU STORY NAV END --><script src="/hub-delivery/delivery.js?v=20261202-saints"></script>
+<!-- DU STORY NAV START --><style>#home-view .du-story-entry{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:1.5rem 0 0;color:var(--cream)}#home-view .du-story-entry>span{display:flex;flex-direction:column;gap:.35rem}#home-view .du-story-entry small{font-size:.6rem;letter-spacing:.16em;color:var(--gold-soft)}#home-view .du-story-entry strong{font:500 1.55rem var(--serif);color:var(--gold-soft)}#home-view .du-story-entry span span{font-size:.8rem;color:var(--sage);max-width:55ch}#home-view .du-story-entry>b{font-size:1.5rem;color:var(--gold-soft);min-width:44px;text-align:center}#home-view .du-story-entry:focus-visible{outline:2px solid var(--gold-soft);outline-offset:6px}#home-view .du-story-entry:hover strong{text-decoration:underline;text-underline-offset:4px}</style><!-- DU STORY NAV END --><script src="/hub-delivery/delivery.js?v=20261206-ordered-session"></script>
 <link rel="stylesheet" href="/hub-delivery/weekly-checkins.css?v=20261112-dark"><script src="/hub-delivery/weekly-checkins.js?v=20261115-navigation"></script>
 <script src="/hub-delivery/visits.js?v=20261122"></script>
 <script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
@@ -4669,7 +4669,7 @@ document.addEventListener('click',function(e){
     return sections.filter(section=>!/^landing readiness(?: and skill check)?$/i.test(String(section.title||'').trim()));
   }
   function staffAllGroupsExperience(sessionData){
-    const workout=normalizeWorkoutSession(sessionData,EXERCISES,programme()),sections=deliverySections(schoolWorkoutSections(workout.sections));
+    const workout=normalizeWorkoutSession(sessionData,EXERCISES,programme()),sections=DuHubDelivery.orderedSessionSheet(deliverySections(schoolWorkoutSections(workout.sections)),sessionData);
     const groups=[...new Set(sections.flatMap(section=>(section.items||[]).map(item=>item.group).filter(Boolean)))];
     const norm=v=>String(v||'').trim().toLowerCase().replace(/\\s+/g,' ');
     const isReference=section=>/Additional movement references/i.test(String(section.title||''));
@@ -4713,7 +4713,7 @@ document.addEventListener('click',function(e){
     const p=programme(),a=HUB_STATE.athlete||{},name=a.fullName||a.displayName||HUB_STATE.viewer?.firstName||p.school||'';
     const group=isSharedSchoolViewer()&&session()?.role!=='staff'?schoolGroup():'';
     const scoped={...sessionData,items:group?(sessionData.items||[]).filter(raw=>{const item=parsedGroup(raw);return !item.group||item.group.toLowerCase()===group.toLowerCase();}):sessionData.items};
-    const brand=activeSchoolBrand(),copy=DuHubDelivery.copyWorkout({athleteName:brand?'School workout':name,week:p.week,session:scoped,sections:deliverySections(sections),group,includeDemos:!brand});
+    const brand=activeSchoolBrand(),copy=DuHubDelivery.copyWorkout({athleteName:brand?'School workout':name,week:p.week,session:scoped,sections:DuHubDelivery.orderedSessionSheet(deliverySections(sections),sessionData),group,includeDemos:!brand});
     return brand?window.DuPremiumV2.schoolWorkoutText(brand,copy.split('\n').slice(2),String(sessionData.id||'')):copy;
   }
   function athleteWorkoutDemos(item){
@@ -4865,7 +4865,7 @@ document.addEventListener('click',function(e){
   function schoolAthleteDelivery(sections,sessionData,workoutMode=''){
     // Show only the selected school Form. Keep the original order and dosages.
     const compact=typeof isSchoolReferenceViewer==='function'&&isSchoolReferenceViewer();
-    const source=deliverySections(compact?schoolWorkoutSections(sections):sections);
+    const source=DuHubDelivery.orderedSessionSheet(deliverySections(compact?schoolWorkoutSections(sections):sections),sessionData);
     const reference=source.filter(section=>/Additional movement references/i.test(String(section.title||'')));
     const prescribed=source.filter(section=>!/Additional movement references/i.test(String(section.title||'')));
     const phases=prescribed.map((section,sectionIndex)=>{
@@ -4915,17 +4915,17 @@ document.addEventListener('click',function(e){
     const disclosure=videos||guidance?'<details class="hub-compact-movement-details" data-athlete-inline-demo><summary>'+heading+
       '<span class="hub-private-sr-only">Technique'+(videos?' and demo':'')+' for '+escapeHtml(item.title)+'</span>'+
       '</summary><div class="hub-compact-movement-body">'+videos+guidance+'</div></details>':heading;
-    return '<div class="hub-compact-movement'+(completion?' has-completion':'')+'">'+disclosure+completion+'</div>';
+    return '<div class="hub-compact-movement'+(completion?' has-completion':'')+'">'+disclosure+(item.sheetCue?'<p class="hub-visible-coach-note"><strong>Coach instruction:</strong> '+escapeHtml(item.sheetCue)+'</p>':'')+completion+'</div>';
   }
 
   function renderParentQuickView(sections,sessionData){
-    const phases=deliverySections(sections);
+    const phases=DuHubDelivery.orderedSessionSheet(deliverySections(sections),sessionData);
     const isReference=section=>/Additional movement references/i.test(section.title);
     const card=section=>{
       const rows=section.items.map(item=>{
         const effortHelp=DuHubDelivery.trainingHelp([item.title,item.dosage,item.cue].join(' '));
         return '<article class="hub-athlete-movement hub-parent-quick-row">'+compactAthleteMovement(item,
-          effortHelp.length?'<p class="hub-term-help">'+effortHelp.map(escapeHtml).join(' ')+'</p>':'',compactCompletionButton(sessionData.id,item))+'</article>';
+          effortHelp.length?'<p class="hub-term-help">'+effortHelp.map(escapeHtml).join(' ')+'</p>':'',item.displayOnly?'':compactCompletionButton(sessionData.id,item))+'</article>';
       }).join('');
       let playlist='';
       if(isSchoolWarmupSection(section)){
