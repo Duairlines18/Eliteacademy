@@ -1,6 +1,6 @@
 // Read-only, QA-only API. No toolkit material is sent before the identity gate.
 const allowedOrigins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
-export function makeQaApi({verify,events}){
+export function makeQaApi({verify,events,phasePhotos}){
  return async request=>{
   const origin=request.headers.get('origin')||'';
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -24,7 +24,8 @@ export function makeQaApi({verify,events}){
    if(role!=='coach'&&role!=='athlete')return reply(400,{error:'Unsupported scenario.'});
    const selected=events[role];
    if(!Array.isArray(selected)||selected.length!==5)return reply(503,{error:'Preview unavailable.'});
-   return reply(200,{role,version:'2.1.0',events:selected});
+   const projected=phasePhotos?selected.map(event=>event.id==='TJ'?{...event,phasePhotos}:event):selected;
+   return reply(200,{role,version:'2.1.0',events:projected});
   }catch{return reply(503,{error:'Preview unavailable.'})}
  };
 }
