@@ -1,0 +1,36 @@
+name: Specialist Toolkits restricted QA
+on:
+  push:
+    branches: ['qa/specialist-toolkits-v2-1-0']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Specialist contracts and permissions
+        run: node --test qa/specialist-toolkits/core.test.mjs
+      - name: Existing navigation and delivery regression
+        run: |
+          node --test hub-delivery/navigation-stability.test.cjs athlete-qa/workout-delivery.test.mjs qa/workout-validation.test.cjs supabase/qa/resolve-delivery-target.test.mjs supabase/qa/validate-delivery.test.mjs
+      - name: Browser tools
+        run: |
+          npm install --no-save playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Synthetic mobile browser review
+        env:
+          QA_SCREENSHOT_DIR: ${{ runner.temp }}/specialist-qa
+        run: |
+          mkdir -p "$QA_SCREENSHOT_DIR"
+          node qa/specialist-toolkits/browser.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: specialist-synthetic-qa-screenshots
+          path: ${{ runner.temp }}/specialist-qa/*.png
+          if-no-files-found: error
+          retention-days: 7
