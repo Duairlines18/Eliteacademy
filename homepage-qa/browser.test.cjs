@@ -137,6 +137,22 @@ const {chromium}=require('playwright');
  await page.goto(base);
  ok(errors.length===0,`${width}: no uncaught JavaScript errors: ${errors.join('; ')}`);
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.goto(base);await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');await page.evaluate(()=>document.fonts.ready);await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,`homepage-${width}.png`),fullPage:true});}
+ if(width===390){
+  const fallbackContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+  await fallbackContext.addInitScript(()=>{Object.defineProperty(window,'navigation',{value:undefined,configurable:true});});
+  const fallbackPage=await fallbackContext.newPage();
+  try{
+   await fallbackPage.goto(base+'/school-services/directors/');await fallbackPage.locator('#digital-toolkits > summary').click();
+   const sprint=fallbackPage.locator('#toolkit-sprints');await sprint.scrollIntoViewIfNeeded();
+   const top=await sprint.evaluate(e=>e.getBoundingClientRect().top);await sprint.click();
+   await fallbackPage.waitForURL(url=>url.pathname==='/school-services/toolkits/sprints/');
+   await fallbackPage.locator('.toolkit-quick-action a[href="#licence-options"]').click();
+   await fallbackPage.waitForURL(url=>url.hash==='#licence-options');
+   await fallbackPage.locator('.crumb a').first().click();await fallbackPage.waitForURL(url=>url.pathname==='/school-services/directors/');
+   await fallbackPage.waitForFunction(top=>document.querySelector('#digital-toolkits').open&&Math.abs(document.querySelector('#toolkit-sprints').getBoundingClientRect().top-top)<8,top);
+   ok(await sprint.isVisible(),'390: return works without Navigation API after an intermediate fragment');
+  }finally{await fallbackContext.close();}
+ }
  if([390,1440].includes(width)){
   for(const [id,destination] of [['speaking-leadership','/school-services/headmasters/'],['sports-directors','/school-services/directors/'],['school-club-coaches','/school-services/coaches/'],['parents-athletes','/private-athlete-development/'],['rank-collaboration','/corporate-partners/']]){
    await page.goto(base);
