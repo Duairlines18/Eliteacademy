@@ -16,8 +16,6 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Ari
 .tj-flagship .tj-phase-row:has(.tj-phase-photo){grid-template-columns:minmax(0,47%) minmax(0,1fr);align-items:center;gap:12px}
 .tj-flagship .tj-phase-photo-wide{grid-column:1/-1;max-height:300px;object-fit:contain;background:var(--ink)}
 .tj-flagship .tj-phase-row:has(.tj-phase-photo-wide)>div{grid-column:1/-1}
-.tj-flagship .tj-hero{margin:10px 0 16px;border-radius:14px;overflow:hidden;background:var(--ink);border:1px solid var(--line)}
-.tj-flagship .tj-hero img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain}
 .tj-flagship .tj-phase-row p,.tj-flagship .tj-focus p{font-size:.88rem;margin:3px 0 6px}
 .tj-flagship .tj-phase-row ul{font-size:.86rem;margin:5px 0;padding-left:17px}
 .tj-flagship .tj-media{display:flex;gap:10px;align-items:center;background:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px;margin:9px 0}
