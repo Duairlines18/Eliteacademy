@@ -1,25 +1,81 @@
 'use strict';
 (()=>{
+ const homeAnchors={'/school-services/headmasters/':'speaking-leadership','/school-services/directors/':'sports-directors','/school-services/coaches/':'school-club-coaches','/school-services/independent/':'school-club-coaches','/private-athlete-development/':'parents-athletes','/corporate-partners/':'rank-collaboration'};
+ const home=location.pathname==='/'||location.pathname==='/index.html';
+ const standalone=!home&&!location.pathname.startsWith('/school-services/')&&!['/private-athlete-development/','/corporate-partners/'].includes(location.pathname);
+ const publicRoot=()=>home?document.getElementById('home-view'):document.querySelector('main')||document.body;
+ const publicPath=u=>u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html'||/^\/(?:school-services|school-booking|enquire|private-athlete-development|corporate-partners|my-journey)\//.test(u.pathname))&&!u.hash.startsWith('#/');
+ const key='duPublicNavigationPendingV2',relative=u=>u.pathname+u.search+u.hash,documentKey=u=>u.pathname+u.search;
+ const current=()=>new URL(location.href);
+ const readState=()=>history.state&&typeof history.state==='object'?history.state:{};
+ const writeState=part=>{try{history.replaceState({...readState(),...part},'');}catch{}};
+ const navType=()=>performance.getEntriesByType('navigation')[0]?.type;
+ let persisted=false;
+ // Stable deep links for each toolkit; direct visits can return to the relevant product.
+ document.querySelectorAll('main a.product-card[href*="/school-services/toolkits/"]').forEach(a=>{
+   const slug=new URL(a.href).pathname.match(/^\/school-services\/toolkits\/([^/]+)\/$/)?.[1];
+   if(slug&&!a.id&&!document.getElementById('toolkit-'+slug))a.id='toolkit-'+slug;
+ });
+ let pending;try{pending=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key);}catch{}
+ let referrer;try{referrer=new URL(document.referrer);}catch{}
+ if(pending&&navType()==='navigate'&&pending.to===relative(current())&&referrer?.origin===location.origin&&pending.fromDocument===documentKey(referrer)&&Date.now()-pending.at<120000&&history.length>1){
+   writeState({duPublicArrival:{from:pending.from,fromDocument:pending.fromDocument}});
+ }
+ function bindBack(link,onlyMatchingDestination=false){
+   if(!link)return;
+   if(!home&&link.closest('.crumb')&&!link.classList.contains('catalogue-return')&&/^\/school-services\/toolkits\/[^/]+\/$/.test(location.pathname)&&new URL(link.href).pathname==='/school-services/toolkits/'){
+     link.hash='toolkit-'+location.pathname.split('/').filter(Boolean).pop();
+   }
+   const arrival=readState().duPublicArrival;
+   if(!arrival)return;
+   let from;try{from=new URL(arrival.from,location.origin);}catch{return;}
+   if(!publicPath(from)||onlyMatchingDestination&&from.pathname!==new URL(link.href).pathname)return;
+   link.addEventListener('click',event=>{
+     if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+     const entries=window.navigation?.entries?.(),entry=window.navigation?.currentEntry;
+     if(entries&&entry){const previous=entries.find(e=>e.index===entry.index-1);if(!previous?.url||documentKey(new URL(previous.url))!==arrival.fromDocument){event.preventDefault();location.assign(from.href);return;}}
+     event.preventDefault();history.back();
+   });
+ }
+ function save(link){
+   const root=publicRoot();if(!root||root.hidden||!root.contains(link)&&!(link.closest('header')&&!home))return;
+   const anchors=[...root.querySelectorAll('a[href]')],rect=link.getBoundingClientRect();
+   writeState({duPublicView:{url:relative(current()),y:scrollY,expanded:[...root.querySelectorAll('details')].map(d=>d.open),anchor:{id:link.id||null,index:anchors.indexOf(link),href:link.getAttribute('href'),top:rect.top}}});
+ }
+ document.addEventListener('click',event=>{
+   const link=event.target.closest?.('a[href]');
+   if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||link.download||link.target&&link.target!=='_self')return;
+   const to=new URL(link.href),from=current(),root=publicRoot();
+   if(!publicPath(from)||!publicPath(to)||documentKey(to)===documentKey(from)||!root||root.hidden)return;
+   save(link);
+   try{sessionStorage.setItem(key,JSON.stringify({from:relative(from),fromDocument:documentKey(from),to:relative(to),at:Date.now()}));}catch{}
+ });
+ function restore(){
+   const saved=readState().duPublicView,root=publicRoot();
+   if(!saved||saved.url!==relative(current())||!root||root.hidden||(!persisted&&navType()!=='back_forward')||!publicPath(current()))return false;
+   [...root.querySelectorAll('details')].forEach((d,i)=>{if(i<saved.expanded.length)d.open=Boolean(saved.expanded[i]);});
+   const anchor=saved.anchor?.id?document.getElementById(saved.anchor.id):root.querySelectorAll('a[href]')[saved.anchor?.index];
+   const target=anchor&&anchor.getAttribute('href')===saved.anchor.href&&anchor.getClientRects().length?scrollY+anchor.getBoundingClientRect().top-saved.anchor.top:saved.y;
+   window.scrollTo({top:Math.max(0,target),behavior:'instant'});return true;
+ }
+ if(home)window.DuPublicNavigation={restoreHome:restore};
+ window.addEventListener('pageshow',event=>{
+   persisted=event.persisted;
+   if(!persisted&&navType()!=='back_forward')return;
+   let attempts=0;
+   const afterLayout=()=>{if(home&&document.body.classList.contains('route-transitioning')&&attempts++<40){requestAnimationFrame(afterLayout);return;}restore();};
+   requestAnimationFrame(()=>requestAnimationFrame(afterLayout));
+ });
+ // Prevent automatic focus/double-tap zoom on small screens without disabling pinch zoom.
+ const style=document.createElement('style');style.id='du-public-touch-stability';
+ const scope=home?'#home-view ':'';
+ style.textContent='@media(max-width:767px){'+['input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])','select','textarea'].map(x=>scope+x).join(',')+'{font-size:max(16px,1rem)}'+['a','button','summary'].map(x=>scope+x).join(',')+'{touch-action:manipulation}}';
+ document.head.append(style);
+ if(home||standalone){bindBack(document.getElementById('booking-back')||document.getElementById('catalogue-back'));return;}
  const path=location.pathname,params=new URLSearchParams(location.search),roles=['School leader','Sports director','School coach','Independent coach','Club coach','Club director','Parent or athlete','Corporate partner'],defaults={'/school-services/headmasters/':'School leader','/school-services/directors/':'Sports director','/school-services/independent/':'Independent coach','/private-athlete-development/':'Parent or athlete','/corporate-partners/':'Corporate partner'},role=roles.includes(params.get('role'))?params.get('role'):defaults[path];
  const isCatalogue=Boolean(defaults[path])||path==='/school-services/coaches/';
- // Back follows the visitor's route. Home and catalogue links have fixed destinations.
+ // Shared public navigation handles history entry state, not authenticated Hub routing.
  const crumb = document.querySelector('main > nav.crumb');
- const pageDetails = [...document.querySelectorAll('main details')];
- document.addEventListener('click', event => {
-   const link = event.target.closest?.('a[href]');
-   if (!link || link.origin !== location.origin || link.pathname === path && link.search === location.search) return;
-   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0 || link.target === '_blank') return;
-   history.replaceState({...history.state, academyView: {
-     y: window.scrollY,
-     expanded: pageDetails.map(item => item.open)
-   }}, '');
- }, true);
- window.addEventListener('pageshow', event => {
-   const saved = history.state?.academyView;
-   if (event.persisted || !saved || performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return;
-   pageDetails.forEach((item, index) => { item.open = Boolean(saved.expanded[index]); });
-   requestAnimationFrame(() => window.scrollTo({top: saved.y, behavior: 'instant'}));
- });
 
  if (crumb) {
    const back = crumb.querySelector('a');
@@ -32,39 +88,24 @@
    }
    if (back) {
      if (isCatalogue) {
-       back.href = '/#audience-pathways';
+       back.href = '/#'+(homeAnchors[path]||'audience-pathways');
        back.textContent = '← All customer categories';
      } else if (role && path.startsWith('/school-services/toolkits/')) {
-       const destination = Object.keys(defaults).find(key => defaults[key] === role);
+       const destination = role === 'Sports director' ? '/school-services/directors/' : '/school-services/coaches/';
        if (destination) {
-         back.href = destination;
+         back.href = destination+'#toolkit-'+path.split('/').filter(Boolean).pop();
          back.textContent = '← Back to your catalogue';
        }
      }
-     const referrer = document.referrer && new URL(document.referrer);
-     if (referrer && referrer.origin === location.origin && history.length > 1) {
-       const entries = window.navigation?.entries();
-       const current = window.navigation?.currentEntry;
-       const previous = entries?.filter(entry => entry.index < current.index && entry.url &&
-         new URL(entry.url).pathname === referrer.pathname && new URL(entry.url).search === referrer.search).pop();
-       if (previous || !entries) {
-         back.href = previous?.url || referrer.href;
-         back.textContent = '← Back';
-         back.addEventListener('click', event => {
-           if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-           event.preventDefault();
-           if (previous) window.navigation.traverseTo(previous.key);
-           else history.back();
-         });
-       }
-     }
+
    }
  }
  if(role&&role!=='Parent or athlete'&&role!=='Corporate partner')document.querySelectorAll('main a[href^="/school-services/"],main a[href^="'+location.origin+'/school-services/"]').forEach(a=>{if(a.closest('.crumb'))return;const u=new URL(a.href);if(!/^\/school-services\/(toolkits\/|licences\/|demo\/|guided\/|partnerships\/|request\/)/.test(u.pathname))return;u.searchParams.set('role',role);a.href=u.pathname+u.search+u.hash;});
  const routes={'School leader':'/school-services/headmasters/#customer-catalogue','Sports director':'/school-services/directors/#development-catalogue','School coach':'/school-services/coaches/#development-catalogue','Independent coach':'/school-services/coaches/#development-catalogue','Club coach':'/school-services/coaches/#development-catalogue','Club director':'/school-services/coaches/#development-catalogue','Parent or athlete':'/private-athlete-development/#customer-catalogue','Corporate partner':'/corporate-partners/#corporate-catalogue'};
  if(crumb&&!isCatalogue&&(routes[role]||path.startsWith('/school-services/'))){const link=document.createElement('a');link.className='catalogue-return';link.href=routes[role]||'/school-services/coaches/#development-catalogue';link.textContent='Your catalogue';crumb.insertBefore(link,crumb.lastElementChild);}
  document.querySelectorAll('.service-groups').forEach(group=>{const cards=[...group.querySelectorAll(':scope > details')];for(const item of cards)item.addEventListener('toggle',()=>{if(item.open)for(const other of cards)if(other!==item)other.open=false;});});
- const reveal=()=>{const target=document.getElementById(location.hash.slice(1));if(target&&target.matches('.catalogue-group,.corporate-offer'))target.open=true;};reveal();window.addEventListener('hashchange',reveal);
+ const reveal=()=>{const target=document.getElementById(location.hash.slice(1));if(!target)return;const parents=[];for(let item=target.closest('details');item;item=item.parentElement?.closest('details'))parents.unshift(item);parents.forEach(item=>{item.open=true;});};reveal();window.addEventListener('hashchange',reveal);
  if(/^\/school-services\/toolkits\/[^/]+\/$/.test(path)){const box=document.querySelector('#licence-options .actions'),hero=document.querySelector('.hero > div');if(box&&hero){const quick=document.createElement('div');quick.className='toolkit-quick-action';const primary=box.querySelector('a').cloneNode(true);primary.textContent='Request toolkit · $100';const more=document.createElement('a');more.className='button secondary';more.href='#licence-options';more.textContent='Compare access options';quick.append(primary,more);hero.append(quick);}}
  const form=document.querySelector('#enquiry'),summary=document.querySelector('#selected-package');if(form&&summary){const plan=form.querySelector('#plan');const refresh=()=>{summary.hidden=!plan.value;document.querySelector('#selected-package-name').textContent=plan.selectedOptions[0]?.textContent||'';document.querySelector('#selected-package-areas').textContent=[...form.querySelectorAll('[name=programme]:checked')].map(c=>c.closest('label').textContent.trim()).join(' · ')};form.addEventListener('change',refresh);refresh()}
+ bindBack(crumb?.querySelector('a'));bindBack(crumb?.querySelector('.catalogue-return'),true);
 })();
