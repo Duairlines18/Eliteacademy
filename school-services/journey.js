@@ -38,6 +38,10 @@
    if(!arrival)return;
    let from;try{from=new URL(arrival.from,location.origin);}catch{return;}
    if(!publicPath(from)||onlyMatchingDestination&&from.pathname!==new URL(link.href).pathname)return;
+   if(link.closest('.crumb')&&!onlyMatchingDestination){
+     link.href=arrival.fallback||from.href;
+     link.textContent='← Back';
+   }
    link.addEventListener('click',event=>{
      if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
      const entries=window.navigation?.entries?.(),entry=window.navigation?.currentEntry;
@@ -119,7 +123,7 @@
  const routes={'School leader':'/school-services/headmasters/#customer-catalogue','Sports director':'/school-services/directors/#development-catalogue','School coach':'/school-services/coaches/#development-catalogue','Independent coach':'/school-services/coaches/#development-catalogue','Club coach':'/school-services/coaches/#development-catalogue','Club director':'/school-services/coaches/#development-catalogue','Parent or athlete':'/private-athlete-development/#customer-catalogue','Corporate partner':'/corporate-partners/#corporate-catalogue'};
  if(crumb&&!isCatalogue&&(routes[role]||path.startsWith('/school-services/'))){const link=document.createElement('a');link.className='catalogue-return';link.href=routes[role]||'/school-services/coaches/#development-catalogue';link.textContent='Your catalogue';crumb.insertBefore(link,crumb.lastElementChild);}
  document.querySelectorAll('.service-groups').forEach(group=>{const cards=[...group.querySelectorAll(':scope > details')];for(const item of cards)item.addEventListener('toggle',()=>{if(item.open)for(const other of cards)if(other!==item)other.open=false;});});
- const reveal=()=>{const target=document.getElementById(location.hash.slice(1));if(!target)return;const parents=[];for(let item=target.closest('details');item;item=item.parentElement?.closest('details'))parents.unshift(item);parents.forEach(item=>{item.open=true;});};reveal();window.addEventListener('hashchange',reveal);
+ const reveal=()=>{const target=document.getElementById(location.hash.slice(1));if(!target)return;const parents=[];for(let item=target.closest('details');item;item=item.parentElement?.closest('details'))parents.unshift(item);parents.forEach(item=>{item.open=true;});if(target.id.startsWith('toolkit-')&&!(navType()==='back_forward'&&readState().duPublicView?.url===relative(current())))requestAnimationFrame(()=>target.scrollIntoView({block:'start',behavior:'instant'}));};reveal();window.addEventListener('hashchange',reveal);
  if(/^\/school-services\/toolkits\/[^/]+\/$/.test(path)){const box=document.querySelector('#licence-options .actions'),hero=document.querySelector('.hero > div');if(box&&hero){const quick=document.createElement('div');quick.className='toolkit-quick-action';const primary=box.querySelector('a').cloneNode(true);primary.textContent='Request toolkit · $100';const more=document.createElement('a');more.className='button secondary';more.href='#licence-options';more.textContent='Compare access options';quick.append(primary,more);hero.append(quick);}}
  const form=document.querySelector('#enquiry'),summary=document.querySelector('#selected-package');if(form&&summary){const plan=form.querySelector('#plan');const refresh=()=>{summary.hidden=!plan.value;document.querySelector('#selected-package-name').textContent=plan.selectedOptions[0]?.textContent||'';document.querySelector('#selected-package-areas').textContent=[...form.querySelectorAll('[name=programme]:checked')].map(c=>c.closest('label').textContent.trim()).join(' · ')};form.addEventListener('change',refresh);refresh()}
  bindBack(crumb?.querySelector('a'));bindBack(crumb?.querySelector('.catalogue-return'),true);
