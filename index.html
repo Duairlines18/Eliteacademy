@@ -5525,6 +5525,29 @@ document.addEventListener('click',function(e){
       return '<a class="hub-athlete-day-choice hub-parent-session-card'+(active?' selected':'')+'" href="#/hub/session/'+encodeURIComponent(item.id)+'" aria-label="'+escapeHtml(label+': '+title)+'"><span class="hub-parent-session-eyebrow">'+escapeHtml(label)+'</span><span class="hub-parent-session-icon" aria-hidden="true">'+icon+'</span><strong>'+escapeHtml(title)+'</strong>'+(item.duration?'<small class="hub-parent-session-duration">'+escapeHtml(item.duration)+'</small>':'')+'<span class="hub-parent-session-arrow" aria-hidden="true">↗</span></a>';
     }).join('')+'</nav>';
   }
+  // The specialist catalogue is an additive QA-only link, not a programme or entitlement.
+  async function mountSpecialistQaEntry(){
+    const active=session(),stamp=sessionStamp();
+    if(active?.mode!=='account'||HUB_STATE.audience!=='private-athlete')return;
+    const main=root.querySelector('.hub-main .hub-wrap');
+    if(!main||!main.querySelector('.hub-athlete-compact-intro'))return;
+    try{
+      const client=accountClient();if(!client)return;
+      const {data,error}=await client.auth.getSession();
+      // Client-side prefilter avoids extra requests for normal customers; it grants nothing.
+      if(error||data?.session?.user?.email?.toLowerCase().split('@')[0]!=='qa.preview')return;
+      const result=await authEdgePost('specialist-toolkit-qa',{action:'eligibility'},stamp);
+      if(result?.eligible!==true||stamp!==sessionStamp()||!main.isConnected||location.hash!=='#/hub/athlete')return;
+      if(main.querySelector('[data-specialist-qa-entry]'))return;
+      const card=document.createElement('section');card.className='hub-premium-standard';card.dataset.specialistQaEntry='true';
+      const label=document.createElement('span');label.className='hub-card-kicker';label.textContent='Founder QA Preview';
+      const heading=document.createElement('h2');heading.textContent='Specialist Toolkits';
+      const description=document.createElement('p');description.textContent='Explore all five events in Coach and Athlete preview scenarios.';
+      const link=document.createElement('a');link.className='hub-button secondary';link.href='/hub/specialist-toolkits/';link.textContent='Open Specialist Toolkits →';
+      card.append(label,heading,description,link);
+      main.querySelector('.hub-athlete-compact-intro').after(card);
+    }catch(_){/* No access or unavailable endpoint: keep the existing dashboard intact. */}
+  }
   function renderSharedWeeklyDashboard(){
     const p=programme(),view=DuHubDelivery.overview(p);
     const athleteName=window.DuPremiumV2?.identity(HUB_STATE).athleteName;
@@ -5540,6 +5563,7 @@ document.addEventListener('click',function(e){
     const publishedWeeks=HUB_STATE.audience==='private-athlete'?'<details class="hub-field-note"><summary>Published programme weeks</summary>'+weekBrowser(p)+historyBlock()+'</details>':'';
     const actions='<div class="hub-field-links"><a href="#/hub/library">Movement library →</a><a href="#/hub/feedback">Weekly check-in →</a></div>';
     root.innerHTML=shell(intro+weeklyStandard()+focus+training+routines+'<div class="hub-note-card hub-technique-shortcut"><strong>Ask Coach Du</strong><p>Send a video for feedback on your movement.</p><a href="/technique-review.html">Send a video →</a></div>'+note+publishedWeeks+actions+journey,'dashboard');
+    void mountSpecialistQaEntry();
   }
   function renderParentSimpleDashboard(){return renderSharedWeeklyDashboard();}
   function renderAthleteDashboard(){if(HUB_STATE.audience==='parent')return renderParentSimpleDashboard();if((isIdentifiedSchoolAthlete()||isSharedSchoolViewer())&&HUB_STATE.audience!=='parent')return renderSchoolAthleteCompact();if(privateSelfServeViewer())return renderPrivateAthleteCompact();const a=athleteDemo(),p=programme();const sessions=Array.isArray(p.sessions)?p.sessions:[];const parent=HUB_STATE.audience==='parent',privateAthlete=HUB_STATE.audience==='private-athlete',professional=HUB_STATE.audience==='professional';const viewer=HUB_STATE.viewer?.firstName||'';const athleteName=HUB_STATE.athlete?.displayName||a.displayName;const greeting=parent&&viewer?'Hi '+escapeHtml(viewer)+' — '+escapeHtml(athleteName)+'’s Week '+a.week:(viewer?'Hi '+escapeHtml(viewer):'Welcome, '+escapeHtml(a.displayName));const accessLabel=parent?'Parent Access':privateAthlete?'Private Athlete':professional?'Professional Performance':'School / Team Athlete';const feedbackCopy=parent?'Weekly parent check-in before the next programme update.':privateAthlete?'Weekly athlete check-in before Coach Du builds the next week.':professional?'Weekly professional check-in before Coach Du updates your programme.':'Bi-weekly school athlete check-in.';const preparing=HUB_STATE.contentStatus==='preparing'?'<div class="hub-note-card" style="margin-bottom:1rem"><h3>Your next week is not published yet.</h3><p>Coach Du is preparing the next training block. Only published programme content will appear here.</p></div>':'';const feedbackCard='<a class="hub-action-card" href="#/hub/feedback"><h3>Feedback</h3><p>'+escapeHtml(feedbackCopy)+'</p><span class="hub-action-arrow">Open Check-In →</span></a>';const content='<section class="hub-dashboard-head"><p class="hub-eyebrow">MY PERFORMANCE HUB</p><h1>'+greeting+' 👋🏾</h1><div class="hub-meta-row" style="margin:.7rem 0"><span class="hub-chip">'+escapeHtml(accessLabel)+'</span>'+(a.school?'<span class="hub-chip">'+escapeHtml(a.school)+'</span>':'')+'</div><p class="hub-dashboard-sub">'+escapeHtml(a.programme)+' · Week '+a.week+'</p></section>'+preparing+(isSharedSchoolViewer()?groupPicker():'')+(parent?weekBrowser(p):'')+weekBlock({...a,phase:p.phase||'',sessions})+'<div class="hub-note-card" style="margin-top:1rem"><h3>'+(parent?'Parent Guide':privateAthlete?'Coach Du Note':professional?'Training Note':'Coach Note')+'</h3><p>'+escapeHtml(a.coachNotes)+'</p></div>'+historyBlock()+'<div class="hub-dashboard-actions"><a class="hub-action-card" href="#/hub/library"><h3>Exercise Library</h3><p>Learn unfamiliar exercises before training.</p><span class="hub-action-arrow">Open Library →</span></a>'+feedbackCard+'</div>';root.innerHTML=shell(content,'dashboard');}
