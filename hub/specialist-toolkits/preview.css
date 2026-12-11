@@ -12,6 +12,7 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Ari
 .tj-flagship .tj-lesson{padding:12px}
 .tj-flagship .tj-phase-row{display:grid;grid-template-columns:minmax(70px,100px) minmax(0,1fr);align-items:center;gap:10px}
 .tj-flagship .tj-phase-svg{width:100%;height:auto;background:var(--ink);border-radius:9px}
+.tj-flagship .tj-phase-photo{display:block;width:100%;height:auto;aspect-ratio:110/103;object-fit:contain;background:var(--ink);border-radius:9px;border:1px solid var(--line);box-sizing:border-box}
 .tj-flagship .tj-phase-row p,.tj-flagship .tj-focus p{font-size:.88rem;margin:3px 0 6px}
 .tj-flagship .tj-phase-row ul{font-size:.86rem;margin:5px 0;padding-left:17px}
 .tj-flagship .tj-media{display:flex;gap:10px;align-items:center;background:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px;margin:9px 0}
