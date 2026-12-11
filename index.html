@@ -3236,14 +3236,29 @@ He is patient, supportive and brings an energy that makes athletics enjoyable. H
         }
       }
 
+      // PUBLIC RETURN NAVIGATION START
       const publicAnchor = activeView === homeView && location.hash && !location.hash.startsWith('#/')
-        ? document.getElementById(location.hash === '#sports' ? 'audience-pathways' : location.hash.slice(1)) : null;
+        && !['#stories','#sports','#audience-pathways','#speaking-leadership','#rank-collaboration'].includes(location.hash)
+        ? document.getElementById(location.hash.slice(1)) : null;
       if (activeView === homeView && !push && window.DuPublicNavigation?.restoreHome()) {
-        // Exact prior public card and disclosure state restored by the shared navigation helper.
+        // Restore the prior public card and disclosure state.
       } else if (publicAnchor && homeView.contains(publicAnchor)) {
         const topbar = homeView.querySelector('.topbar');
         const offset = topbar ? topbar.offsetHeight + 16 : 72;
         window.scrollTo({top:publicAnchor.getBoundingClientRect().top + window.scrollY - offset, behavior:'instant'});
+      } else
+      // PUBLIC RETURN NAVIGATION END
+      if (activeView === homeView && location.hash === '#stories') {
+        const stories = document.getElementById('stories');
+        const topbar = homeView.querySelector('.topbar');
+        const offset = topbar ? topbar.offsetHeight + 16 : 72;
+        window.scrollTo({top:stories.getBoundingClientRect().top + window.scrollY - offset, behavior:'instant'});
+      } else
+      if (activeView === homeView && ['#sports','#audience-pathways','#speaking-leadership','#rank-collaboration'].includes(location.hash)) {
+        const pathways = document.getElementById(location.hash === '#sports' ? 'audience-pathways' : location.hash.slice(1));
+        const topbar = homeView.querySelector('.topbar');
+        const offset = topbar ? topbar.offsetHeight + 16 : 72;
+        window.scrollTo({top:pathways.getBoundingClientRect().top + window.scrollY - offset, behavior:'instant'});
       } else if (!isHub) {
         window.scrollTo({top:0, behavior:'instant'});
       }
