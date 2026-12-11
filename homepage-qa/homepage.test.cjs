@@ -180,7 +180,7 @@ const approvedPublicReturn="      // PUBLIC RETURN NAVIGATION START\r\n      con
 const publicReturnScript='<script src="/school-services/journey.js?v=20261210-public-return" defer></script>';
 assert.equal(currentHtml.split(approvedPublicReturn).length,2,'one exact scoped public return branch');
 assert.equal(currentHtml.split(publicReturnScript).length,2,'one public navigation script');
-const withoutPublicReturnNavigation=source=>source.replace(approvedPublicReturn,'').replace(publicReturnScript,'');
+const withoutPublicReturnNavigation=source=>source.replace(approvedPublicReturn,'').replace(normalize(approvedPublicReturn),'').replace(publicReturnScript,'');
 function protectedPage(source){
  source=withoutPublicReturnNavigation(source);
  const start=source.indexOf('<div class="site-view" id="home-view">');
