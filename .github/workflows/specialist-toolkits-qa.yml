@@ -1,7 +1,9 @@
 name: Specialist Toolkits restricted QA
 on:
   push:
-    branches: ['qa/specialist-toolkits-v2-1-0']
+    branches: ['qa/specialist-toolkits-v2-1-0', 'fix/qa-only-specialist-entry']
+  pull_request:
+    paths: ['index.html', 'qa/specialist-toolkits/**', 'hub/specialist-toolkits/**', 'homepage-qa/**', '.github/workflows/specialist-toolkits-qa.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -20,6 +24,10 @@ jobs:
       - name: Existing navigation and delivery regression
         run: |
           node --test hub-delivery/navigation-stability.test.cjs athlete-qa/workout-delivery.test.mjs qa/workout-validation.test.cjs supabase/qa/resolve-delivery-target.test.mjs supabase/qa/validate-delivery.test.mjs
+      - name: Protected homepage and parent dashboard regressions
+        run: |
+          node homepage-qa/homepage.test.cjs
+          node parent-qa/parent-session.test.cjs
       - name: Browser tools
         run: |
           npm install --no-save playwright@1.62.1
