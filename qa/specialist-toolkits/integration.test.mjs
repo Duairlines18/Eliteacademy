@@ -48,5 +48,7 @@ test('private entry requires QA session, server approval and current route; othe
  }
  for(const audience of ['parent','professional','school-athlete','staff','sports-director']){const {calls,ctx}=fixture({audience});ctx.run();await ctx.mount();assert.deepEqual(calls,{render:1,session:0,edge:0,cards:0});}
  for(const [options,edge] of [[{email:'customer@example.test'},0],[{mode:'shared'},0],[{eligible:false},1],[{stale:true},1],[{hash:'#/hub/session/x'},1],[{connected:false},1]]){const {calls,ctx}=fixture(options);await ctx.mount();assert.equal(calls.edge,edge);assert.equal(calls.cards,0);}
- const {calls,ctx}=fixture();ctx.run();await new Promise(r=>setImmediate(r));assert.deepEqual(calls,{render:1,session:1,edge:1,cards:1});await ctx.mount();assert.equal(calls.cards,1);
+ for(const hash of ['#/hub','#/hub/','#/hub/athlete','#/hub/staff']){const {calls,ctx}=fixture({hash});ctx.run();await new Promise(r=>setImmediate(r));assert.deepEqual(calls,{render:1,session:1,edge:1,cards:1});await ctx.mount();assert.equal(calls.cards,1);}
 });
+
+test('production renderer uses academy palette and compact event-specific learning navigation',()=>{const script=readFileSync('hub/specialist-toolkits/preview.mjs','utf8'),css=readFileSync('hub/specialist-toolkits/preview.css','utf8'),html=readFileSync('index.html','utf8');for(const color of ['#204735','#28513e','#315c47','#183a2b']){assert.ok(css.includes(color));assert.ok(html.includes(color));}for(const id of ['100','200','400','LJ','TJ'])assert.ok(script.includes(id));assert.match(script,/function illustration/);assert.match(script,/function compactMenu/);assert.match(script,/My Development Plan/);assert.match(script,/data-go="plan:/);assert.doesNotMatch(script,/Visualise is not available for the 100m/);});
