@@ -8,6 +8,7 @@ import { css,bootSource } from './ui.mjs';
 import { makeQaApi } from './api-handler.mjs';
 const phaseNames=['approach','hop','step','jump','landing'];
 const phasePhotos=Object.fromEntries(phaseNames.map((name,i)=>[name,['UklGRhwAAABXRUJQVlA4TA8AAAAvA8AAAAcQ/Y/+ByKi/wEA','UklGRhwAAABXRUJQVlA4TA8AAAAvA8AAAAdQwIj+ByKi/wEA','UklGRhwAAABXRUJQVlA4TA8AAAAvA8AAAAcQ0f/+ByKi/wEA','UklGRhwAAABXRUJQVlA4TBAAAAAvA8AAAAfQ//5H/wMR0f8A','UklGRhwAAABXRUJQVlA4TBAAAAAvA8AAAAcQBSxg/wMR0f8A'][i]]));
+phasePhotos.hero=phasePhotos.approach;
 const qaApi=makeQaApi({verify:async token=>token==='founder',events,phasePhotos});
 const apiRequest=async (token,role)=>qaApi(new Request('https://example.test',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({role})}));
 for(const token of [null,'customer']){const r=await apiRequest(token,'coach');assert.equal(r.status,token?403:401);assert.equal((await r.text()).includes('UklGR'),false);}
@@ -78,7 +79,7 @@ try{
      await page.locator('[data-event="'+id+'"]').click();
      await page.locator('.learning-grid').waitFor();
      assert.equal(await page.locator('.learning-tile').count(),6);
-     assert.equal(await page.locator('.event-visual svg').count(),1);
+     if(id==='TJ'){const hero=page.locator('.tj-hero img');assert.equal(await hero.count(),1);await hero.evaluate(el=>el.decode());assert.equal(await hero.getAttribute('src'),'data:image/webp;base64,'+phasePhotos.hero);assert.equal(await page.locator('.event-visual svg').count(),0);}else{assert.equal(await page.locator('.event-visual svg').count(),1);assert.equal(await page.locator('.tj-hero').count(),0);}
      assert.equal(await page.locator('.week-tabs button').count(),4);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
      if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:process.env.QA_SCREENSHOT_DIR+'/actual-'+role+'-'+id+'.png',fullPage:true});
@@ -89,6 +90,8 @@ try{
        assert.equal(await page.locator('.tj-lesson').count(),5);
        const photos=page.locator('.tj-lesson .tj-phase-photo');
        assert.equal(await photos.count(),5);
+       assert.ok(await photos.first().evaluate(el=>el.getBoundingClientRect().width>120));
+       assert.equal(await page.locator('.tj-lesson .tj-phase-photo-wide').count(),2);
        for(let k=0;k<5;k++){const photo=photos.nth(k);await photo.evaluate(el=>el.decode());assert.equal(await photo.getAttribute('src'),'data:image/webp;base64,'+phasePhotos[phaseNames[k]]);}
        assert.equal(await page.locator('.tj-lesson .tj-media').count(),5);
        assert.equal(await page.locator('.tj-lesson details[open]').count(),0);
@@ -151,6 +154,6 @@ try{
    }
  }
  assert.equal(visits,80);assert.deepEqual(errors,[]);
- authorised=false;await page.goto(url);await page.locator('#qa-login').waitFor();assert.equal(await page.locator('[data-event]').count(),0);assert.equal(await page.locator('.tj-phase-photo').count(),0);
+ authorised=false;await page.goto(url);await page.locator('#qa-login').waitFor();assert.equal(await page.locator('[data-event]').count(),0);assert.equal(await page.locator('.tj-phase-photo,.tj-hero').count(),0);
  console.log('Actual static renderer: five events x two scenarios, 80 resources, diagrams, denied access and back navigation verified.');
 }finally{await actual.close()}
