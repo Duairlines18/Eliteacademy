@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: '22'
       - name: Specialist contracts and permissions
-        run: node --test qa/specialist-toolkits/core.test.mjs
+        run: node --test qa/specialist-toolkits/core.test.mjs qa/specialist-toolkits/integration.test.mjs
       - name: Existing regression dependencies
         run: npm install --prefix /tmp/du-checkin-qa --no-save jsdom@26.1.0
       - name: Existing navigation and delivery regression
