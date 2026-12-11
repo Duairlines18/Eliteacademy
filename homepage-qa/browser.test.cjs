@@ -137,6 +137,37 @@ const {chromium}=require('playwright');
  await page.goto(base);
  ok(errors.length===0,`${width}: no uncaught JavaScript errors: ${errors.join('; ')}`);
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.goto(base);await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');await page.evaluate(()=>document.fonts.ready);await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,`homepage-${width}.png`),fullPage:true});}
+ if(width===390){
+  const fallbackContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+  await fallbackContext.addInitScript(()=>{Object.defineProperty(window,'navigation',{value:undefined,configurable:true});});
+  const fallbackPage=await fallbackContext.newPage();
+  try{
+   await fallbackPage.goto(base+'/school-services/directors/');await fallbackPage.locator('#digital-toolkits > summary').click();
+   const sprint=fallbackPage.locator('#toolkit-sprints');await sprint.scrollIntoViewIfNeeded();
+   const top=await sprint.evaluate(e=>e.getBoundingClientRect().top);await sprint.click();
+   await fallbackPage.waitForURL(url=>url.pathname==='/school-services/toolkits/sprints/');
+   await fallbackPage.locator('.toolkit-quick-action a[href="#licence-options"]').click();
+   await fallbackPage.waitForURL(url=>url.hash==='#licence-options');
+   await fallbackPage.locator('.crumb a').first().click();await fallbackPage.waitForURL(url=>url.pathname==='/school-services/directors/');
+   await fallbackPage.waitForFunction(top=>document.querySelector('#digital-toolkits').open&&Math.abs(document.querySelector('#toolkit-sprints').getBoundingClientRect().top-top)<8,top);
+   ok(await sprint.isVisible(),'390: return works without Navigation API after an intermediate fragment');
+  }finally{await fallbackContext.close();}
+ }
+ if([390,1440].includes(width)){
+  for(const [id,destination] of [['speaking-leadership','/school-services/headmasters/'],['sports-directors','/school-services/directors/'],['school-club-coaches','/school-services/coaches/'],['parents-athletes','/private-athlete-development/'],['rank-collaboration','/corporate-partners/']]){
+   await page.goto(base);
+   await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning'));
+   const card=page.locator('#'+id);await card.scrollIntoViewIfNeeded();
+   const top=await card.evaluate(e=>e.getBoundingClientRect().top);
+   await card.click();await page.waitForURL(url=>url.pathname===destination);
+   await page.locator('.crumb a').first().click();await page.waitForURL(url=>url.pathname==='/');
+   await page.waitForFunction(({id,top})=>!document.body.classList.contains('route-transitioning')&&Math.abs(document.getElementById(id).getBoundingClientRect().top-top)<8,{id,top});
+   ok(await card.isVisible(),`${width}: exact homepage return position for ${id}`);
+   await card.click();await page.waitForURL(url=>url.pathname===destination);await page.goBack();
+   await page.waitForFunction(({id,top})=>!document.body.classList.contains('route-transitioning')&&Math.abs(document.getElementById(id).getBoundingClientRect().top-top)<8,{id,top});
+   ok(await card.isVisible(),`${width}: native browser Back preserves ${id}`);
+  }
+ }
  await page.goto(base);
  await page.locator('#audience-pathways a[href="/private-athlete-development/"]').click();
  ok(await page.locator('h1').innerText()==='Talent deserves direction.',`${width}: dedicated parent and athlete catalogue`);
@@ -179,13 +210,19 @@ const {chromium}=require('playwright');
  ok(await page.locator('#masterclass-engagement .catalogue-option').count()===5,`${width}: five masterclass focus choices`);
  ok(await page.locator('#customer-catalogue .price-card').count()===2&&await page.locator('a[href*="technical-clinic"]').count()===0,`${width}: headmasters see two speaking engagements only`);
  ok(await page.locator('#customer-catalogue').innerText().then(s=>s.includes('$250')&&s.includes('$750')&&s.includes('five working days')&&s.includes('staff follow-up')),`${width}: masterclass deliverables and pricing differentiated`);
- await page.locator('#masterclass-engagement .catalogue-option').first().click();
+ const masterclassLink=page.locator('#masterclass-engagement .catalogue-option').first();await masterclassLink.scrollIntoViewIfNeeded();
+ const masterclassTop=await masterclassLink.evaluate(e=>e.getBoundingClientRect().top);
+ await masterclassLink.click();
  ok(await page.locator('#theme').inputValue()==='Leadership and accountability'&&!await page.locator('.offers').isVisible(),`${width}: masterclass focus retained and duplicate offers collapsed`);
  ok(await page.locator('#booking-back').getAttribute('href')==='/school-services/headmasters/#customer-catalogue',`${width}: explicit headmaster catalogue return`);
  ok(await page.locator('#format').inputValue()==='Performance masterclass'&&await page.locator('.offers .offer').count()===2&&await page.locator('#format option').count()===3&&await page.locator('#technical-clinic').count()===0,`${width}: headmaster booking preselects masterclass and excludes clinic`);
  ok(await page.locator('#scope').innerText().then(s=>s.includes('five working days')&&s.includes('staff follow-up')),`${width}: masterclass booking confirms actionable deliverables`);
  await page.locator('#format').selectOption('Leadership address');
  ok(await page.locator('#scope').innerText().then(s=>s.includes('USD 250')&&s.includes('live Q&A')),`${width}: leadership booking shows distinct scope`);
+ if(width<=430)ok(await page.locator('#f input:not([type=checkbox]):not([type=radio]):not([type=hidden]), #f select, #f textarea').evaluateAll(nodes=>nodes.filter(e=>e.getClientRects().length).every(e=>parseFloat(getComputedStyle(e).fontSize)>=16)),`${width}: booking form inputs avoid automatic mobile focus zoom`);
+ await page.locator('#booking-back').click();await page.waitForURL(url=>url.pathname==='/school-services/headmasters/');
+ await page.waitForFunction(top=>document.querySelector('#masterclass-engagement').open&&Math.abs(document.querySelector('#masterclass-engagement .catalogue-option').getBoundingClientRect().top-top)<8,masterclassTop);
+ ok(await masterclassLink.isVisible(),`${width}: booking Back restores exact workshop choice`);
  await page.goto(base+'/school-services/headmasters/');
  await page.locator('#leadership-engagement > summary').click();
  ok(await page.locator('.leadership-theme').count()===5,`${width}: five expandable leadership topics inside address`);
@@ -228,6 +265,20 @@ const {chromium}=require('playwright');
  await page.waitForURL('**/school-services/directors/');
  await page.waitForFunction(y => document.querySelector('#digital-toolkits').open && Math.abs(scrollY - y) < 4, catalogueY);
  ok(await jumpCard.isVisible(), `${width}: Back restores the open catalogue and scroll position`);
+ if([390,1440].includes(width)){
+  const sprint=page.locator('#toolkit-sprints');await sprint.scrollIntoViewIfNeeded();
+  const sprintTop=await sprint.evaluate(e=>e.getBoundingClientRect().top);await sprint.click();
+  await page.waitForURL(url=>url.pathname==='/school-services/toolkits/sprints/');
+  await page.locator('.toolkit-quick-action a[href="#licence-options"]').click();
+  await page.waitForURL(url=>url.hash==='#licence-options');
+  await page.locator('.crumb a').first().click();await page.waitForURL(url=>url.pathname==='/school-services/directors/');
+  await page.waitForFunction(top=>document.querySelector('#digital-toolkits').open&&Math.abs(document.querySelector('#toolkit-sprints').getBoundingClientRect().top-top)<8,sprintTop);
+  ok(await sprint.isVisible(),`${width}: Sprint Development return bypasses intermediate fragment and restores exact tile`);
+  await page.goto(base+'/school-services/toolkits/sprints/?role=Sports%20director');
+  await page.locator('.crumb a').first().click();await page.waitForURL(url=>url.pathname==='/school-services/directors/'&&url.hash==='#toolkit-sprints');
+  await page.waitForFunction(()=>document.querySelector('#digital-toolkits').open&&document.querySelector('#toolkit-sprints').getBoundingClientRect().top>=0&&document.querySelector('#toolkit-sprints').getBoundingClientRect().top<innerHeight);
+  ok(await sprint.isVisible(),`${width}: direct toolkit visit has deterministic exact return anchor`);
+ }
  await page.goto(base+'/school-services/directors/');
  await page.locator('#school-licences > summary').click();
  await page.locator('a[href*="plan=school-b"]').first().click();
@@ -359,11 +410,16 @@ const {chromium}=require('playwright');
   await offer.locator('summary').click();
   ok(!await offer.locator('.corporate-deliverables').isVisible(),`${width}: corporate details collapse`);
   await offer.locator('summary').click();
-  await offer.locator('.button').click();
+  const offerURL=page.url();const offerButton=offer.locator('.button');await offerButton.scrollIntoViewIfNeeded();const offerTop=await offerButton.evaluate(e=>e.getBoundingClientRect().top);
+  await offerButton.click();
   ok(await page.locator('#area').inputValue()==='corporate'&&await page.locator('#services input:checked').count()===1&&await page.locator('#services input:checked').inputValue()===service,`${width}: corporate enquiry retains exact opportunity ${service}`);
   ok(await page.locator('#catalogue-back').getAttribute('href')==='/corporate-partners/#corporate-catalogue',`${width}: corporate catalogue back link`);
   await page.locator('#catalogue-back').click();
-  await page.waitForURL('**/corporate-partners/#corporate-catalogue');
+  await page.waitForURL(offerURL);
+  await offerButton.waitFor({state:'visible'});
+  await page.waitForFunction(({service,top})=>{const link=[...document.querySelectorAll('.corporate-offer a[href]')].find(a=>new URL(a.href).searchParams.get('service')===service);return link?.closest('details')?.open&&Math.abs(link.getBoundingClientRect().top-top)<8;},{service,top:offerTop});
+  ok(await offerButton.isVisible(),`${width}: corporate Back restores exact opportunity`);
+  await offer.locator('summary').click();
  }
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.locator('.corporate-offer summary').first().click();await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'corporate-expanded-'+width+'.png'),fullPage:true});}
  ok(errors.length===0,`${width}: no uncaught JavaScript errors: ${errors.join('; ')}`);
