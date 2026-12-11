@@ -40,3 +40,5 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Ari
 .tj-flagship textarea{display:block;resize:vertical;width:100%;font:inherit;min-height:60px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:var(--text);margin:5px 0 12px}
 .tj-flagship textarea:focus-visible{outline:3px solid var(--gold-soft);outline-offset:2px}
 @media(max-width:360px){.tj-flagship .tj-phase-row{grid-template-columns:68px minmax(0,1fr)}.tj-flagship .contact-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.tj-flagship .tj-controls{grid-template-columns:1fr}}
+
+.tj-flagship .tj-video summary{cursor:pointer;list-style:none;min-height:44px}.tj-flagship .tj-video summary::-webkit-details-marker{display:none}.tj-flagship .tj-media img{width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:5px}.tj-flagship .tj-player iframe,.tj-flagship .tj-player video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:var(--ink)}
