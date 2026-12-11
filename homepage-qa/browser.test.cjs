@@ -204,6 +204,13 @@ const {chromium}=require('playwright');
  ok(await dream.count()===1&&await dream.getAttribute('open')===null,`${width}: compact Dream Chaser preview collapsed by default`);
  await dream.locator('summary').click();
  ok(await dream.locator('img').count()===2&&await dream.locator('a[href="/corporate-partners/"]').isVisible(),`${width}: Dream Chaser covers and collaboration link accessible`);
+ const campaign=page.locator('#dream-chaser-campaign');
+ ok(await campaign.count()===1&&await campaign.getAttribute('open')===null,`${width}: campaign artwork collapsed by default`);
+ await campaign.locator('summary').click();
+ const artwork=campaign.locator('img');await artwork.scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>{const img=document.querySelector('#dream-chaser-campaign img');return img?.complete&&img.naturalWidth>0;});
+ ok(await artwork.isVisible()&&await campaign.locator('a').getAttribute('href')==='/assets/rank/campaign.webp',`${width}: original campaign artwork loads and full-size link works`);
+ await campaign.locator('summary').click();
  for(const img of await dream.locator('img').all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());ok(await img.evaluate(e=>e.naturalWidth>0),`${width}: actual exercise book cover loaded`);}
  await dream.locator('summary').click();
  await page.locator('#masterclass-engagement > summary').click();
