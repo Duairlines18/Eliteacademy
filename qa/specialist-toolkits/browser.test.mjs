@@ -46,6 +46,7 @@ try{
    if(url.hostname==='cdn.jsdelivr.net')return request.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'founder'}}}),onAuthStateChange:()=>{},signOut:async()=>{},signInWithPassword:async()=>({error:null})}})}"});
    if(url.hostname==='fonts.googleapis.com')return request.fulfill({contentType:'text/css',body:''});
    if(url.pathname.endsWith('/functions/v1/specialist-toolkit-qa')){
+     if(request.request().method()==='OPTIONS')return request.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type'}});
      if(!authorised)return request.fulfill({status:403,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
      const {role}=request.request().postDataJSON();
      return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:events[role]}),headers:{'access-control-allow-origin':'*'}});
