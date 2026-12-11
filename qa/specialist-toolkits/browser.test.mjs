@@ -56,6 +56,7 @@ try{
      return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:projected}),headers:{'access-control-allow-origin':'*'}});
    }
    const map={'/hub/specialist-toolkits/':'hub/specialist-toolkits/index.html','/hub/specialist-toolkits/preview.css':'hub/specialist-toolkits/preview.css','/hub/specialist-toolkits/preview.mjs':'hub/specialist-toolkits/preview.mjs','/qa/specialist-toolkits/core.mjs':'qa/specialist-toolkits/core.mjs'};
+   if(/^\/hub\/specialist-toolkits\/photos\/(approach|hop|step|jump|landing)\.webp$/.test(url.pathname))return request.fulfill({contentType:'image/webp',body:readFileSync('.'+url.pathname)});
    const path=map[url.pathname];
    if(path)return request.fulfill({contentType:path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript',body:readFileSync(path,'utf8')});
    return request.abort();
@@ -78,6 +79,9 @@ try{
        await page.getByText('Review & Improve',{exact:true}).waitFor();
        await page.locator('[data-go="understand"]').click();
        assert.equal(await page.locator('.tj-lesson').count(),5);
+       const photos=page.locator('.tj-lesson .tj-phase-photo');
+       assert.equal(await photos.count(),5);
+       for(let k=0;k<5;k++){const photo=photos.nth(k);await photo.evaluate(el=>el.decode());assert.match(await photo.getAttribute('src'),new RegExp('/'+['approach','hop','step','jump','landing'][k]+'\\.webp$'));}
        assert.equal(await page.locator('.tj-lesson .tj-media').count(),5);
        assert.equal(await page.locator('.tj-lesson details[open]').count(),0);
        await page.locator('.tj-lesson summary').first().click();
@@ -106,7 +110,7 @@ try{
      await page.locator('.event-visual svg').waitFor();
      if(['LJ','TJ'].includes(id)){await page.locator('[name="count"]').fill('8');assert.match(await page.locator('#contact-output').innerText(),/15 total contacts/);}
      if(id==='TJ'){
-       for(let k=0;k<5;k++){await page.locator('[data-tj-phase="'+k+'"]').click();assert.equal(await page.locator('#tj-phase-panel svg').count(),1);assert.equal(await page.locator('[data-tj-phase="'+k+'"]').getAttribute('aria-pressed'),'true');}
+       for(let k=0;k<5;k++){await page.locator('[data-tj-phase="'+k+'"]').click();const photo=page.locator('#tj-phase-panel .tj-phase-photo');assert.equal(await photo.count(),1);await photo.evaluate(el=>el.decode());assert.match(await photo.getAttribute('src'),new RegExp('/'+['approach','hop','step','jump','landing'][k]+'\\.webp$'));assert.equal(await page.locator('[data-tj-phase="'+k+'"]').getAttribute('aria-pressed'),'true');}
        await page.locator('[name="foot"]').selectOption('R');await page.locator('[name="first"]').selectOption('L');await page.locator('[name="method"]').selectOption('all');await page.locator('[name="count"]').fill('9');
        assert.match(await page.locator('#contact-output').innerText(),/9 total contacts/);assert.match(await page.locator('#contact-output').innerText(),/Final contact differs/);
        await page.locator('.tj-details').filter({hasText:'Observe before adjusting'}).locator('summary').first().click();
