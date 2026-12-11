@@ -49,7 +49,11 @@ try{
      if(request.request().method()==='OPTIONS')return request.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type'}});
      if(!authorised)return request.fulfill({status:403,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
      const {role}=request.request().postDataJSON();
-     return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:events[role]}),headers:{'access-control-allow-origin':'*'}});
+     const projected=JSON.parse(JSON.stringify(events[role]));
+     const tj=projected.find(x=>x.id==='TJ');
+     tj.paths[5].video={verified:true,src:'https://untrusted.test/fake.mp4'};
+     tj.paths[6].video={verified:true,src:'/assets/synthetic-qa.mp4',durationSeconds:45};
+     return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:projected}),headers:{'access-control-allow-origin':'*'}});
    }
    const map={'/hub/specialist-toolkits/':'hub/specialist-toolkits/index.html','/hub/specialist-toolkits/preview.css':'hub/specialist-toolkits/preview.css','/hub/specialist-toolkits/preview.mjs':'hub/specialist-toolkits/preview.mjs','/qa/specialist-toolkits/core.mjs':'qa/specialist-toolkits/core.mjs'};
    const path=map[url.pathname];
@@ -69,9 +73,49 @@ try{
      assert.equal(await page.locator('.week-tabs button').count(),4);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
      if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:process.env.QA_SCREENSHOT_DIR+'/actual-'+role+'-'+id+'.png',fullPage:true});
+     if(id==='TJ'){
+       assert.equal(await page.locator('.tj-flagship').count(),1);
+       await page.getByText('Review & Improve',{exact:true}).waitFor();
+       await page.locator('[data-go="understand"]').click();
+       assert.equal(await page.locator('.tj-lesson').count(),5);
+       assert.equal(await page.locator('.tj-lesson .tj-media').count(),5);
+       assert.equal(await page.locator('.tj-lesson details[open]').count(),0);
+       await page.locator('.tj-lesson summary').first().click();
+       assert.equal(await page.locator('.tj-lesson details[open]').count(),1);
+       assert.equal(await page.getByText('Coach private',{exact:true}).count(),role==='coach'?5:0);
+       await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
+       await page.locator('[data-go="apply"]').click();
+       assert.equal(await page.locator('.tj-paths button').count(),7);
+       for(let k=0;k<7;k++){await page.locator('.tj-paths button').nth(k).click();assert.equal(await page.locator('.tj-media').count(),1);assert.equal(await page.locator('video').count(),0);if(k===6){await page.locator('.tj-video summary').click();await page.locator('.tj-player video[controls]').waitFor();assert.match(await page.locator('.tj-player video').getAttribute('src'),/synthetic-qa\.mp4$/);}else assert.equal(await page.locator('.tj-video').count(),0);await page.locator('#qa-back').click();await page.locator('.tj-paths').waitFor();}
+       await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
+       await page.locator('[data-go="competition"]').click();
+       for(const title of ['Before competition','During competition','After competition'])await page.getByRole('heading',{name:title}).waitFor();
+       await page.locator('.tj-check input').first().check();assert.equal(await page.locator('.tj-check input:checked').count(),1);
+       await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
+       await page.locator('[data-go="reflect"]').click();
+       await page.locator('#tj-review [name="phase"]').selectOption('Hop');
+       await page.locator('#tj-review [name="observation"]').fill('Synthetic observation');
+       await page.locator('#tj-review [name="cue"]').selectOption('Cue one');
+       await page.locator('#tj-review [name="next"]').fill('Synthetic next session');
+       assert.match(await page.locator('#tj-review-summary').innerText(),/Synthetic next session/);
+       assert.match(await page.locator('#tj-review-summary').innerText(),/Cue one/);
+       await page.getByText(/Preview only — no feedback is saved/).waitFor();
+       await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
+     }else assert.equal(await page.locator('.tj-flagship').count(),0);
      await page.locator('[data-go="visualise"]').click();
      await page.locator('.event-visual svg').waitFor();
      if(['LJ','TJ'].includes(id)){await page.locator('[name="count"]').fill('8');assert.match(await page.locator('#contact-output').innerText(),/15 total contacts/);}
+     if(id==='TJ'){
+       for(let k=0;k<5;k++){await page.locator('[data-tj-phase="'+k+'"]').click();assert.equal(await page.locator('#tj-phase-panel svg').count(),1);assert.equal(await page.locator('[data-tj-phase="'+k+'"]').getAttribute('aria-pressed'),'true');}
+       await page.locator('[name="foot"]').selectOption('R');await page.locator('[name="first"]').selectOption('L');await page.locator('[name="method"]').selectOption('all');await page.locator('[name="count"]').fill('9');
+       assert.match(await page.locator('#contact-output').innerText(),/9 total contacts/);assert.match(await page.locator('#contact-output').innerText(),/Final contact differs/);
+       await page.locator('.tj-details').filter({hasText:'Observe before adjusting'}).locator('summary').first().click();
+       await page.getByText('Advanced measurement',{exact:true}).click();
+       await page.locator('[name="error"]').fill('12');await page.locator('[name="shoe"]').fill('24');assert.match(await page.locator('#adjust-output').innerText(),/0.50/);
+       await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();await page.locator('[data-go="visualise"]').click();
+       assert.equal(await page.locator('[name="count"]').inputValue(),'9');assert.equal(await page.locator('[name="foot"]').inputValue(),'R');assert.equal(await page.locator('[data-tj-phase="4"]').getAttribute('aria-pressed'),'true');
+       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+     }
      if(['200','400'].includes(id))await page.locator('#race-results').waitFor();
      await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
      await page.locator('[data-go="champions"]').click();await page.getByText('What to watch',{exact:true}).waitFor();
