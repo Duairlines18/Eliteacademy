@@ -76,10 +76,15 @@ function media(title,asset){
  const poses=["M53 55 48 72 37 86 M48 72 65 76 74 90 M53 58 40 66 31 61 M53 58 66 49 73 54","M53 52 50 69 72 75 85 62 M50 69 30 76 22 89 M53 55 71 44 79 34 M53 55 37 60 29 49","M53 51 50 68 70 68 79 83 M50 68 31 83 17 84 M53 54 68 44 78 48 M53 54 36 64 28 55","M53 49 49 66 68 61 81 70 M49 66 35 82 26 87 M53 52 63 35 72 25 M53 52 40 38 42 26","M45 57 57 72 78 74 91 86 M57 72 74 82 90 88 M45 58 65 49 78 54 M45 58 58 61 70 65"];
  return `<svg class="tj-phase-svg" viewBox="0 0 110 103" role="img" aria-label="${phases[i]} conceptual body position"><path d="M7 92H103" stroke="var(--muted)" opacity=".55"/><path d="M14 18H95m-7 -5 7 5-7 5" stroke="var(--gold)" fill="none"/><g stroke="var(--gold-soft)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="${i===4?44:53}" cy="${[44,41,40,38,46][i]}" r="6"/><path d="${poses[i]}"/></g></svg>`;
  }
+ const photoData=file=>typeof file==="string"&&file.length<=400000&&/^UklGR[A-Za-z0-9+/]+={0,2}$/.test(file)?file:null;
  function phasePhoto(e,i){
- const file=e.phasePhotos?.[phases[i].toLowerCase()];
- if(typeof file!=="string"||file.length>400000||!/^UklGR[A-Za-z0-9+/]+={0,2}$/.test(file))return diagram(i);
- return `<img class="tj-phase-photo" src="data:image/webp;base64,${file}" alt="Championship photograph illustrating ${phases[i].toLowerCase()}" width="110" height="103" decoding="async">`;
+ const file=photoData(e.phasePhotos?.[phases[i].toLowerCase()]);
+ if(!file)return diagram(i);
+ return `<img class="tj-phase-photo${i===2||i===4?" tj-phase-photo-wide":""}" src="data:image/webp;base64,${file}" alt="Championship photograph illustrating ${phases[i].toLowerCase()}" decoding="async">`;
+ }
+ function hero(e){
+ const file=photoData(e.phasePhotos?.hero);
+ return file?`<figure class="tj-hero"><img src="data:image/webp;base64,${file}" alt="Chengetayi Mapaya in TCU competition kit and gold sunglasses" width="1100" height="1100" decoding="async"></figure>`:illustration(e.id);
  }
  function original(e){const l=e.lesson;return advanced("Complete technical lesson",p(l.intro)+l.parts.map(z=>focus(z[0],z[1])).join("")+p(l.remember)+focus(l.quiz[0],l.quiz[1])+list(e.teaching?.guardrails)+e.flights.map(f=>advanced(f.name,p(f.cue)+list(f.steps)+p(f.science))).join(""));}
  function phasePanel(e){const i=state.phase,x=find(e,phases[i]),leg=state.approach.foot||"L",other=leg==="L"?"R":"L";return `<div class="tj-phase-row">${phasePhoto(e,i)}<div><h3>${phases[i]}</h3>${p(x?.goal)}${cueList(x)}</div></div><div class="tj-contacts"><span>${leg}<small>Board</small></span><span>${leg}<small>Hop landing</small></span><span>${other}<small>Step landing</small></span><span>Both<small>Sand</small></span></div>${note("Conceptual contact order · mirror for the other take-off leg.")}`;}
@@ -107,7 +112,7 @@ function media(title,asset){
  app.querySelectorAll("[data-tj-phase]").forEach(b=>b.onclick=()=>{state.phase=Number(b.dataset.tjPhase);app.querySelectorAll("[data-tj-phase]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));document.getElementById("tj-phase-panel").innerHTML=phasePanel(e)});
  const form=document.getElementById("tj-review");if(form){const f=form.elements;f.phase.value=state.review.phase||"Approach";f.observation.value=state.review.observation||"";f.next.value=state.review.next||"";const options=()=>{const xs=cues(find(e,f.phase.value));f.cue.replaceChildren(new Option("Choose a cue",""),...xs.map(x=>new Option(x,x)),new Option("Discuss with coach","Discuss with coach"));f.cue.value=state.review.cue||"";};const draw=()=>{state.review={phase:f.phase.value,observation:f.observation.value,cue:f.cue.value,next:f.next.value};document.getElementById("tj-review-summary").innerHTML=`<strong>Next-session summary</strong>${focus("Phase",state.review.phase)}${focus("Observation",state.review.observation||"Not selected")}${focus("Priority",state.review.cue||"Not selected")}${focus("Next session",state.review.next||"Not selected")}`};options();form.oninput=ev=>{if(ev.target===f.phase){state.review.cue="";options();}draw()};draw();}
  }
- return {screen,bind,reset,weeks};
+ return {screen,bind,reset,weeks,hero};
 }
 const flagship=createFlagship();
 function render(){
@@ -117,7 +122,7 @@ function render(){
  let content="";
  if(pg==="catalogue"){content=`<p>Choose an event. Preview education without modifying an athlete or programme.</p><div class="tiles">${data.map(x=>`<button class="hub-card tile" data-event="${esc(x.id)}"><strong>${esc(names[x.id])}</strong><small>${esc(x.title)}</small><span aria-hidden="true">›</span></button>`).join("")}</div>`}
  else{content=`<button class="hub-button back" id="qa-back">‹ Back</button><div class="eyebrow">${esc(names[e.id])} · ${esc(role)} preview</div><h2 class="event-title">${esc(e.id==="TJ"?"Master the Art of Triple Jump":e.title)}</h2>`;
- if(pg==="event")content+=`<p class="event-cue">${esc(e.id==="TJ"?"Run through. Stay active. Connect.":e.cue)}</p>${illustration(e.id)}<div class="tiles learning-grid">${compactMenu(e)}</div>${developmentPlan(e)}<p class="fineprint">Follow your assigned training programme.</p>`;
+ if(pg==="event")content+=`<p class="event-cue">${esc(e.id==="TJ"?"Run through. Stay active. Connect.":e.cue)}</p>${e.id==="TJ"?flagship.hero(e):illustration(e.id)}<div class="tiles learning-grid">${compactMenu(e)}</div>${developmentPlan(e)}<p class="fineprint">Follow your assigned training programme.</p>`;
  else if(e.id==="TJ"){content+=flagship.screen(e,pg,route.resource)??p("Section unavailable.");}
  else if(pg==="understand"){const l=e.lesson;content+=`<h3>Learn in 3 minutes</h3>${illustration(e.id)}<section class="hub-card lesson"><h3>${esc(l.cue)}</h3>${p(l.intro)}${l.parts.map((z,i)=>`<div class="lesson-row"><b class="step-number">${i+1}</b><div><h3>${esc(z[0])}</h3>${p(z[1])}</div></div>`).join("")}<div class="takeaway"><strong>Remember</strong>${p(l.remember)}</div></section>${details(l.quiz[0],p(l.quiz[1]))}${e.teaching?.stone?h("Stone-Skip Principle",e.teaching.stone):""}${e.teaching?details("Technical guidance",list(e.teaching.guardrails)):""}${e.flights.map(f=>details(f.name,p(f.cue)+list(f.steps)+p(f.science))).join("")}${e.jump?btn("Explore Approach Simulator","visualise"):""}`}
  else if(pg==="visualise"){content+=illustration(e.id)+(e.jump?simulator(e):`<section class="hub-card lesson">${e.lesson.parts.map((z,i)=>`<div class="lesson-row"><b class="step-number">${i+1}</b><div><h3>${esc(z[0])}</h3>${p(z[1])}</div></div>`).join("")}</section>`+(e.race.length?races(e):""))}
