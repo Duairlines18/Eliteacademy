@@ -33,3 +33,68 @@ try{
  console.log('10 synthetic role views; 80 resource clicks; both jump simulators; mobile width and back navigation passed.');
  if(process.env.QA_SCREENSHOT_DIR){await page.screenshot({path:process.env.QA_SCREENSHOT_DIR+'/synthetic-catalogue.png',fullPage:true});}
 }finally{await browser.close();await new Promise(r=>server.close(r))}
+
+/* Test the actual deployed static renderer, not just the older Product Lab reference. */
+const {readFileSync}=await import('node:fs');
+const actual=await chromium.launch({headless:true});
+try{
+ const page=await actual.newPage({viewport:{width:390,height:844}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ let authorised=true;
+ await page.route('**/*',async request=>{
+   const url=new URL(request.request().url());
+   if(url.hostname==='cdn.jsdelivr.net')return request.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'founder'}}}),onAuthStateChange:()=>{},signOut:async()=>{},signInWithPassword:async()=>({error:null})}})}"});
+   if(url.hostname==='fonts.googleapis.com')return request.fulfill({contentType:'text/css',body:''});
+   if(url.pathname.endsWith('/functions/v1/specialist-toolkit-qa')){
+     if(request.request().method()==='OPTIONS')return request.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type'}});
+     if(!authorised)return request.fulfill({status:403,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
+     const {role}=request.request().postDataJSON();
+     return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:events[role]}),headers:{'access-control-allow-origin':'*'}});
+   }
+   const map={'/hub/specialist-toolkits/':'hub/specialist-toolkits/index.html','/hub/specialist-toolkits/preview.css':'hub/specialist-toolkits/preview.css','/hub/specialist-toolkits/preview.mjs':'hub/specialist-toolkits/preview.mjs','/qa/specialist-toolkits/core.mjs':'qa/specialist-toolkits/core.mjs'};
+   const path=map[url.pathname];
+   if(path)return request.fulfill({contentType:path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript',body:readFileSync(path,'utf8')});
+   return request.abort();
+ });
+ const url='https://preview.test/hub/specialist-toolkits/';
+ await page.goto(url);await page.locator('[data-event="100"]').waitFor();
+ let visits=0;
+ for(const role of ['coach','athlete']){
+   if(role==='athlete'){await page.locator('[data-role="athlete"]').click();await page.locator('[data-event="100"]').waitFor();}
+   for(const id of ['100','200','400','LJ','TJ']){
+     await page.locator('[data-event="'+id+'"]').click();
+     await page.locator('.learning-grid').waitFor();
+     assert.equal(await page.locator('.learning-tile').count(),6);
+     assert.equal(await page.locator('.event-visual svg').count(),1);
+     assert.equal(await page.locator('.week-tabs button').count(),4);
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+     if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:process.env.QA_SCREENSHOT_DIR+'/actual-'+role+'-'+id+'.png',fullPage:true});
+     await page.locator('[data-go="visualise"]').click();
+     await page.locator('.event-visual svg').waitFor();
+     if(['LJ','TJ'].includes(id)){await page.locator('[name="count"]').fill('8');assert.match(await page.locator('#contact-output').innerText(),/15 total contacts/);}
+     if(['200','400'].includes(id))await page.locator('#race-results').waitFor();
+     await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
+     await page.locator('[data-go="champions"]').click();await page.getByText('What to watch',{exact:true}).waitFor();
+     assert.equal(await page.getByText('Learn from Zimbabwean championship experience').count(),1);
+     await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
+     await page.locator('[data-go="plan:0"]').click();await page.locator('.resource-tile').first().waitFor();
+     for(let w=0;w<4;w++){
+       await page.locator('[data-go="plan:'+w+'"]').click();
+       assert.equal(await page.locator('.resource-tile').count(),2);
+       for(let i=0;i<2;i++){
+         await page.locator('.resource-tile').nth(i).click();
+         await page.locator('h2').filter({hasText:'Path'}).waitFor();
+         if(role==='athlete')assert.equal(await page.getByText('Coach observation & intervention').count(),0);
+         visits++;
+         await page.locator('#qa-back').click();await page.locator('.resource-tile').first().waitFor();
+         assert.equal(await page.locator('[data-go="plan:'+w+'"]').getAttribute('aria-pressed'),'true');
+       }
+     }
+     await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
+     await page.locator('#qa-back').click();await page.locator('[data-event="100"]').waitFor();
+   }
+ }
+ assert.equal(visits,80);assert.deepEqual(errors,[]);
+ authorised=false;await page.goto(url);await page.locator('#qa-login').waitFor();assert.equal(await page.locator('[data-event]').count(),0);
+ console.log('Actual static renderer: five events x two scenarios, 80 resources, diagrams, denied access and back navigation verified.');
+}finally{await actual.close()}

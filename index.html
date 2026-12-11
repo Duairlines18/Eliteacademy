@@ -5515,7 +5515,7 @@ document.addEventListener('click',function(e){
       // Client-side prefilter avoids extra requests for normal customers; it grants nothing.
       if(error||data?.session?.user?.email?.toLowerCase().split('@')[0]!=='qa.preview')return;
       const result=await authEdgePost('specialist-toolkit-qa',{action:'eligibility'},stamp);
-      if(result?.eligible!==true||stamp!==sessionStamp()||!main.isConnected||location.hash!=='#/hub/athlete')return;
+      if(result?.eligible!==true||stamp!==sessionStamp()||!main.isConnected||!['#/hub','#/hub/','#/hub/athlete','#/hub/staff'].includes(location.hash))return;
       if(main.querySelector('[data-specialist-qa-entry]'))return;
       const card=document.createElement('section');card.className='hub-premium-standard';card.dataset.specialistQaEntry='true';
       const label=document.createElement('span');label.className='hub-card-kicker';label.textContent='Founder QA Preview';

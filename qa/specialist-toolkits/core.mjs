@@ -4,6 +4,16 @@ export function approach(method,foot,first,count){
  const contacts=Array.from({length:total},(_,i)=>i%2===0?first:first==="L"?"R":"L");return {total,contacts,final:contacts.at(-1),matches:contacts.at(-1)===foot};
 }
 export function adjustment(error,shoe){if(!Number.isFinite(error)||!Number.isFinite(shoe)||shoe<=0)throw Error("Enter a measured error and positive shoe length");return error/shoe}
+// Founder-only contributor cards: never transmit raw approval records, contact details or unlicensed media.
+export function projectContributors(c){
+ const source=Array.isArray(c.compactRevision?.contributors)?c.compactRevision.contributors:Array.isArray(c.contributorSlots)?c.contributorSlots:[];
+ return source.filter(x=>x&&typeof x==='object'&&typeof x.name==='string'&&typeof x.topic==='string').map(x=>{
+  const approval=x.approval||{},approved=approval.consent===true&&approval.attribution===true&&approval.mediaLicence===true;
+  // Use only same-origin explicitly approved assets; no third-party tracking or hotlinked portraits.
+  const photo=approved&&typeof x.photo==='string'&&/^\/assets\/[^?#]+\.(?:jpg|jpeg|png|webp)$/i.test(x.photo)&&!x.photo.includes('..')?x.photo:null;
+  return {name:x.name,topic:x.topic,status:approved?'Approved contributor':'Proposed contributor',photo,lesson:approved&&typeof x.personalCue==='string'?x.personalCue:null};
+ });
+}
 export function project(c,e,role){
  if(!["coach","athlete"].includes(role))throw Error("Invalid preview role");
  const coach=role==="coach", id=e.id, rev=c.compactRevision, pick=(x,keys)=>Object.fromEntries(keys.filter(k=>x?.[k]!==undefined).map(k=>[k,x[k]]));
@@ -14,5 +24,5 @@ export function project(c,e,role){
  const jump=rev.approach?{...pick(rev.approach,["methods","run","board","formula","markSteps","adjustment"]),guidance:Object.fromEntries(Object.entries(rev.approach.guidance).map(([k,v])=>[k,coach?v:[v[0],v[2]]]))}:null;
  const teaching=rev.jumpTeaching?{...pick(rev.jumpTeaching,["stone","guardrails"]),...(coach?{observations:rev.jumpTeaching.observations}:{})}:null;
  const competition=Array.isArray(c.competition)?c.competition: id==="400"?["Build with intent; establish rhythm; commit; finish.", "Use your existing coach-approved race plan. Review comparable races, not inferred splits."]:["Use a familiar warm-up and one simple cue. Run through the line.","Review execution with your coach; follow the existing programme."];
- return {id,title:e.title,intro:e.intro,cue:e.cue,navigation:e.navigation.filter(n=>id!=="100"||n[0]!=="visualise"),lesson:pick(e.quickLesson,["cue","intro","parts","remember","quiz"]),weeks,paths,modules,race,jump,teaching,flights:(c.flights||[]).map(x=>pick(x,["name","cue","level","steps","science"])),competition,benchmarks:(e.benchmarks||[]).map(x=>pick(x,["athlete","meet","mark","unit","source","measurementStatus"])),role};
+ return {contributors:projectContributors(c),id,title:e.title,intro:e.intro,cue:e.cue,navigation:e.navigation.filter(n=>id!=="100"||n[0]!=="visualise"),lesson:pick(e.quickLesson,["cue","intro","parts","remember","quiz"]),weeks,paths,modules,race,jump,teaching,flights:(c.flights||[]).map(x=>pick(x,["name","cue","level","steps","science"])),competition,benchmarks:(e.benchmarks||[]).map(x=>pick(x,["athlete","meet","mark","unit","source","measurementStatus"])),role};
 }
