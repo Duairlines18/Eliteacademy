@@ -4,7 +4,7 @@
  const home=location.pathname==='/'||location.pathname==='/index.html';
  const standalone=!home&&!location.pathname.startsWith('/school-services/')&&!['/private-athlete-development/','/corporate-partners/'].includes(location.pathname);
  const publicRoot=()=>home?document.getElementById('home-view'):document.querySelector('main')||document.body;
- const publicPath=u=>u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html'||/^\/(?:school-services|school-booking|enquire|private-athlete-development|corporate-partners|my-journey)\//.test(u.pathname))&&!u.hash.startsWith('#/');
+ const publicPath=u=>u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html'||/^\/(?:school-services|school-booking|enquire|private-athlete-development|corporate-partners|my-journey)\//.test(u.pathname))&&(!u.hash.startsWith('#/')||((u.pathname==='/'||u.pathname==='/index.html')&&u.hash==='#/'));
  const key='duPublicNavigationPendingV2',relative=u=>u.pathname+u.search+u.hash,documentKey=u=>u.pathname+u.search;
  const current=()=>new URL(location.href);
  const readState=()=>history.state&&typeof history.state==='object'?history.state:{};
@@ -19,8 +19,16 @@
  let pending;try{pending=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key);}catch{}
  let referrer;try{referrer=new URL(document.referrer);}catch{}
  if(pending&&navType()==='navigate'&&pending.to===relative(current())&&referrer?.origin===location.origin&&pending.fromDocument===documentKey(referrer)&&Date.now()-pending.at<120000&&history.length>1){
-   writeState({duPublicArrival:{from:pending.from,fromDocument:pending.fromDocument}});
+   writeState({duPublicArrival:{from:pending.from,fromDocument:pending.fromDocument,fallback:pending.fallback,depth:0}});
  }
+ // Track same-document fragment entries on browsers without the Navigation API (including Safari).
+ let activeArrival=readState().duPublicArrival;
+ if(!home&&activeArrival)window.addEventListener('hashchange',()=>{
+   const entry=readState().duPublicArrival;
+   if(entry&&entry.from===activeArrival.from){activeArrival=entry;return;}
+   activeArrival={...activeArrival,depth:(activeArrival.depth||0)+1};
+   writeState({duPublicArrival:activeArrival});
+ });
  function bindBack(link,onlyMatchingDestination=false){
    if(!link)return;
    if(!home&&link.closest('.crumb')&&!link.classList.contains('catalogue-return')&&/^\/school-services\/toolkits\/[^/]+\/$/.test(location.pathname)&&new URL(link.href).pathname==='/school-services/toolkits/'){
@@ -33,8 +41,13 @@
    link.addEventListener('click',event=>{
      if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
      const entries=window.navigation?.entries?.(),entry=window.navigation?.currentEntry;
-     if(entries&&entry){const previous=entries.find(e=>e.index===entry.index-1);if(!previous?.url||documentKey(new URL(previous.url))!==arrival.fromDocument){event.preventDefault();location.assign(from.href);return;}}
-     event.preventDefault();history.back();
+     event.preventDefault();
+     if(entries&&entry){
+       const previous=entries.filter(e=>e.index<entry.index&&e.url&&relative(new URL(e.url))===arrival.from).pop();
+       if(previous){history.go(previous.index-entry.index);return;}
+       location.assign(arrival.fallback||from.href);return;
+     }
+     history.go(-1-(activeArrival?.depth||0));
    });
  }
  function save(link){
@@ -48,7 +61,9 @@
    const to=new URL(link.href),from=current(),root=publicRoot();
    if(!publicPath(from)||!publicPath(to)||documentKey(to)===documentKey(from)||!root||root.hidden)return;
    save(link);
-   try{sessionStorage.setItem(key,JSON.stringify({from:relative(from),fromDocument:documentKey(from),to:relative(to),at:Date.now()}));}catch{}
+   const anchorId=link.id||link.closest('details[id]')?.id;
+   const fallback=anchorId?documentKey(from)+'#'+encodeURIComponent(anchorId):relative(from);
+   try{sessionStorage.setItem(key,JSON.stringify({from:relative(from),fromDocument:documentKey(from),fallback,to:relative(to),at:Date.now()}));}catch{}
  });
  function restore(){
    const saved=readState().duPublicView,root=publicRoot();
@@ -91,7 +106,7 @@
        back.href = '/#'+(homeAnchors[path]||'audience-pathways');
        back.textContent = '← All customer categories';
      } else if (role && path.startsWith('/school-services/toolkits/')) {
-       const destination = role === 'Sports director' ? '/school-services/directors/' : '/school-services/coaches/';
+       const destination = role === 'Sports director' ? '/school-services/directors/' : ['School coach','Independent coach','Club coach','Club director'].includes(role) ? '/school-services/coaches/' : '/school-services/toolkits/';
        if (destination) {
          back.href = destination+'#toolkit-'+path.split('/').filter(Boolean).pop();
          back.textContent = '← Back to your catalogue';
