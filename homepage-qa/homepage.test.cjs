@@ -175,7 +175,14 @@ const beforeSchoolAthleteLabels=source=>source
 // bytes with the immutable pre-commercial main commit, not a moving branch.
 const commercialBase=execFileSync('git',['show','9fb5065613bfc96c480e09c2dcc43374cda22a98:index.html'],{encoding:'utf8',maxBuffer:12e6});
 const normalize=s=>s.replace(/\r\n/g,'\n');
+// Only the exact public return branch and its script are exempted from the immutable integration comparison.
+const approvedPublicReturn="      // PUBLIC RETURN NAVIGATION START\r\n      const publicAnchor = activeView === homeView && location.hash && !location.hash.startsWith('#/')\r\n        && !['#stories','#sports','#audience-pathways','#speaking-leadership','#rank-collaboration'].includes(location.hash)\r\n        ? document.getElementById(location.hash.slice(1)) : null;\r\n      if (activeView === homeView && !push && window.DuPublicNavigation?.restoreHome()) {\r\n        // Restore the prior public card and disclosure state.\r\n      } else if (publicAnchor && homeView.contains(publicAnchor)) {\r\n        const topbar = homeView.querySelector('.topbar');\r\n        const offset = topbar ? topbar.offsetHeight + 16 : 72;\r\n        window.scrollTo({top:publicAnchor.getBoundingClientRect().top + window.scrollY - offset, behavior:'instant'});\r\n      } else\r\n      // PUBLIC RETURN NAVIGATION END\r\n";
+const publicReturnScript='<script src="/school-services/journey.js?v=20261210-public-return" defer></script>';
+assert.equal(currentHtml.split(approvedPublicReturn).length,2,'one exact scoped public return branch');
+assert.equal(currentHtml.split(publicReturnScript).length,2,'one public navigation script');
+const withoutPublicReturnNavigation=source=>source.replace(approvedPublicReturn,'').replace(publicReturnScript,'');
 function protectedPage(source){
+ source=withoutPublicReturnNavigation(source);
  const start=source.indexOf('<div class="site-view" id="home-view">');
  const end=source.indexOf(routeStart);
  assert.ok(start>=0&&end>start,'public homepage boundaries');
@@ -359,7 +366,7 @@ function withoutApprovedLibrary(source){
  }
  return source;
 }
-const integrationSource=withoutApprovedLibrary(html);
+const integrationSource=withoutApprovedLibrary(withoutPublicReturnNavigation(html));
 const actualIntegration=withoutCoachingDisplay(withoutSchoolIdentity(withoutJourneyPresentation(withoutAirZimPresentation(withoutHubRepair(withoutPrivateWorkoutViews(withoutCompactVideo(withoutPartnershipPresentation(withoutDeploymentAdditions(integrationSource.slice(integrationSource.indexOf(routeStart),integrationSource.indexOf(homepageController)))))))))));
 const expectedIntegration=withoutSchoolIdentity(withoutJourneyPresentation(withoutAirZimPresentation(withoutHubRepair(withoutPartnershipPresentation(baseline.slice(baseline.indexOf(routeStart),baseline.indexOf(homepageController))))))).replace(/^      \+'<button class="hub-role-card" data-account-role="professional"><strong>Professional Performance<\/strong><span>Account access for your structured Professional Performance programme\.<\/span><\/button>'\n/m,'');
 if(actualIntegration!==expectedIntegration){
