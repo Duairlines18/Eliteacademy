@@ -25,9 +25,16 @@ for(const [path,route,title,description] of pages){
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(description)}">
 <meta property="og:url" content="${url}">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escape(title)}">
 <meta name="twitter:description" content="${escape(description)}">
+<meta property="og:image" content="https://duairlineseliteacademy.com/assets/social/du-airlines-preview-v1.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="Du Airlines Elite Academy championship celebration and elite athlete development credentials">
+<meta name="twitter:image" content="https://duairlineseliteacademy.com/assets/social/du-airlines-preview-v1.jpg">
+<meta name="twitter:image:alt" content="Du Airlines Elite Academy championship celebration and elite athlete development credentials">
 <meta name="theme-color" content="#0f271c">
 <script>location.replace('/' + location.search + ${JSON.stringify(target.slice(1))});</script>
 </head><body><main><h1>${escape(title)}</h1><p>${escape(description)}</p><p><a href="${target}">Continue to ${escape(title)}</a></p></main></body></html>
