@@ -49,7 +49,11 @@ try{
      if(request.request().method()==='OPTIONS')return request.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type'}});
      if(!authorised)return request.fulfill({status:403,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
      const {role}=request.request().postDataJSON();
-     return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:events[role]}),headers:{'access-control-allow-origin':'*'}});
+     const projected=JSON.parse(JSON.stringify(events[role]));
+     const tj=projected.find(x=>x.id==='TJ');
+     tj.paths[5].video={verified:true,src:'https://untrusted.test/fake.mp4'};
+     tj.paths[6].video={verified:true,src:'/assets/synthetic-qa.mp4',durationSeconds:45};
+     return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:projected}),headers:{'access-control-allow-origin':'*'}});
    }
    const map={'/hub/specialist-toolkits/':'hub/specialist-toolkits/index.html','/hub/specialist-toolkits/preview.css':'hub/specialist-toolkits/preview.css','/hub/specialist-toolkits/preview.mjs':'hub/specialist-toolkits/preview.mjs','/qa/specialist-toolkits/core.mjs':'qa/specialist-toolkits/core.mjs'};
    const path=map[url.pathname];
@@ -82,7 +86,7 @@ try{
        await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
        await page.locator('[data-go="apply"]').click();
        assert.equal(await page.locator('.tj-paths button').count(),7);
-       for(let k=0;k<7;k++){await page.locator('.tj-paths button').nth(k).click();assert.equal(await page.locator('.tj-media').count(),1);assert.equal(await page.locator('video').count(),0);await page.locator('#qa-back').click();await page.locator('.tj-paths').waitFor();}
+       for(let k=0;k<7;k++){await page.locator('.tj-paths button').nth(k).click();assert.equal(await page.locator('.tj-media').count(),1);assert.equal(await page.locator('video').count(),0);if(k===6){await page.locator('.tj-video summary').click();await page.locator('.tj-player video[controls]').waitFor();assert.match(await page.locator('.tj-player video').getAttribute('src'),/synthetic-qa\.mp4$/);}else assert.equal(await page.locator('.tj-video').count(),0);await page.locator('#qa-back').click();await page.locator('.tj-paths').waitFor();}
        await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
        await page.locator('[data-go="competition"]').click();
        for(const title of ['Before competition','During competition','After competition'])await page.getByRole('heading',{name:title}).waitFor();
