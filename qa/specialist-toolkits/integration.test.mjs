@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import {makeQaApi} from './api-handler.mjs';
 import {founderVerifier} from './auth.mjs';
 const fake={coach:Array.from({length:5},(_,i)=>({id:i,coach:'coach-only marker'})),athlete:Array.from({length:5},(_,i)=>({id:i}))};
@@ -28,8 +29,24 @@ test('static integration contains only generic renderer; dashboard requires serv
  const html=readFileSync('index.html','utf8'),page=readFileSync('hub/specialist-toolkits/index.html','utf8'),script=readFileSync('hub/specialist-toolkits/preview.mjs','utf8');
  assert.match(html,/authEdgePost\('specialist-toolkit-qa',\{action:'eligibility'\},stamp\)/);
  assert.match(html,/result\?\.eligible!==true\|\|stamp!==sessionStamp\(\)/);
- assert.match(html,/void mountSpecialistQaEntry\(\);/);
+ assert.match(html,/if\(HUB_STATE\.audience==='private-athlete'\)void mountSpecialistQaEntry\(\);/);
+ const shared=html.slice(html.indexOf('  function renderSharedWeeklyDashboard(){'),html.indexOf('  function renderAthleteDashboard(){'));
+ assert.doesNotMatch(shared,/mountSpecialistQaEntry|specialist-toolkit-qa/,'shared parent dashboard has no specialist hook');
  assert.match(page,/href="\/#\/hub\/athlete"/);
  assert.match(script,/functions\/v1\/specialist-toolkit-qa/);
  assert.doesNotMatch(script,/prototype_html|contributorSlots|coach-only marker/);
+});
+
+test('private entry requires QA session, server approval and current route; other identities never see it',async()=>{
+ const html=readFileSync('index.html','utf8');
+ const code=html.slice(html.indexOf('  function renderPrivateAthleteCompact(){'),html.indexOf('  function parentSessionLabel('));
+ function fixture({audience='private-athlete',email='qa.preview@example.test',eligible=true,mode='account',hash='#/hub/athlete',stale=false,connected=true}={}){
+  const calls={render:0,session:0,edge:0,cards:0};let stamp='one';
+  const intro={after:()=>calls.cards++};const main={isConnected:connected,querySelector:s=>s==='[data-specialist-qa-entry]'?(calls.cards?{}:null):intro};
+  const ctx={HUB_STATE:{audience},session:()=>({mode}),sessionStamp:()=>stamp,root:{querySelector:()=>main},location:{hash},renderSharedWeeklyDashboard:()=>calls.render++,accountClient:()=>({auth:{getSession:async()=>{calls.session++;return {data:{session:{user:{email}}}}}}}),authEdgePost:async(name,body,seen)=>{calls.edge++;assert.equal(name,'specialist-toolkit-qa');assert.equal(body.action,'eligibility');assert.equal(seen,'one');if(stale)stamp='two';return {eligible}},document:{createElement:()=>({dataset:{},append(){}})}};
+  vm.createContext(ctx);vm.runInContext(code+';globalThis.run=renderPrivateAthleteCompact;globalThis.mount=mountSpecialistQaEntry;',ctx);return {calls,ctx};
+ }
+ for(const audience of ['parent','professional','school-athlete','staff','sports-director']){const {calls,ctx}=fixture({audience});ctx.run();await ctx.mount();assert.deepEqual(calls,{render:1,session:0,edge:0,cards:0});}
+ for(const [options,edge] of [[{email:'customer@example.test'},0],[{mode:'shared'},0],[{eligible:false},1],[{stale:true},1],[{hash:'#/hub/session/x'},1],[{connected:false},1]]){const {calls,ctx}=fixture(options);await ctx.mount();assert.equal(calls.edge,edge);assert.equal(calls.cards,0);}
+ const {calls,ctx}=fixture();ctx.run();await new Promise(r=>setImmediate(r));assert.deepEqual(calls,{render:1,session:1,edge:1,cards:1});await ctx.mount();assert.equal(calls.cards,1);
 });
