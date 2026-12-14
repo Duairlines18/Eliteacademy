@@ -12,6 +12,12 @@ export function publicationOperation(input){
   if(!exact(input,['action','target_type','target_id','week_number','week_id'])||!['athlete','cohort'].includes(input.target_type)||![input.target_id,input.week_id].every(v=>typeof v==='string'&&uuid.test(v))||!validWeek(input.week_number))return null;
   return {rpc:'admin_review_programming_live',args:{p_target_type:input.target_type,p_target_id:input.target_id,p_week_number:input.week_number,p_week_id:input.week_id}};
  }
+ if(action==='extend_and_create_draft'){
+  if(!exact(input,['action','athlete_id','programme_id','week_number'])||
+   ![input.athlete_id,input.programme_id].every(v=>typeof v==='string'&&uuid.test(v))||
+   !validWeek(input.week_number)||input.week_number<2||input.week_number>52)return null;
+  return {rpc:'admin_extend_and_create_draft',args:{p_athlete:input.athlete_id,p_programme:input.programme_id,p_week:input.week_number}};
+ }
  if(action==='create_programming_draft'){
   if(!exact(input,['action','target_type','target_id','week_number'])||!['athlete','cohort'].includes(input.target_type)||typeof input.target_id!=='string'||!uuid.test(input.target_id)||!validWeek(input.week_number))return null;
   return {rpc:'admin_create_programming_draft',args:{p_target_type:input.target_type,p_target_id:input.target_id,p_week_number:input.week_number}};
