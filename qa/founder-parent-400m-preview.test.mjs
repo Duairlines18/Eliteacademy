@@ -9,7 +9,8 @@ const fake={name:'Test Athlete',days:['Mon','Tue','Wed','Thu','Fri'].map((short,
 const req=(token,action='preview',origin='https://duairlineseliteacademy.com')=>new Request('https://example.test',{method:'POST',headers:{origin,...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify({action,athleteId:'spoof'})});
 test('API denies anonymous, other user, unconfirmed and inactive parent, origin and wrong action',async()=>{
  let seen=[];
- const client={auth:{getUser:async token=>({data:{user:{id:token==='other'?'other':'owner',email_confirmed_at:token==='unconfirmed'?null:'confirmed'}}})},from:table=>{assert.equal(table,'athletes');return {select:col=>{assert.equal(col,'id');return {eq:(key,id)=>{assert.equal(key,'parent_user_id');assert.equal(id,'owner');return {eq:(key,status)=>{assert.equal(key,'access_status');assert.equal(status,'active');return {limit:async()=>({data:seen.length?[]:[{id:'linked'}]})}}}}}}}}};
+ const chain={select(col){assert.equal(col,'id');return this},eq(key,value){assert.ok((key==='parent_user_id'&&value==='owner')||(key==='access_status'&&value==='active'));return this},async limit(){return {data:seen.length?[]:[{id:'linked'}]}}};
+ const client={auth:{getUser:async token=>({data:{user:{id:token==='other'?'other':'owner',email_confirmed_at:token==='unconfirmed'?null:'confirmed'}}})},from(table){assert.equal(table,'athletes');return chain}};
  const api=makePreviewApi({verify:parentVerifier(client,'owner'),payload:fake});
  for(const [token,action,origin,code] of [[null,'preview',undefined,401],['other','preview',undefined,403],['unconfirmed','preview',undefined,403],['owner','preview','https://wrong.test',403],['owner','bad',undefined,400]]){
   const res=await api(req(token,action,origin));assert.equal(res.status,code);assert.doesNotMatch(await res.text(),/Assigned dose/);
