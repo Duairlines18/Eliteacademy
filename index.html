@@ -5572,6 +5572,7 @@ document.addEventListener('click',function(e){
   }
   function renderParentSimpleDashboard(){
     const result=renderSharedWeeklyDashboard();
+    if(!window.Du400Preview)return result;
     const active=session(),stamp=sessionStamp(),main=root.querySelector('.hub-main .hub-wrap');
     if(active?.mode==='account'&&HUB_STATE.audience==='parent'&&window.Du400Preview){
       const isCurrent=()=>stamp===sessionStamp()&&HUB_STATE.audience==='parent'&&!!main?.isConnected&&['#/hub','#/hub/','#/hub/athlete','#/hub/staff'].includes(location.hash);
