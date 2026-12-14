@@ -21,6 +21,8 @@ jobs:
         run: node --test qa/specialist-toolkits/core.test.mjs qa/specialist-toolkits/integration.test.mjs
       - name: Existing regression dependencies
         run: npm install --prefix /tmp/du-checkin-qa --no-save jsdom@26.1.0
+      - name: Founder parent preview authorization and UI
+        run: node --test qa/founder-parent-400m-preview.test.mjs
       - name: Existing navigation and delivery regression
         run: |
           node --test hub-delivery/navigation-stability.test.cjs athlete-qa/workout-delivery.test.mjs qa/workout-validation.test.cjs supabase/qa/resolve-delivery-target.test.mjs supabase/qa/validate-delivery.test.mjs
