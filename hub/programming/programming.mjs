@@ -53,7 +53,7 @@ function setMode(){
 }
 function populate(){
  const el=$('target');el.replaceChildren(node('option','Choose a recipient and week'));el.firstChild.value='';
- for(const t of catalog.targets){const opt=node('option',t.recipient+' · '+t.programme+' · Week '+t.week_number+' · '+(t.verified_at?'Verified':t.published_at?'Published':t.status));opt.value=key(t);el.append(opt);}
+ for(const t of catalog.targets){const opt=node('option',t.recipient+' · '+t.programme+' · Week '+t.week_number+' · '+(t.verified_at?'Verified':t.published_at?'Published':t.status==='extension_required'?'Extension required':t.status));opt.value=key(t);el.append(opt);}
 }
 async function load(keep=''){
  const {data}=await db.auth.getSession();$('login').hidden=Boolean(data.session);$('logout').hidden=!data.session;$('workspace').hidden=true;
@@ -73,7 +73,14 @@ async function selectTarget(){
  const g=++generation;target=catalog.targets.find(t=>key(t)===$('target').value)||null;source=null;context=null;invalidatePaste();
  $('createDraft').hidden=true;$('sourceSection').hidden=true;$('pasteSection').hidden=true;$('savedSection').hidden=true;$('paste').value='';$('results').hidden=true;receipts=[];
  if(!target){text('targetSummary','');updateButtons();return;}
- if(target.status==='missing'){text('targetSummary',target.recipient+' · Week '+target.week_number+' · No draft');$('createDraft').hidden=false;status('Create the exact assigned next-week draft before adding content.');return;}
+ if(['missing','extension_required'].includes(target.status)){
+  const extend=target.status==='extension_required';
+  text('targetSummary',target.recipient+' · Week '+target.week_number+' · No draft');
+  text('createDraft',extend?'Extend programme through Week '+target.week_number+' and create draft':'Create assigned next-week draft');
+  $('createDraft').hidden=false;
+  status(extend?'This week exceeds the assigned programme duration.':'Create the exact assigned next-week draft before adding content.');
+  return;
+ }
  text('targetSummary',target.recipient+' · '+target.programme+' · Week '+target.week_number+' · '+(target.published_at?'Published':target.status));
  $('mode').value=target.is_qa?'qa':'both';$('qaLabel').value=(target.recipient+' · Week '+target.week_number+' · '+(target.phase||'QA Preview')).slice(0,160);setMode();
  try{
@@ -87,7 +94,17 @@ async function selectTarget(){
  }catch(e){if(g===generation)status(e.message);}finally{updateButtons();}
 }
 $('target').onchange=selectTarget;
-$('createDraft').onclick=async()=>{if(!target||target.status!=='missing'||busy)return;setBusy(true);try{const r=await call('create_programming_draft',targetWeek(target));if(!r.week_id||r.target_id!==target.target_id)throw Error('Created draft identity mismatch.');await load([r.target_type,r.target_id,r.week_id].join(':'));}catch(e){status(e.message);}finally{setBusy(false);}};
+$('createDraft').onclick=async()=>{
+ if(!target||!['missing','extension_required'].includes(target.status)||busy)return;
+ setBusy(true);
+ try{
+  const r=target.status==='extension_required'
+   ?await call('extend_and_create_draft',{athlete_id:target.target_id,programme_id:target.programme_id,week_number:target.week_number})
+   :await call('create_programming_draft',targetWeek(target));
+  if(!r.week_id||r.target_id!==target.target_id)throw Error('Created draft identity mismatch.');
+  await load([r.target_type,r.target_id,r.week_id].join(':'));
+ }catch(e){status(e.message);}finally{setBusy(false);}
+};
 $('source').onchange=async()=>{const g=++generation;clearApproval();context=null;source=catalog.targets.find(t=>key(t)===$('source').value)||null;try{await readSource(source,g);}catch(e){if(g===generation)status(e.message);}updateButtons();};
 $('mode').onchange=setMode;$('qaLabel').oninput=clearApproval;$('paste').oninput=invalidatePaste;
 $('example').onclick=async()=>{try{await navigator.clipboard.writeText(sampleProgramme);status('Example copied. Replace all sample values with the approved prescription.');}catch{$('paste').value=sampleProgramme;invalidatePaste();status('Example inserted; edit before validating.');}};

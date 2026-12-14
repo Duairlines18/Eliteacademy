@@ -409,3 +409,44 @@ test('management and coach reviews refuse conflicting video ID/URL or unremapped
   assert.equal((await db.query('select count(*)::int n from week_delivery_receipts')).rows[0].n,0);
  }finally{await db.close();}
 });
+
+
+test('explicit extension is assignment-bound, atomic and retry-safe for a 9-week programme on Week 13',async()=>{
+ const db=await workspaceFixture();
+ try{
+  await db.exec(read('../rollout/explicit-programme-extension.sql'));
+  await db.query('update programmes set duration_weeks=9 where id=$1',[p2]);
+  await db.query('update athletes set current_week=13 where id=$1',[athlete]);
+  const prior=await blocks(db);
+  const duration=async()=>(await db.query('select duration_weeks from programmes where id=$1',[p2])).rows[0].duration_weeks;
+  const extend=async(id=athlete,programme=p2,week=14)=>(await db.query('select public.admin_extend_and_create_draft($1,$2,$3) result',[id,programme,week])).rows[0].result;
+  const catalog=(await db.query('select public.admin_programming_catalog() result')).rows[0].result;
+  assert.ok(catalog.targets.some(t=>t.target_id===athlete&&t.week_number===14&&t.status==='extension_required'));
+  await assert.rejects(db.query("select public.admin_create_programming_draft('athlete',$1,14)",[athlete]));
+  await assert.rejects(extend(athlete,p2,15));
+  await assert.rejects(extend(athlete,p1));
+  await assert.rejects(extend(qa,p1));
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[player]);
+  await assert.rejects(extend(),/Coach sign-in required/);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[coach]);
+  await db.query("insert into cohorts(id,programme_id) values($1,$2)",[player,p2]);
+  await assert.rejects(extend());
+  await db.query('delete from cohorts where id=$1',[player]);
+  await db.query('insert into athletes(id,programme_id) values($1,$2)',[player,p2]);
+  await assert.rejects(extend());
+  await db.query('delete from athletes where id=$1',[player]);
+  await db.exec('alter table programme_weeks add constraint simulate_draft_failure check(week_number<>14) not valid');
+  await assert.rejects(extend(),/simulate_draft_failure/);
+  assert.equal(await duration(),9);
+  await db.exec('alter table programme_weeks drop constraint simulate_draft_failure');
+  const draft=await extend();
+  assert.equal(draft.status,'draft');
+  assert.equal(await duration(),14);
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  const retry=(await db.query('select delivery_private.management_extend_and_create_draft($1,$2,14) result',[athlete,p2])).rows[0].result;
+  assert.equal(retry.week_id,draft.week_id);
+  assert.deepEqual(await blocks(db),prior);
+  assert.equal((await db.query('select count(*)::int n from programme_weeks where programme_id=$1 and week_number=14',[p2])).rows[0].n,1);
+  assert.equal((await db.query('select current_week from athletes where id=$1',[athlete])).rows[0].current_week,13);
+ }finally{await db.close();}
+});

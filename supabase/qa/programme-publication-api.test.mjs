@@ -65,3 +65,10 @@ test('programming API accepts exact draft-save and publication fields but not ar
  assert.equal(publicationOperation({...both,qa_athlete_id:a}),null);
  assert.equal(publicationOperation({action:'management_commit_combined_publication'}),null);
 });
+
+
+test('explicit programme extension binds the coach request to an athlete, programme and bounded week',()=>{
+ const input={action:'extend_and_create_draft',athlete_id:a,programme_id:s,week_number:14};
+ assert.deepEqual(publicationOperation(input),{rpc:'admin_extend_and_create_draft',args:{p_athlete:a,p_programme:s,p_week:14}});
+ for(const invalid of [{...input,target_type:'cohort'},{...input,programme_id:null},{...input,week_number:53},{...input,week_number:1}])assert.equal(publicationOperation(invalid),null);
+});
