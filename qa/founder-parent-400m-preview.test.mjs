@@ -19,20 +19,28 @@ test('API denies anonymous, other user, unconfirmed and inactive parent, origin 
  res=await api(req('owner'));assert.deepEqual(await res.json(),fake);
  seen.push('inactive');res=await api(req('owner'));assert.equal(res.status,403);assert.doesNotMatch(await res.text(),/Assigned dose/);
 });
-test('preview is additive, gated, stale-safe, has all five training selectors and six lessons',async()=>{
+test('only authorized review replaces the dashboard; training selectors and education work',async()=>{
  const dom=new JSDOM('<main><div class="hub-athlete-compact-intro">Parent programme</div><article>Existing workout</article></main>');
  const main=dom.window.document.querySelector('main');let current=true;
- await mount({main,load:async()=>({eligible:false}),isCurrent:()=>current});assert.equal(main.querySelector('[data-du400-entry]'),null);
- await mount({main,load:async()=>{current=false;return {eligible:true}},isCurrent:()=>current});assert.equal(main.querySelector('[data-du400-entry]'),null);
+ await mount({main,load:async()=>({eligible:false}),isCurrent:()=>current});assert.equal(main.querySelector('[data-du400-entry]'),null);assert.match(main.textContent,/Existing workout/);
+ await mount({main,load:async()=>{current=false;return {eligible:true}},isCurrent:()=>current});assert.equal(main.querySelector('[data-du400-entry]'),null);assert.match(main.textContent,/Existing workout/);
  current=true;let calls=[];
  await mount({main,load:async action=>{calls.push(action);return action==='eligibility'?{eligible:true}:fake},isCurrent:()=>current});
- assert.equal(main.querySelectorAll('[data-du400-entry]').length,1);assert.match(main.textContent,/Existing workout/);
- const dialog=main.querySelector('dialog');dialog.showModal=()=>dialog.setAttribute('open','');dialog.close=()=>{dialog.removeAttribute('open');dialog.dispatchEvent(new dom.window.Event('close'))};
- main.querySelector('[data-du400-entry] button').click();await new Promise(r=>setTimeout(r,0));
- assert.deepEqual(calls,['eligibility','preview']);assert.equal(dialog.open,true);
- const days=[...dialog.querySelectorAll('.du400-days button')];assert.equal(days.length,5);
- days.forEach((b,i)=>{b.click();assert.match(dialog.textContent,new RegExp('Assigned dose '+i));assert.equal(b.getAttribute('aria-pressed'),'true')});
- assert.equal(dialog.querySelectorAll('details').length,6);
- const weeks=[...dialog.querySelectorAll('.du400-weeks button')];weeks[3].click();assert.match(dialog.textContent,/45 minutes × 3/);assert.equal(dialog.querySelector('.du400-days').hidden,true);
- dialog.querySelector('button').click();assert.equal(dialog.open,false);assert.equal(dialog.children.length,0);assert.match(main.textContent,/Existing workout/);dom.window.close();
+ assert.equal(main.querySelectorAll('[data-du400-entry]').length,1);assert.doesNotMatch(main.textContent,/Existing workout|Parent programme/);
+ const entry=main.querySelector('[data-du400-entry]');
+ assert.deepEqual(calls,['eligibility','preview']);assert.equal(entry.querySelector('dialog'),null);assert.match(entry.textContent,/Hi Test Athlete/);
+ const days=[...entry.querySelectorAll('.du400-days button')];assert.equal(days.length,5);
+ days.forEach((b,i)=>{b.click();assert.match(entry.textContent,new RegExp('Assigned dose '+i));assert.equal(b.getAttribute('aria-pressed'),'true')});
+ assert.equal(entry.querySelectorAll('details').length,6);
+ assert.deepEqual([...entry.querySelectorAll('summary span')].map(x=>x.textContent),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
+ assert.ok(entry.querySelector('.du400-track'));assert.equal(entry.querySelector('details .du400-track'),null);
+ const weeks=[...entry.querySelectorAll('.du400-weeks button')];weeks[3].click();assert.match(entry.textContent,/45 minutes × 3/);assert.equal(entry.querySelector('.du400-days').hidden,true);
+ weeks[0].click();assert.equal(entry.querySelector('.du400-days').hidden,false);
+ await mount({main,load:async()=>{throw Error('duplicate')},isCurrent:()=>current});assert.equal(main.querySelectorAll('[data-du400-entry]').length,1);
+ dom.window.close();
+});
+test('late payload does not render after route or identity change',async()=>{
+ const dom=new JSDOM('<main><p>Existing workout</p></main>');const main=dom.window.document.querySelector('main');let current=true;
+ await mount({main,isCurrent:()=>current,load:async action=>{if(action==='eligibility')return {eligible:true};current=false;return fake}});
+ assert.doesNotMatch(main.textContent,/Test Athlete|Assigned dose/);dom.window.close();
 });

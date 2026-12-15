@@ -40,6 +40,7 @@ jobs:
         run: |
           mkdir -p "$QA_SCREENSHOT_DIR"
           node qa/specialist-toolkits/browser.test.mjs
+          node qa/founder-parent-400m-preview.browser.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: specialist-synthetic-qa-screenshots
