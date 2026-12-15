@@ -26,13 +26,17 @@ const {chromium}=require('playwright');
   await intro.scrollIntoViewIfNeeded();
    const disclosure=intro.locator('details.du-story-intro-disclosure');
    const summary=disclosure.locator('summary');
+   const uprightHeadline=()=>intro.locator('h2 .accent').evaluate(e=>{const s=getComputedStyle(e),a=e.getBoundingClientRect(),h=e.parentElement.getBoundingClientRect();return s.transform==='none'&&s.display==='block'&&a.width>0&&a.height>0&&a.left>=h.left-1&&a.right<=h.right+1&&a.top>=h.top&&a.bottom<=h.bottom+1;});
+   ok(await uprightHeadline(),`${width}: collapsed headline accent upright and contained`);
    ok(await disclosure.evaluate(e=>!e.open),`${width}: story collapsed by default`);
    ok(await summary.isVisible()&&!(await intro.locator('.du-story-intro-photos').isVisible())&&!(await intro.locator('.du-story-intro-copy').isVisible())&&!(await intro.locator('a').isVisible()),`${width}: headline visible and story content hidden`);
    if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await intro.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'du-story-collapsed-'+width+'.png')});}
    await summary.focus();await summary.press('Enter');
    ok(await disclosure.evaluate(e=>e.open),`${width}: keyboard opens story`);
+   ok(await uprightHeadline(),`${width}: keyboard-expanded headline accent upright and contained`);
    await summary.click();ok(await disclosure.evaluate(e=>!e.open),`${width}: pointer collapses story`);
    await summary.click();ok(await disclosure.evaluate(e=>e.open),`${width}: pointer reopens story`);
+   ok(await uprightHeadline(),`${width}: pointer-expanded headline accent upright and contained`);
    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: expanded story has no horizontal overflow`);
   ok(await intro.locator('img').evaluateAll(async images=>{if(images.length!==2)return false;try{await Promise.all(images.map(i=>i.decode()));}catch{return false;}const [a,b]=images.map(i=>i.getBoundingClientRect());return images.every(i=>i.naturalWidth>0&&i.alt&&i.getBoundingClientRect().left>=0&&i.getBoundingClientRect().right<=innerWidth+1)&&Math.abs(a.top-b.top)<=1&&Math.abs(a.width-b.width)<=1&&Math.abs(a.height-b.height)<=1&&a.right<=b.left+1;}),`${width}: both approved photographs load and fit side by side`);
   const introCta=intro.getByRole('link',{name:'Discover the Du Airlines Story'});
