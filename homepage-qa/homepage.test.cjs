@@ -278,6 +278,8 @@ assert.ok(publicHome.includes('href="/my-journey/"'));
 const storyIntro=publicHome.match(/<section class="du-story-intro" id="du-airlines-story-intro"[\s\S]*?<\/section>/g);
 assert.equal(storyIntro?.length,1,'exactly one founder story introduction');
 const intro=storyIntro[0];
+assert.match(intro,/<details class="du-story-intro-disclosure">\s*<summary class="du-story-intro-heading">\s*<h2/, 'native disclosure starts closed and exposes the approved headline');
+assert.match(intro,/<\/summary>\s*<div class="du-story-intro-grid">[\s\S]*?<\/details>/, 'all photos, purpose and story link follow summary inside disclosure');
 assert.match(publicHome,/<\/details><\/div><\/section>\s*<section class="du-story-intro" id="du-airlines-story-intro"/,'story follows the complete credentials section');
 assert.match(publicHome,/<\/section>\s*<section class="premium-pathways" id="audience-pathways"/,'services remain after the story');
 for(const copy of ['THE DU AIRLINES STORY','Where you start should never limit how far <span class="accent">you can fly.</span>','From a schoolboy in Zimbabwe to the world stage, one journey revealed what becomes possible when ambition meets opportunity.','Du Airlines exists to make that opportunity accessible to others.','Discover the Du Airlines Story <span aria-hidden="true">↗</span>','Zimbabwe. Where it began.','The world. What became possible.'])assert.ok(intro.includes(copy),copy);
