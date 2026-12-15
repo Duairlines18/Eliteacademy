@@ -211,7 +211,16 @@ function protectedPage(source){
   .replace("        const pathways = document.getElementById(location.hash === '#sports' ? 'audience-pathways' : location.hash.slice(1));", "        const pathways = document.getElementById('sports');\r\n        pathways.querySelector('details').open = true;"));
 }
  // Permit only the nine founder-approved Hub CSS lines; retain the immutable integration baseline.
-let hubPaletteNormalized=normalize(withoutSaintsExport(currentHtml));
+// The approved story adds one scoped style and one section. Prove the entire
+// remaining document is byte-identical to the exact pre-story main commit.
+const storyStylePattern=/<style id="homepage-du-story-css">[\s\S]*?<\/style>\r?\n/g;
+const storySectionPattern=/<section class="du-story-intro" id="du-airlines-story-intro"[\s\S]*?<\/section>\r?\n/g;
+assert.equal([...currentHtml.matchAll(storyStylePattern)].length,1,'one scoped story stylesheet');
+assert.equal([...currentHtml.matchAll(storySectionPattern)].length,1,'one scoped story section');
+const withoutHomepageStory=currentHtml.replace(storyStylePattern,'').replace(storySectionPattern,'');
+const preStoryMain=execFileSync('git',['show','3790c402f8503844e0c1cd8462ebdfc5f9a999b6:index.html'],{encoding:'utf8',maxBuffer:12e6});
+assert.ok(withoutHomepageStory===preStoryMain,'all HTML outside the two approved story blocks remains byte-identical to pre-story main');
+let hubPaletteNormalized=normalize(withoutSaintsExport(withoutHomepageStory));
 for(const approved of ["  --green:#204735;\n  --green-2:#28513e;\n  --green-3:#315c47;\n  --ink:#183a2b;","#hub-root .hub-access-card{background:var(--hub-panel)}\n#hub-root .hub-field input{background:var(--ink)}\n#hub-root :is(.hub-session,.hub-mode-toggle){background:var(--hub-panel)}\n#hub-root .hub-current-week{background:linear-gradient(170deg,var(--green-3),var(--green-2))}\n#hub-root :is(.hub-dashboard-head h1,.hub-page-head h1,.hub-current-week h2,.hub-section-title,.hub-role-card strong,.hub-session h3){font-family:var(--sans);font-weight:600}"]){
  assert.equal(hubPaletteNormalized.split(approved+'\n').length,2,'exact approved Hub CSS block occurs once');
  hubPaletteNormalized=hubPaletteNormalized.replace(approved+'\n','');
