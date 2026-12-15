@@ -84,8 +84,13 @@ const {chromium}=require('playwright');
  await page.locator('#performance-hub details > summary').click();
  await page.locator('[data-premium-role="athlete"]').focus();await page.keyboard.press('End');ok(await page.locator('[data-premium-role="private"]').getAttribute('aria-selected')==='true',`${width}: keyboard End selects private athlete`);
  await page.keyboard.press('Home');ok(await page.locator('[data-premium-role="athlete"]').getAttribute('aria-selected')==='true',`${width}: keyboard Home selects athlete`);
- const story=page.locator('.commercial-editorial details').filter({has:page.locator('a.du-story-entry')});
- await story.locator('summary').click();ok(await story.locator('a[href="/my-journey/"]').isVisible(),`${width}: founder biography accessible`);
+ const story=page.locator('#du-story');
+ ok(await story.count()===1&&await story.locator('a[href="/my-journey/"]').isVisible(),`${width}: founder biography accessible without expanding a disclosure`);
+ ok((await story.locator('h2').innerText()).trim()==='Where you start should never limit how far you can fly.',`${width}: approved purpose headline`);
+ ok(await story.evaluate(e=>e.previousElementSibling?.id==='credentials'&&e.nextElementSibling?.id==='audience-pathways'),`${width}: story precedes services`);
+ await story.scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>[...document.querySelectorAll('#du-story img')].length===2&&[...document.querySelectorAll('#du-story img')].every(i=>i.complete&&i.naturalWidth>0));
+ ok(await story.evaluate(e=>e.scrollWidth<=e.clientWidth+1),`${width}: purpose section fits viewport`);
  await page.locator('#stories > summary').click();
  if(width<=899){
  const track=page.locator('#premium-story-grid');
