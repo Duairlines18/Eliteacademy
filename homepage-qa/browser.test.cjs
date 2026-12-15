@@ -24,9 +24,19 @@ const {chromium}=require('playwright');
   ok((await intro.locator('h2').innerText()).replace(/\s+/g,' ')==='Where you start should never limit how far you can fly.',`${width}: approved story headline`);
   ok((await intro.locator('figcaption').allTextContents()).join('|')==='Zimbabwe. Where it began.|The world. What became possible.',`${width}: chronological photo captions`);
   await intro.scrollIntoViewIfNeeded();
+   const disclosure=intro.locator('details.du-story-intro-disclosure');
+   const summary=disclosure.locator('summary');
+   ok(await disclosure.evaluate(e=>!e.open),`${width}: story collapsed by default`);
+   ok(await summary.isVisible()&&!(await intro.locator('.du-story-intro-photos').isVisible())&&!(await intro.locator('.du-story-intro-copy').isVisible())&&!(await intro.locator('a').isVisible()),`${width}: headline visible and story content hidden`);
+   if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await intro.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'du-story-collapsed-'+width+'.png')});}
+   await summary.focus();await summary.press('Enter');
+   ok(await disclosure.evaluate(e=>e.open),`${width}: keyboard opens story`);
+   await summary.click();ok(await disclosure.evaluate(e=>!e.open),`${width}: pointer collapses story`);
+   await summary.click();ok(await disclosure.evaluate(e=>e.open),`${width}: pointer reopens story`);
+   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: expanded story has no horizontal overflow`);
   ok(await intro.locator('img').evaluateAll(async images=>{if(images.length!==2)return false;try{await Promise.all(images.map(i=>i.decode()));}catch{return false;}const [a,b]=images.map(i=>i.getBoundingClientRect());return images.every(i=>i.naturalWidth>0&&i.alt&&i.getBoundingClientRect().left>=0&&i.getBoundingClientRect().right<=innerWidth+1)&&Math.abs(a.top-b.top)<=1&&Math.abs(a.width-b.width)<=1&&Math.abs(a.height-b.height)<=1&&a.right<=b.left+1;}),`${width}: both approved photographs load and fit side by side`);
   const introCta=intro.getByRole('link',{name:'Discover the Du Airlines Story'});
-  ok(await intro.evaluate((root)=>{const h=root.querySelector('.du-story-intro-heading').getBoundingClientRect(),p=root.querySelector('.du-story-intro-photos').getBoundingClientRect(),c=root.querySelector('.du-story-intro-copy').getBoundingClientRect(),a=root.querySelector('a').getBoundingClientRect();return a.top>=Math.max(p.bottom,c.bottom)-1&&(innerWidth>=900?p.left>=h.right-1:h.bottom<=p.top+1&&p.bottom<=c.top+1);}),`${width}: editorial story layout and final discovery link`);
+  ok(await intro.evaluate((root)=>{const h=root.querySelector('.du-story-intro-heading').getBoundingClientRect(),p=root.querySelector('.du-story-intro-photos').getBoundingClientRect(),c=root.querySelector('.du-story-intro-copy').getBoundingClientRect(),a=root.querySelector('a').getBoundingClientRect();return a.top>=Math.max(p.bottom,c.bottom)-1&&(h.bottom<=p.top+1&&h.bottom<=c.top+1&&(innerWidth>=900?p.left>=c.right-1:p.bottom<=c.top+1));}),`${width}: editorial story layout and final discovery link`);
   ok(await introCta.getAttribute('href')==='/my-journey/',`${width}: existing story destination`);
   await introCta.focus();ok(await introCta.evaluate(e=>document.activeElement===e),`${width}: story CTA keyboard focus`);
   if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await intro.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'du-story-intro-'+width+'.png')});}
