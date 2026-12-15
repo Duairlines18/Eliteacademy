@@ -86,7 +86,7 @@ const {chromium}=require('playwright');
  await page.keyboard.press('Home');ok(await page.locator('[data-premium-role="athlete"]').getAttribute('aria-selected')==='true',`${width}: keyboard Home selects athlete`);
  const story=page.locator('#du-story');
  ok(await story.count()===1&&await story.locator('a[href="/my-journey/"]').isVisible(),`${width}: founder biography accessible without expanding a disclosure`);
- ok((await story.locator('h2').innerText()).trim()==='Every ambition deserves a runway.',`${width}: approved purpose headline`);
+ ok((await story.locator('h2').innerText()).trim()==='Where you start should never limit how far you can fly.',`${width}: approved purpose headline`);
  ok(await story.evaluate(e=>e.previousElementSibling?.id==='credentials'&&e.nextElementSibling?.id==='audience-pathways'),`${width}: story precedes services`);
  await story.scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>[...document.querySelectorAll('#du-story img')].length===2&&[...document.querySelectorAll('#du-story img')].every(i=>i.complete&&i.naturalWidth>0));

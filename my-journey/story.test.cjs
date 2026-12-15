@@ -58,7 +58,7 @@ test('chart tap targets retain at least 44 CSS pixels on narrow screens',()=>{
 test('preview navigation returns to the real academy and preserves chapter links',()=>{
  const html=fs.readFileSync('my-journey/index.html','utf8');
  assert.ok(html.includes('href="https://duairlineseliteacademy.com/#/hub/login"'));
- assert.ok(html.includes('href="/#audience-pathways"'));
+ assert.ok(html.includes('href="https://duairlineseliteacademy.com/#sports"'));
  assert.ok(!html.includes('href="/"'));
 });
 test('a curious visitor can scan the entire trajectory before opening any chapter',()=>{
@@ -69,10 +69,9 @@ test('a curious visitor can scan the entire trajectory before opening any chapte
  assert.ok(ids.indexOf('coaching-myself')<ids.indexOf('carrying-zimbabwe'));
  assert.match(html,/Chengetayi “Du Airlines” Mapaya/);
 });
-test('homepage biography entry is accessible directly after credentials',()=>{
+test('homepage biography entry is accessible in the expandable founder story',()=>{
  const html=fs.readFileSync('index.html','utf8');
- assert.match(html, /id="du-story" aria-labelledby="du-story-title"/);
- assert.ok(html.indexOf('id="credentials"')<html.indexOf('id="du-story"')&&html.indexOf('id="du-story"')<html.indexOf('id="audience-pathways"'));
+ assert.match(html, /<summary>The Du Airlines Story[^<]*<span[^>]*>[^<]*<\/span><\/summary><!-- DU STORY NAV START --><a class="du-story-entry" href="\/my-journey\/"/);
  assert.ok(!html.includes('class="du-story-mobile-nav"'));
 });
 
