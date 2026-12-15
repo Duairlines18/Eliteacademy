@@ -283,6 +283,9 @@ assert.match(publicHome,/<\/section>\s*<section class="premium-pathways" id="aud
 for(const copy of ['THE DU AIRLINES STORY','Where you start should never limit how far <span class="accent">you can fly.</span>','From a schoolboy in Zimbabwe to the world stage, one journey revealed what becomes possible when ambition meets opportunity.','Du Airlines exists to make that opportunity accessible to others.','Discover the Du Airlines Story <span aria-hidden="true">↗</span>','Zimbabwe. Where it began.','The world. What became possible.'])assert.ok(intro.includes(copy),copy);
 assert.ok(intro.includes('href="/my-journey/"'),'reuse existing full story');
 assert.ok(intro.indexOf('zimbabwe-beginning-original.webp')<intro.indexOf('world-stage-original.jpeg'),'chronological photographs');
+assert.ok(intro.indexOf('id="du-story-intro-title"')<intro.indexOf('class="du-story-intro-photos"')&&intro.indexOf('class="du-story-intro-photos"')<intro.indexOf('class="du-story-intro-copy"')&&intro.indexOf('class="du-story-intro-copy"')<intro.indexOf('href="/my-journey/"'),'editorial reading order: headline, photos, purpose, discovery');
+const priorStory=execFileSync('git',['show','133504b7e1c7a3516cdfb0bc2e1d51e0a7bcd94d:index.html'],{encoding:'utf8',maxBuffer:12e6}).match(/<section class="du-story-intro" id="du-airlines-story-intro"[\s\S]*?<\/section>/)[0];
+for(const pattern of [/<img [^>]+>/g,/<figcaption>[^<]+<\/figcaption>/g,/<h2[^>]+>[^]*?<\/h2>/g,/<p[^>]+>[^]*?<\/p>/g,/<a[^>]+>[^]*?<\/a>/g])assert.deepEqual(intro.match(pattern),priorStory.match(pattern),'exact original story content and media attributes retained');
 for(const [name,sha] of Object.entries({
  'zimbabwe-beginning-original.webp':'4a4652e399acdc40a994b90c5867e1abce697c36358e76d33a183ba5219edc5b',
  'world-stage-original.jpeg':'61ac6915e8c282b330c6ae137cb86773ff965203940061a7f32925cced9a3b25',
