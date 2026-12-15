@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 (async()=>{
- const server=http.createServer((req,res)=>{try{let name=decodeURIComponent(req.url.split('?')[0]);if(name.endsWith('/'))name+='index.html';const file=path.join(process.cwd(),name);res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.webp')?'image/webp':'text/html');res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}});
+ const server=http.createServer((req,res)=>{try{let name=decodeURIComponent(req.url.split('?')[0]);if(name.endsWith('/'))name+='index.html';const file=path.join(process.cwd(),name);res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.webp')?'image/webp':/\.jpe?g$/i.test(name)?'image/jpeg':'text/html');res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base=process.env.HOMEPAGE_BASE_URL||`http://127.0.0.1:${server.address().port}`;
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process']}: {})});
@@ -19,7 +19,18 @@ const {chromium}=require('playwright');
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no horizontal overflow`);
  ok(await page.locator('#home-view > #performance-hub').count()===1,`${width}: Hub section inside homepage`);
  ok(await page.locator('#home-view .commercial-services,#home-view .commercial-service').count()===0,`${width}: no duplicate specialist services`);
- ok(await page.locator('#home-view > #credentials + #audience-pathways').count()===1,`${width}: customer pathways immediately follow credentials`);
+ ok(await page.locator('#home-view > #credentials + #du-airlines-story-intro + #audience-pathways').count()===1,`${width}: story follows complete credentials and precedes pathways`);
+  const intro=page.locator('#du-airlines-story-intro');
+  ok((await intro.locator('h2').innerText()).replace(/\s+/g,' ')==='Where you start should never limit how far you can fly.',`${width}: approved story headline`);
+  ok((await intro.locator('figcaption').allTextContents()).join('|')==='Zimbabwe. Where it began.|The world. What became possible.',`${width}: chronological photo captions`);
+  await intro.scrollIntoViewIfNeeded();
+  ok(await intro.locator('img').evaluateAll(async images=>{if(images.length!==2)return false;try{await Promise.all(images.map(i=>i.decode()));}catch{return false;}const [a,b]=images.map(i=>i.getBoundingClientRect());return images.every(i=>i.naturalWidth>0&&i.alt&&i.getBoundingClientRect().left>=0&&i.getBoundingClientRect().right<=innerWidth+1)&&Math.abs(a.top-b.top)<=1&&Math.abs(a.width-b.width)<=1&&Math.abs(a.height-b.height)<=1&&a.right<=b.left+1;}),`${width}: both approved photographs load and fit side by side`);
+  const introCta=intro.getByRole('link',{name:'Discover the Du Airlines Story'});
+  ok(await introCta.getAttribute('href')==='/my-journey/',`${width}: existing story destination`);
+  await introCta.focus();ok(await introCta.evaluate(e=>document.activeElement===e),`${width}: story CTA keyboard focus`);
+  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await intro.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'du-story-intro-'+width+'.png')});}
+  await introCta.press('Enter');await page.waitForURL('**/my-journey/');ok(await page.locator('h1').first().isVisible(),`${width}: full story opens from keyboard`);
+  await page.goto(base,{waitUntil:'load'});await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');
  ok(await page.locator('#audience-pathways a').count()===5,`${width}: five public buyer pathways`);
  ok(await page.locator('#knowledge-behind-system').count()===0,`${width}: knowledge proof does not clutter homepage`);
  ok(await page.locator('#audience-pathways a').evaluateAll(items=>items.every(e=>getComputedStyle(e).backgroundColor==='rgb(40, 81, 62)'&&e.getBoundingClientRect().height>=72)),`${width}: role cards use exact homepage raised-panel colour and accessible touch size`);

@@ -266,6 +266,21 @@ assert.ok(publicHome.includes('id="rank-collaboration"'));
 assert.ok(currentHtml.includes("if (activeView === homeView && ['#sports','#audience-pathways','#speaking-leadership','#rank-collaboration'].includes(location.hash)) {"),'legacy and current public anchors are explicitly routed');
 assert.ok(currentHtml.includes("const pathways = document.getElementById(location.hash === '#sports' ? 'audience-pathways' : location.hash.slice(1));"),'legacy sports anchor maps to the customer pathways');
 assert.ok(publicHome.includes('href="/my-journey/"'));
+const storyIntro=publicHome.match(/<section class="du-story-intro" id="du-airlines-story-intro"[\s\S]*?<\/section>/g);
+assert.equal(storyIntro?.length,1,'exactly one founder story introduction');
+const intro=storyIntro[0];
+assert.match(publicHome,/<\/details><\/div><\/section>\s*<section class="du-story-intro" id="du-airlines-story-intro"/,'story follows the complete credentials section');
+assert.match(publicHome,/<\/section>\s*<section class="premium-pathways" id="audience-pathways"/,'services remain after the story');
+for(const copy of ['THE DU AIRLINES STORY','Where you start should never limit how far <span class="accent">you can fly.</span>','From a schoolboy in Zimbabwe to the world stage, one journey revealed what becomes possible when ambition meets opportunity.','Du Airlines exists to make that opportunity accessible to others.','Discover the Du Airlines Story <span aria-hidden="true">↗</span>','Zimbabwe. Where it began.','The world. What became possible.'])assert.ok(intro.includes(copy),copy);
+assert.ok(intro.includes('href="/my-journey/"'),'reuse existing full story');
+assert.ok(intro.indexOf('zimbabwe-beginning-original.webp')<intro.indexOf('world-stage-original.jpeg'),'chronological photographs');
+for(const [name,sha] of Object.entries({
+ 'zimbabwe-beginning-original.webp':'4a4652e399acdc40a994b90c5867e1abce697c36358e76d33a183ba5219edc5b',
+ 'world-stage-original.jpeg':'61ac6915e8c282b330c6ae137cb86773ff965203940061a7f32925cced9a3b25',
+ 'zimbabwe-beginning-640.webp':'13f4916139bf987174f8e6ae2fafcd03e58f94c96b20cb8a42296167eb0c408a',
+ 'world-stage-640.webp':'9624068e6a8455efdb88b516068308be23e1999bea46cce73671ee86eaf6fe03'
+}))assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync('assets/homepage-story/'+name)).digest('hex'),sha,'exact approved photo asset '+name);
+
 for(const role of ['athlete','coach','parent','private'])assert.ok(publicHome.includes('data-premium-role="'+role+'"'));
 // Private workout view routing has its own authenticated browser coverage.
 const withoutPrivateWorkoutViews=source=>source
