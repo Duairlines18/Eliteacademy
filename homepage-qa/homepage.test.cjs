@@ -11,7 +11,7 @@ const approvedSpecialistEntry="  function renderPrivateAthleteCompact(){\n    co
 const priorPrivateRenderer="  function renderPrivateAthleteCompact(){return renderSharedWeeklyDashboard();}";
 // Founder-authorized parent-only review: reverse precisely the two reviewed integration additions, preserving every other byte.
 const approvedParentReviewHook="  function renderParentSimpleDashboard(){\n    const result=renderSharedWeeklyDashboard();\n    if(!window.Du400Preview)return result;\n    const active=session(),stamp=sessionStamp(),main=root.querySelector('.hub-main .hub-wrap');\n    if(active?.mode==='account'&&HUB_STATE.audience==='parent'&&window.Du400Preview){\n      const isCurrent=()=>stamp===sessionStamp()&&HUB_STATE.audience==='parent'&&!!main?.isConnected&&['#/hub','#/hub/','#/hub/athlete','#/hub/staff'].includes(location.hash);\n      void window.Du400Preview.mount({main,isCurrent,load:action=>authEdgePost('founder-parent-400m-preview',{action},stamp)}).catch(()=>{});\n    }\n    return result;\n  }";
-const approvedParentReviewTag="<script src=\"/hub-delivery/founder-parent-400m-preview.js?v=20261214\"></script>";
+const approvedParentReviewTag="<script src=\"/hub-delivery/founder-parent-400m-preview.js?v=20261214-standalone\"></script>";
 assert.equal(currentHtml.replace(/\r\n/g,'\n').split(approvedParentReviewHook).length,2,'exact founder parent review hook occurs once');
 assert.equal(currentHtml.split(approvedParentReviewTag).length,2,'exact optional preview asset occurs once');
 function withoutFounderParentReview(source){
