@@ -218,8 +218,13 @@ const storySectionPattern=/<section class="du-story-intro" id="du-airlines-story
 assert.equal([...currentHtml.matchAll(storyStylePattern)].length,1,'one scoped story stylesheet');
 assert.equal([...currentHtml.matchAll(storySectionPattern)].length,1,'one scoped story section');
 const withoutHomepageStory=currentHtml.replace(storyStylePattern,'').replace(storySectionPattern,'');
+// Restore only the exact approved preview block for the immutable pre-story comparison.
+const previousCommercialShareMetadata=approvedShareMetadata.replace("Developing faster, more explosive and more confident athletes through specialist coaching, structured programming and performance development — in person and remotely.","Specialist performance consultancy and athletic development for schools, clubs and individual athletes.").replaceAll("Specialist coaching and structured development for athletes, schools and clubs — from emerging talent to elite competition.","Specialist performance consultancy and athletic development for schools, clubs and individual athletes.");
+const rawPreviewBlock=commercialShareMetadata+'\r\n';
+assert.equal(withoutHomepageStory.split(rawPreviewBlock).length,2,'exact approved preview block occurs once in the raw homepage');
+const preStoryComparison=withoutHomepageStory.replace(rawPreviewBlock,'\r\n'+previousCommercialShareMetadata+'\r\n');
 const preStoryMain=execFileSync('git',['show','3790c402f8503844e0c1cd8462ebdfc5f9a999b6:index.html'],{encoding:'utf8',maxBuffer:12e6});
-assert.ok(withoutHomepageStory===preStoryMain,'all HTML outside the two approved story blocks remains byte-identical to pre-story main');
+assert.ok(preStoryComparison===preStoryMain,'all HTML outside the two approved story blocks remains byte-identical to pre-story main');
 let hubPaletteNormalized=normalize(withoutSaintsExport(withoutHomepageStory));
 for(const approved of ["  --green:#204735;\n  --green-2:#28513e;\n  --green-3:#315c47;\n  --ink:#183a2b;","#hub-root .hub-access-card{background:var(--hub-panel)}\n#hub-root .hub-field input{background:var(--ink)}\n#hub-root :is(.hub-session,.hub-mode-toggle){background:var(--hub-panel)}\n#hub-root .hub-current-week{background:linear-gradient(170deg,var(--green-3),var(--green-2))}\n#hub-root :is(.hub-dashboard-head h1,.hub-page-head h1,.hub-current-week h2,.hub-section-title,.hub-role-card strong,.hub-session h3){font-family:var(--sans);font-weight:600}"]){
  assert.equal(hubPaletteNormalized.split(approved+'\n').length,2,'exact approved Hub CSS block occurs once');
