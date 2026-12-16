@@ -9,6 +9,22 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process']}: {})});
  let checks=0;const ok=(v,msg)=>{assert.ok(v,msg);checks++;};
  try{
+ // Social crawlers read initial HTML, not client-side route state.
+ const shareRoutes=['/','/school-services/headmasters/','/school-services/directors/','/school-services/coaches/','/private-athlete-development/','/corporate-partners/','/school-services/','/school-services/guided/','/school-services/licences/','/school-services/demo/','/school-services/partnerships/'];
+ const shareOrigin='https://duairlineseliteacademy.com',shareImage=shareOrigin+'/assets/homepage-story/world-stage-original.jpeg';
+ const shareTitles=new Set();
+ for(const route of shareRoutes){
+   const html=fs.readFileSync(path.join(process.cwd(),route.slice(1),'index.html'),'utf8');
+   const head=html.slice(0,html.indexOf('</head>'));
+   const meta=key=>Array.from(head.matchAll(/<meta\s+(?:property|name)="([^"]+)"\s+content="([^"]*)"\s*\/?\s*>/g)).filter(m=>m[1]===key).map(m=>m[2]);
+   for(const key of ['og:title','og:description','og:url','og:image','og:image:alt','twitter:card','twitter:title','twitter:description','twitter:image','description'])ok(meta(key).length===1&&meta(key)[0],route+' has one nonempty '+key);
+   ok(meta('og:url')[0]===shareOrigin+route,route+' has its own share URL');
+   ok(head.includes('<link rel="canonical" href="'+shareOrigin+route+'">'),route+' has its own canonical URL');
+   ok(meta('og:image')[0]===shareImage&&meta('twitter:image')[0]===shareImage,route+' uses the approved academy image, not Rank artwork');
+   ok(meta('twitter:card')[0]==='summary_large_image'&&meta('twitter:title')[0]===meta('og:title')[0]&&meta('twitter:description')[0]===meta('og:description')[0],route+' has consistent preview metadata');
+   ok(!shareTitles.has(meta('og:title')[0]),route+' has a distinct preview title');shareTitles.add(meta('og:title')[0]);
+ }
+ ok(fs.existsSync(path.join(process.cwd(),'assets/homepage-story/world-stage-original.jpeg')),'Approved share image exists');
  const context=await browser.newContext({reducedMotion:'reduce',hasTouch:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  for(const width of [375,390,430,768,1440]){
  await page.setViewportSize({width,height:900});errors.length=0;
