@@ -204,7 +204,15 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await quick.waitFor({state:'visible'});
   ok(await quick.isVisible(),'prototype quick actions visible');
   ok(await quick.locator('.school-cockpit-metrics>div').count()===2,'two summary tiles');
-  ok(await quick.getByRole('button',{name:'Open workout',exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(144, 26, 45)'),'scarlet primary action');
+  // A route change can leave the pointer over the new CTA. Verify both states explicitly.
+  const openWorkout=quick.getByRole('button',{name:'Open workout',exact:true});
+  await page.mouse.move(0,0);
+  const baseColor=await openWorkout.evaluate(el=>getComputedStyle(el).backgroundColor);
+  ok(baseColor==='rgb(144, 26, 45)','scarlet primary action: '+baseColor);
+  await openWorkout.hover();
+  const hoverColor=await openWorkout.evaluate(el=>getComputedStyle(el).backgroundColor);
+  ok(hoverColor==='rgb(116, 18, 35)','deep scarlet hover action: '+hoverColor);
+  await page.mouse.move(0,0);
   ok(await page.locator('.hub-main>.hub-wrap').evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'white cockpit surface');
   await page.locator('.hub-menu-button').click();ok(await page.locator('.hub-nav').isVisible(),'top-right menu opens');await page.locator('.hub-menu-button').click();
   ok(await quick.getByRole('button',{name:'Present',exact:true}).isEnabled(),'direct presenter available');
