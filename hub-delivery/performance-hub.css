@@ -8,8 +8,9 @@
 .ph-tabs [aria-current],.ph-tabs [aria-pressed=true]{background:var(--hub-panel-2);font-weight:700}
 .ph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
 .ph-panel section>button,.ph-panel>button{width:100%;margin:.35rem 0}
-.ph-panel .ph-primary{width:100%;background:var(--hub-panel);color:var(--hub-text);border-color:var(--hub-line);font-weight:700}
-.ph-panel .ph-primary:hover{background:var(--hub-panel-2);border-color:var(--hub-gold,var(--gold-soft))}
+/* Keep workout actions on the academy panel palette despite the global gold CTA rule. */
+.ph-panel .ph-primary,#hub-root .hub-shell:not([data-school-theme="saints"]) .ph-panel .ph-primary{width:100%;background:var(--hub-panel);color:var(--hub-text);border-color:var(--hub-line);font-weight:700}
+.ph-panel .ph-primary:hover,#hub-root .hub-shell:not([data-school-theme="saints"]) .ph-panel .ph-primary:hover{background:var(--hub-panel-2);border-color:var(--hub-gold,var(--gold-soft))}
 .ph-panel p:empty{display:none}
 .ph-grid small,.ph-grid strong{display:block}
 .ph-grid small{color:var(--hub-muted)}
