@@ -5407,6 +5407,7 @@ document.addEventListener('click',function(e){
       greeting:coach?(HUB_STATE.staff?.displayName||'Your coaching plan'):DuPremiumV2.identity(HUB_STATE).headline},{
       view,present:s=>{requestedPresentation={action:'present',id:s.id,stamp:sessionStamp()};view(s);},
       print:coach?s=>{requestedPresentation={action:'print',id:s.id,stamp:sessionStamp()};view(s);}:null,
+      printWeek:coach?()=>{requestedPresentation={action:'print-week',stamp:sessionStamp()};location.hash='#/hub/current-week';}:null,
       copyText:s=>{
         const workout=normalizeWorkoutSession(s,EXERCISES,{...p,separateWarmups:true});
         if(!coach&&requiresGroupSelection(workout))throw Error('Training group required');
@@ -5852,7 +5853,11 @@ document.addEventListener('click',function(e){
       else if(isSchoolReferenceViewer())renderPerformanceDashboard(active.role==='staff'?(HUB_STATE.staff?.accessProfile==='sports_director'?'director':'coach'):'school');
       else active.role==='staff'?renderStaffDashboard():renderAthleteDashboard();
     }
-    else if(route==='/current-week'&&active.role==='staff')renderCurrentWeek();
+    else if(route==='/current-week'&&active.role==='staff'){
+      renderCurrentWeek();
+      const intent=requestedPresentation;requestedPresentation=null;
+      if(intent?.action==='print-week'&&intent.stamp===sessionStamp()&&HUB_STATE.staff?.accessProfile!=='sports_director')root.querySelector('#du-coach-command-root [data-action="print-week"]')?.click();
+    }
     else if(route.startsWith('/history/'))await renderHistoryWeek(decodeURIComponent(route.split('/')[2]||''),canShowProgramme);
     else if(route.startsWith('/programme-week/'))await renderPrivateProgrammeWeek(decodeURIComponent(route.split('/')[2]||''),route.split('/')[3]==='day'?route.split('/')[4]:undefined,canShowProgramme);
     else if(route.startsWith('/upcoming-week/'))renderUpcomingWeek(decodeURIComponent(route.split('/')[2]||''));
