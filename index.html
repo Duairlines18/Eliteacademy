@@ -5423,6 +5423,15 @@ document.addEventListener('click',function(e){
         dialog.addEventListener('close',()=>{dialog.remove();trigger.focus();},{once:true});
       }
     });
+    // Reuse the existing mantra and routines entry, directly below the greeting.
+    // Move the existing nodes rather than duplicate content or change any workout routes.
+    const intro=host.querySelector('.hub-athlete-compact-intro');
+    if(!director&&intro){
+      const standard=root.querySelector('.hub-premium-standard');
+      const routines=root.querySelector('.hub-premium-routines');
+      if(standard)intro.after(standard);
+      if(routines)(standard||intro).after(routines);
+    }
     if(HUB_STATE.staff)mountSchoolAttendance();
     if(privateAthlete)void mountSpecialistQaEntry();
   }
