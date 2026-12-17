@@ -57,6 +57,22 @@ const {chromium,webkit}=require('playwright');
    });
    for(const route of ['staff','current-week','session/fixture-day-2']){
     await page.goto('http://127.0.0.1:4173/qa/staff#/hub/'+route);
+    if(route==='staff'){
+     const hub=page.locator('.ph-hub');
+     await hub.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();
+     assert.equal(await hub.getByRole('button',{name:/^Day [1-3]$/}).count(),3);checks++;
+     await hub.getByRole('button',{name:'Day 2',exact:true}).click();
+     assert.equal(await hub.getByRole('button',{name:'Day 2',exact:true}).getAttribute('aria-pressed'),'true');checks++;
+     const link=hub.getByRole('link',{name:'View coaching session →',exact:true});
+     assert.equal(await link.getAttribute('href'),'#/hub/session/fixture-day-2');checks++;
+     await link.click();
+     await page.getByRole('heading',{name:'Full Workout',exact:true}).waitFor();
+     assert.ok((await page.locator('.ducc .workout-head').innerText()).includes('Capacity and control'));checks++;
+     await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');
+     await hub.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();
+     await page.getByRole('link',{name:'Coach workspace',exact:true}).click();
+     assert.equal(new URL(page.url()).hash,'#/hub/current-week');checks++;
+    }
     await page.locator('.ducc').waitFor({timeout:5000});
     // Hub startup schedules a second render after its account recovery check.
     await page.waitForTimeout(200);
@@ -282,6 +298,7 @@ const {chromium,webkit}=require('playwright');
     await page.locator('.hub-main').screenshot({path:path.join(evidence,'athlete-workout-390.png')});
    if(width===1440){
     await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');
+    await page.getByRole('link',{name:'Coach workspace',exact:true}).click();
     await page.locator('.ducc').waitFor();
     await page.waitForTimeout(200);
     // Exercise counts match the three published Saints days. Use synthetic doses and names.
