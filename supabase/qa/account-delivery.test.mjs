@@ -37,3 +37,17 @@ test('private athlete bootstrap resolves the authenticated athlete, not a suppli
  await bootstrapPrivateAthlete({user:{id:'athlete-user',athleteId:'other-athlete'},repository:r});
  assert.deepEqual(lookedUp,['athlete-user']);
 });
+
+test('private toolkit selection follows authenticated athlete and published direct programme, never a client-supplied subject',async()=>{
+ const a={...athlete,id:'synthetic-a',athlete_user_id:'user-a',parent_user_id:null},b={...athlete,id:'synthetic-b',athlete_user_id:'user-b',parent_user_id:null};
+ const r=repository(a),calls=[];
+ r.findPrivateAthlete=async id=>id==='user-a'?a:id==='user-b'?b:null;
+ r.assignedToolkits=async(...args)=>{calls.push(args);return args[2]===a.id?[{id:'400',title:'Assigned 400m'}]:[];};
+ const own=await bootstrapPrivateAthlete({user:{id:'user-a',athleteId:b.id},repository:r});
+ const other=await bootstrapPrivateAthlete({user:{id:'user-b',athleteId:a.id},repository:r});
+ assert.deepEqual(own.toolkits,[{id:'400',title:'Assigned 400m'}]);assert.deepEqual(other.toolkits,[]);
+ assert.deepEqual(calls,[['assigned','athlete_id',a.id,false],['assigned','athlete_id',b.id,false]]);
+ const parent=await bootstrapParentAthlete({user:{id:'parent-user'},repository:r});assert.equal(parent.toolkits,undefined);assert.equal(calls.length,2);
+ r.loadAssignedProgramme=async()=>({...bundle,week:{...bundle.week,published_at:null}});
+ const pending=await bootstrapPrivateAthlete({user:{id:'user-a'},repository:r});assert.equal(pending.contentStatus,'preparing');assert.deepEqual(pending.toolkits,[]);assert.equal(calls.length,2);
+});

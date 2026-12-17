@@ -38,6 +38,8 @@ jobs:
           DU_COACHING_ROLLOUT=plain-english-coaching node --test supabase/qa/exercise-coaching.database.mjs
         env:
           PGLITE_MODULE: /tmp/du-checkin-qa/node_modules/@electric-sql/pglite/dist/index.js
+      - name: Verify assigned toolkit rollout and access grants in disposable PostgreSQL
+        run: node --test supabase/qa/performance-hub-toolkit.database.mjs
       - name: Full delivery regression tests
         run: |
           set -e
