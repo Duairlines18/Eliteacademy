@@ -38,7 +38,22 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    const hub=page.locator('.ph-hub'),dayButtons=hub.getByRole('group',{name:'Training days'}).getByRole('button');
    ok(await dayButtons.count()===3,'two coached days and optional home day');
    ok(await hub.locator('.ph-school-count').innerText().then(t=>t.includes('2 coached')&&t.includes('1 optional')),'athlete has live coached and optional session count');
-   if(n===1&&(width===390||width===1440))await page.screenshot({path:`/tmp/du-performance-hub-school-athlete-${width}.png`,fullPage:true,animations:'disabled'});
+   const education=hub.locator('.ph-education[data-event="TJ"]');
+   ok(await hub.locator('.ph-panel + .ph-education').count()===1,'assigned triple jump education directly follows athlete training');
+   ok(await education.getByRole('heading',{name:'Develop your movement',exact:true}).isVisible(),'school movement education heading');
+   assert.deepEqual(await education.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
+   ok(await hub.locator('.ph-weeks').locator('a,button').count()===4,'four programme weeks shown');
+   if(n===1&&(width===390||width===1440)){
+    await page.screenshot({path:`/tmp/du-performance-hub-school-athlete-${width}.png`,fullPage:true,animations:'disabled'});
+    for(const tile of await education.locator('.ph-grid button').all()){
+     await tile.click();
+     const lesson=hub.locator('.ph-lesson');
+     await lesson.frameLocator('iframe').locator('#specialist-app .event-title').waitFor();
+     ok(!(await lesson.frameLocator('iframe').locator('#specialist-app').innerText()).includes('Coach private'),'athlete lesson excludes coach-only guidance');
+     await lesson.getByRole('button',{name:'Close lesson'}).click();
+     await lesson.waitFor({state:'detached'});
+    }
+   }
    await paper(page.locator('.hub-main>.hub-wrap'),'athlete dashboard');
    await paper(hub,'school training dashboard');
    await paper(page.locator('.hub-athlete-compact-intro'),'athlete greeting');
@@ -156,6 +171,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await page.goto('http://127.0.0.1:4173/qa/director#/hub/staff');
   await page.getByRole('heading',{name:'Programme Overview',exact:true}).waitFor();checks++;
   const directorHub=page.locator('.ph-hub');
+  ok(await directorHub.locator('.ph-education').count()===0,'director does not receive athlete or coach lessons');
   if(width===390||width===1440)await page.screenshot({path:`/tmp/du-performance-hub-director-${width}.png`,fullPage:true,animations:'disabled'});
   await paper(directorHub,'director Performance Hub');
   await readable(directorHub.locator('header h2'),'director programme title');
@@ -186,6 +202,17 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   ok(await page.locator('.hub-unified-field').count()===0,'unassigned workout route fails closed');
   await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();checks++;
   const coachHub=page.locator('.ph-hub');
+  const coachEducation=coachHub.locator('.ph-education[data-event="TJ"]');
+  ok(await coachHub.locator('.ph-panel + .ph-education').count()===1,'coach education directly follows coaching plan');
+  assert.deepEqual(await coachEducation.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
+  if(width===390||width===1440){
+   await coachEducation.getByRole('button',{name:/^Apply/}).click();
+   const lesson=coachHub.locator('.ph-lesson');
+   await lesson.frameLocator('iframe').locator('#specialist-app .event-title').waitFor();
+   ok(await lesson.frameLocator('iframe').locator('#specialist-app').innerText().then(t=>t.includes('coach')),'coach opens coach edition');
+   await lesson.getByRole('button',{name:'Close lesson'}).click();
+   await lesson.waitFor({state:'detached'});
+  }
   if(width===390||width===1440)await page.screenshot({path:`/tmp/du-performance-hub-coach-${width}.png`,fullPage:true,animations:'disabled'});
   await paper(coachHub,'coach Performance Hub');
   ok(await coachHub.getByRole('button',{name:'Present workout',exact:true}).isEnabled(),'coach Hub has direct presentation');
