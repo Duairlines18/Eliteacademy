@@ -38,6 +38,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    const hub=page.locator('.ph-hub'),dayButtons=hub.getByRole('group',{name:'Training days'}).getByRole('button');
    ok(await dayButtons.count()===3,'two coached days and optional home day');
    ok(await hub.locator('.ph-school-count').innerText().then(t=>t.includes('2 coached')&&t.includes('1 optional')),'athlete has live coached and optional session count');
+   if(n===1&&(width===390||width===1440))await page.screenshot({path:`/tmp/du-performance-hub-school-athlete-${width}.png`,fullPage:true,animations:'disabled'});
    await paper(page.locator('.hub-main>.hub-wrap'),'athlete dashboard');
    await paper(hub,'school training dashboard');
    await paper(page.locator('.hub-athlete-compact-intro'),'athlete greeting');
@@ -155,6 +156,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await page.goto('http://127.0.0.1:4173/qa/director#/hub/staff');
   await page.getByRole('heading',{name:'Programme Overview',exact:true}).waitFor();checks++;
   const directorHub=page.locator('.ph-hub');
+  if(width===390||width===1440)await page.screenshot({path:`/tmp/du-performance-hub-director-${width}.png`,fullPage:true,animations:'disabled'});
   await paper(directorHub,'director Performance Hub');
   await readable(directorHub.locator('header h2'),'director programme title');
   ok(await directorHub.locator('a.ph-director-session').count()===3,'director Hub exposes exactly three assigned read-only sessions');
@@ -184,6 +186,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   ok(await page.locator('.hub-unified-field').count()===0,'unassigned workout route fails closed');
   await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();checks++;
   const coachHub=page.locator('.ph-hub');
+  if(width===390||width===1440)await page.screenshot({path:`/tmp/du-performance-hub-coach-${width}.png`,fullPage:true,animations:'disabled'});
   await paper(coachHub,'coach Performance Hub');
   ok(await coachHub.getByRole('button',{name:'Present workout',exact:true}).isEnabled(),'coach Hub has direct presentation');
   ok(await coachHub.getByRole('button',{name:'Print workout',exact:true}).isEnabled(),'coach Hub has direct print');
