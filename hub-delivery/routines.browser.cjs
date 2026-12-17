@@ -48,6 +48,10 @@ const {chromium}=require('playwright');
    if(audience==='private-athlete'){
     const hub=page.locator('.ph-hub'),education=hub.locator('.ph-education[data-event="400"]');
     await education.waitFor();
+    ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'greeting, mantra, routines and training appear in approved order');
+    ok(await hub.locator('.hub-athlete-compact-intro').evaluate(el=>{const css=getComputedStyle(el);return css.backgroundImage==='none'&&css.backgroundColor==='rgb(40, 81, 62)';}),'private greeting inherits website green, not black gradient');
+    ok(await hub.locator('.ph-weeks').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===4),'week navigation uses four columns');
+    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'complete dashboard fits viewport');
     ok(await hub.locator('.ph-weeks').locator('a,button').count()===6,'whole assigned duration appears in week roadmap');
     await hub.getByRole('button',{name:'W2 — unavailable'}).click();
     ok(await hub.locator('.ph-week-status').textContent().then(t=>t.includes('not available yet')),'unavailable week never opens another prescription');
