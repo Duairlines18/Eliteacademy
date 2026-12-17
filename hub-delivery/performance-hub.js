@@ -114,6 +114,7 @@
       if(coach&&actions.attendance)detail.append(button('Attendance register',actions.attendance));
     }
     select(0);
+    if(coach && actions.printWeek)panel.append(button('Print week',actions.printWeek));
     for(const item of model.toolkits||[])host.append(toolkit(item,actions.lesson));
   }
   global.DuPerformanceHub={mount,titles};
