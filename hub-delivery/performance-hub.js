@@ -107,6 +107,7 @@
       const s=sessions[i];
       buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
       status.replaceChildren();detail.replaceChildren(element('h3',s.title||'Training session'));
+      if(role==='school'||coach)detail.append(element('p',/\b(optional|extra)\b/i.test([s.requirement,s.title,s.day].join(' '))?'Optional home day':'Coached session','ph-session-kind'));
       [s.duration,s.focus,s.requirement].filter(Boolean).forEach(t=>detail.append(element('p',t)));
       const view=element('a',coach?'View coaching session →':'View workout →','hub-button ph-primary');
       view.href='#/hub/session/'+encodeURIComponent(s.id);
