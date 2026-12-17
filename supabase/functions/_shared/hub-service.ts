@@ -90,6 +90,10 @@ export async function bootstrapHub(args: any) {
       .map((a: any) => ({id:a.id,display_name:a.display_name,cohort_id:a.cohort_id,access_status:a.access_status})) : null;
   return { ...shapeBootstrap({ role: session.role, ...bundle }),
     roster,
+    historyWeeks: await repository.listPublishedWeeks?.(session.cohort_id) ?? [],
+    assignedCoaches: staff?.access_profile==='sports_director' ? await repository.assignedCoaches?.(session.cohort_id) ?? null : null,
+    toolkits: bundle.week && staff?.access_profile!=='sports_director'
+      ? await repository.assignedToolkits?.(bundle.programme.id,'cohort_id',session.cohort_id,Boolean(staff)) ?? [] : [],
     completionSummary: staff?.access_profile==='sports_director' ? await repository.schoolCompletionSummary(session.cohort_id,bundle.programme.id,bundle.cohort.current_week) : null,
     accessMode: athlete || staff ? 'identified-school' : 'shared-school',
     athlete: athlete ? { id: athlete.id, displayName: athlete.display_name, formTier: athlete.form_tier || null,
@@ -109,4 +113,11 @@ export async function saveSharedHubFeedback(args: any) {
     cohortId:session.cohort_id,weekNumber:cohort.current_week,replaceExisting:session.role === 'staff'});
   await repository.touchSession(session.id,now.toISOString());
   return result;
+}
+
+export async function schoolHistoryWeek(args: any) {
+  const { session } = await authorizeSchoolSession(args);
+  const bundle = prepareBundleForDelivery(await args.repository.loadProgrammeWeek(session.cohort_id,args.weekNumber));
+  if (!bundle?.week) throw Error(PROGRAMME_PENDING_MESSAGE);
+  return shapeBootstrap({role:session.role,...bundle});
 }

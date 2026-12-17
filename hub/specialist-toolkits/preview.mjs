@@ -1,7 +1,7 @@
 import {approach,adjustment} from '/qa/specialist-toolkits/core.mjs';
 const config={"url":"https://hiktwkdfvlujszczthdu.supabase.co","key":"sb_publishable_MKg9hNp7WuDlnK0TnlwwtQ_n8j4-dYx"};
-function boot(approach,adjustment,config){
-const app=document.getElementById("specialist-app"),status=document.getElementById("qa-status"),sb=supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+function boot(approach,adjustment,config,assigned){
+const app=document.getElementById("specialist-app"),status=document.getElementById("qa-status"),sb=assigned?null:supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const esc=x=>String(x??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const p=x=>x?`<p>${esc(x)}</p>`:"",h=(t,x)=>`<section class="hub-card"><h3>${esc(t)}</h3>${p(x)}</section>`,details=(t,x)=>`<details class="hub-card"><summary>${esc(t)}</summary>${x}</details>`,btn=(t,k,s="")=>`<button type="button" class="hub-button ${s}" data-go="${esc(k)}">${esc(t)} <span aria-hidden="true">›</span></button>`;
 const names={"100":"100m","200":"200m","400":"400m",LJ:"Long Jump",TJ:"Triple Jump"};
@@ -117,7 +117,7 @@ function render(){
  const header=`<div class="qa-top"><div><div class="eyebrow">FOUNDER QA · ${e?.id==="TJ"?"TRIPLE JUMP FLAGSHIP":"V2.1.0"}</div><h1>Specialist Toolkits</h1></div><button id="qa-signout" class="hub-button">Sign out</button></div><div class="role-toggle" aria-label="Preview role">${["coach","athlete"].map(r=>`<button type="button" data-role="${r}" aria-pressed="${role===r}">${r==="coach"?"Coach":"Athlete"} Preview</button>`).join("")}</div>`;
  let content="";
  if(pg==="catalogue"){content=`<p>Choose an event. Preview education without modifying an athlete or programme.</p><div class="tiles">${data.map(x=>`<button class="hub-card tile" data-event="${esc(x.id)}"><strong>${esc(names[x.id])}</strong><small>${esc(x.title)}</small><span aria-hidden="true">›</span></button>`).join("")}</div>`}
- else{content=`<button class="hub-button back" id="qa-back">‹ Back</button><div class="eyebrow">${esc(names[e.id])} · ${esc(role)} preview</div><h2 class="event-title">${esc(e.id==="TJ"?"Master the Art of Triple Jump":e.title)}</h2>`;
+ else{content=`<button class="hub-button back" id="qa-back">‹ Back</button><div class="eyebrow">${esc(names[e.id])} · ${esc(role)}${assigned?"":" preview"}</div><h2 class="event-title">${esc(e.id==="TJ"?"Master the Art of Triple Jump":e.title)}</h2>`;
  if(pg==="event")content+=`<p class="event-cue">${esc(e.id==="TJ"?"Run through. Stay active. Connect.":e.cue)}</p>${e.id==="TJ"?"":illustration(e.id)}<div class="tiles learning-grid">${compactMenu(e)}</div>${developmentPlan(e)}<p class="fineprint">Follow your assigned training programme.</p>`;
  else if(e.id==="TJ"){content+=flagship.screen(e,pg,route.resource)??p("Section unavailable.");}
  else if(pg==="understand"){const l=e.lesson;content+=`<h3>Learn in 3 minutes</h3>${illustration(e.id)}<section class="hub-card lesson"><h3>${esc(l.cue)}</h3>${p(l.intro)}${l.parts.map((z,i)=>`<div class="lesson-row"><b class="step-number">${i+1}</b><div><h3>${esc(z[0])}</h3>${p(z[1])}</div></div>`).join("")}<div class="takeaway"><strong>Remember</strong>${p(l.remember)}</div></section>${details(l.quiz[0],p(l.quiz[1]))}${e.teaching?.stone?h("Stone-Skip Principle",e.teaching.stone):""}${e.teaching?details("Technical guidance",list(e.teaching.guardrails)):""}${e.flights.map(f=>details(f.name,p(f.cue)+list(f.steps)+p(f.science))).join("")}${e.jump?btn("Explore Approach Simulator","visualise"):""}`}
@@ -126,17 +126,24 @@ function render(){
  else if(pg==="resource")content+=resource(e,route.resource);
  else if(pg==="champions"){content+=`<section class="hub-card lesson"><div class="eyebrow">CHAMPIONSHIP EDUCATION</div><h3>${esc(e.lesson.cue)}</h3>${p(e.lesson.remember)}${illustration(e.id)}<h3>What to watch</h3>${e.lesson.parts.map(z=>`<div class="lesson-row"><div><strong>${esc(z[0])}</strong>${p(z[1])}</div></div>`).join("")}</section>${contributors(e)}${e.race.length?races(e):""}${details("Research references · optional",p("Results alone do not establish technical measurements. Inherited references require source review.")+e.benchmarks.map(b=>details(`${b.athlete} · ${b.mark} ${b.unit}`,p(b.meet)+p(b.measurementStatus)+safeSource(b.source))).join(""))}`}
  else if(pg==="competition")content+=`<h3>Execute with composure</h3><section class="hub-card">${list(e.competition)}</section>`;
- else if(pg==="reflect")content+=`<section class="hub-card"><h3>Reflect with your coach</h3>${list(["What went well?","What felt different?","What is one priority for the next session?"])}${role==="coach"?p("Observe one pattern, choose one cue, retest and compare."):p("Discuss your answers with your coach.")}<p>Preview only — no feedback is saved.</p></section>`;
+ else if(pg==="reflect")content+=`<section class="hub-card"><h3>Reflect with your coach</h3>${list(["What went well?","What felt different?","What is one priority for the next session?"])}${role==="coach"?p("Observe one pattern, choose one cue, retest and compare."):p("Discuss your answers with your coach.")}${assigned?"":"<p>Preview only — no feedback is saved.</p>"}</section>`;
  else if(pg==="plan"){const i=route.resource===""?0:Number(route.resource),w=e.weeks[i]||e.weeks[0];content+=`<h3>Four weeks · progressive learning</h3><p class="fineprint">Education companion · your assigned training stays separate.</p><div class="week-tabs">${e.weeks.map((x,k)=>`<button data-go="plan:${k}" aria-pressed="${k===i}">W${k+1}</button>`).join("")}</div><section class="hub-card"><div class="eyebrow">WEEK ${i+1}</div><h3>${esc(w.title)}</h3>${w.resources.map((r,k)=>`<button type="button" class="resource-tile" data-go="resource:${esc(r.pathwayId)}"><span class="step-number">${k+1}</span><span><strong>${esc(r.title)}</strong><small>${esc(r.cue||r.application)}</small></span><b aria-hidden="true">›</b></button>`).join("")}</section><p class="fineprint">Choose a resource to see the teaching cues and exercises.</p>`}
  }
- app.innerHTML=header+content;
- document.getElementById("qa-signout").onclick=async()=>{++generation;data=[];await sb.auth.signOut();login("Signed out.")};
+ app.innerHTML=(assigned?'':header)+content;
+ if(assigned && pg==='understand' && e.id!=='TJ'){
+   app.insertAdjacentHTML('beforeend',details('Advanced technical guidance',e.modules.map(m=>h(m.name,m.science||m.athlete||m.goal)).join(''))+h('Video lesson · 30–45 seconds','Specialist footage in preparation.'));
+ }
+ if(!assigned)document.getElementById("qa-signout").onclick=async()=>{++generation;data=[];await sb.auth.signOut();login("Signed out.")};
  app.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{if(b.dataset.role!==role)load(b.dataset.role)});
  app.querySelectorAll("[data-event]").forEach(b=>b.onclick=()=>navigate({event:b.dataset.event,page:"event",resource:""}));
  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const [page,id]=b.dataset.go.split(":");if(page==="resource"||page==="visualise"||e.navigation.some(n=>n[0]===page))navigate({event:e.id,page,resource:id||""},page==="plan"&&route.page==="plan")});
- const back=document.getElementById("qa-back");if(back)back.onclick=()=>history.back();
+ const back=document.getElementById("qa-back");if(back && assigned && !history.state?.qa)back.remove();else if(back)back.onclick=()=>history.back();
  if(e){if(e.id==="TJ")flagship.bind(e);bindSimulator(e);bindRaces(e)}
+}
+if(assigned){
+ role=assigned.role;data=[assigned.event];route={event:assigned.event.id,page:assigned.page,resource:""};
+ render();return;
 }
 sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){++generation;login("Signed out.")}});load("coach");
 }
-if(window.supabase)boot(approach,adjustment,config);else window.addEventListener('DOMContentLoaded',()=>{if(window.supabase)boot(approach,adjustment,config);else document.getElementById('qa-status').textContent='Unable to load authentication. Please reload.'},{once:true});
+if(document.body.hasAttribute("data-assigned-toolkit"))window.renderAssignedLesson=(event,role,page)=>boot(approach,adjustment,config,{event,role,page});else if(window.supabase)boot(approach,adjustment,config);else window.addEventListener('DOMContentLoaded',()=>{if(window.supabase)boot(approach,adjustment,config);else document.getElementById('qa-status').textContent='Unable to load authentication. Please reload.'},{once:true});

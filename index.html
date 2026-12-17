@@ -2110,6 +2110,7 @@ footer,
 <!-- DU STORY NAV START --><style>#home-view .du-story-entry{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:1.5rem 0 0;color:var(--cream)}#home-view .du-story-entry>span{display:flex;flex-direction:column;gap:.35rem}#home-view .du-story-entry small{font-size:.6rem;letter-spacing:.16em;color:var(--gold-soft)}#home-view .du-story-entry strong{font:500 1.55rem var(--serif);color:var(--gold-soft)}#home-view .du-story-entry span span{font-size:.8rem;color:var(--sage);max-width:55ch}#home-view .du-story-entry>b{font-size:1.5rem;color:var(--gold-soft);min-width:44px;text-align:center}#home-view .du-story-entry:focus-visible{outline:2px solid var(--gold-soft);outline-offset:6px}#home-view .du-story-entry:hover strong{text-decoration:underline;text-underline-offset:4px}</style><!-- DU STORY NAV END --><script src="/hub-delivery/delivery.js?v=20261202-saints"></script>
 <link rel="stylesheet" href="/hub-delivery/weekly-checkins.css?v=20261112-dark"><script src="/hub-delivery/weekly-checkins.js?v=20261115-navigation"></script>
 <script src="/hub-delivery/visits.js?v=20261122"></script>
+<link rel="stylesheet" href="/hub-delivery/performance-hub.css"><script src="/hub-delivery/performance-hub.js"></script>
 <script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
 <script src="/hub-delivery/founder-parent-400m-preview.js?v=20261214-standalone"></script>
 <link rel="stylesheet" href="/hub-delivery/delivery.css?v=20261122-compact-athlete-demo">
@@ -4531,6 +4532,7 @@ document.addEventListener('click',function(e){
     const data=await authEdgePost(fn,{action:'bootstrap'});
     if(stamp!==sessionStamp()||!canApply())return false;
     HUB_STATE={
+      toolkits:data.toolkits||[],
       programme:data.programme||null,
       delivery:data.delivery||null,
       cohort:data.cohort||null,
@@ -4566,7 +4568,7 @@ document.addEventListener('click',function(e){
     try{
       const data=await edgePost(HUB_CONFIG.dataFunction,{action:'bootstrap'},{'x-du-session':s.token});
       if(stamp!==sessionStamp()||!canApply())return false;
-      HUB_STATE={programme:data.programme||null,cohort:data.cohort||null,contentStatus:data.contentStatus||null,viewer:null,athlete:data.athlete||null,staff:data.staff||null,roster:Array.isArray(data.roster)?data.roster:null,completionSummary:data.completionSummary||[],accessMode:data.accessMode||'shared-school',pathway:null,audience:null,historyWeeks:[],upcomingWeeks:[],programmeSchedule:[]};
+      HUB_STATE={toolkits:data.toolkits||[],assignedCoaches:data.assignedCoaches||null,programme:data.programme||null,cohort:data.cohort||null,contentStatus:data.contentStatus||null,viewer:null,athlete:data.athlete||null,staff:data.staff||null,roster:Array.isArray(data.roster)?data.roster:null,completionSummary:data.completionSummary||[],accessMode:data.accessMode||'shared-school',pathway:null,audience:null,historyWeeks:data.historyWeeks||[],upcomingWeeks:[],programmeSchedule:[]};
       if(Array.isArray(data.exercises)&&data.exercises.length){
         const byCode=new Map(EXERCISES.map(ex=>[ex.code,ex]));
         data.exercises.forEach(ex=>byCode.set(ex.code,{
@@ -4606,7 +4608,7 @@ document.addEventListener('click',function(e){
   function requireChoice(value,label){if(Array.isArray(value)?!value.length:!value)throw new Error('Please answer: '+label);return value;}
   function requireText(value,label,max=120){const clean=String(value||'').trim();if(!clean)throw new Error('Please enter: '+label);return clean.slice(0,max);}
   async function saveHubFeedback(feedbackType,feedback){const s=session();if(!s)throw new Error('Your Hub session has expired. Please sign in again.');if(s.mode==='account')return authEdgePost(HUB_CONFIG.accountFunctions[s.audience],{action:'save-feedback',feedbackType,feedback});return edgePost(HUB_CONFIG.dataFunction,{action:'save-feedback',feedbackType,feedback},{'x-du-session':s.token});}
-  async function loadHistoryWeek(weekNumber){const s=session();if(!s||s.mode!=='account'||!['parent','private-athlete'].includes(s.audience))throw new Error('Previous weeks are not available for this access type.');return authEdgePost(HUB_CONFIG.accountFunctions[s.audience],{action:'history',weekNumber});}
+  async function loadHistoryWeek(weekNumber){const s=session();if(s?.token && !s.mode)return edgePost(HUB_CONFIG.dataFunction,{action:"history",weekNumber},{"x-du-session":s.token});if(!s||s.mode!=='account'||!['parent','private-athlete'].includes(s.audience))throw new Error('Previous weeks are not available for this access type.');return authEdgePost(HUB_CONFIG.accountFunctions[s.audience],{action:'history',weekNumber});}
   async function loadPrivateProgrammeWeek(weekNumber){const s=session();if(!s||s.mode!=='account'||s.audience!=='private-athlete')throw new Error('That programme week is not available for this access type.');return authEdgePost(HUB_CONFIG.accountFunctions['private-athlete'],{action:'programme-week',weekNumber});}
   function mergeExercises(items){if(!Array.isArray(items)||!items.length)return;const byCode=new Map(EXERCISES.map(ex=>[ex.code,ex]));items.forEach(ex=>{const existing=byCode.get(ex.code)||{};byCode.set(ex.code,{id:ex.id||existing.id||String(ex.code||'').toLowerCase(),code:ex.code,title:ex.title||ex.name||existing.title||ex.code,category:normalizeExerciseCategories(ex.category,existing.category||[]),videoId:ex.videoId||existing.videoId||'',videoUrl:ex.videoUrl||existing.videoUrl||'',order:Number(ex.order||existing.order||0),description:ex.description||existing.description||'',purpose:ex.purpose||existing.purpose||'',coachingNote:ex.coachingCues||existing.coachingNote||'',dosage:ex.defaultDosage||existing.dosage||'',active:ex.active!==false});});EXERCISES=Array.from(byCode.values()).map(ex=>{const url=DuHubDelivery.safeVideo(ex.videoUrl,ex.videoId);return {...ex,videoUrl:url,videoId:url?ex.videoId:''};});}
   function historyBlock(){const weeks=Array.isArray(HUB_STATE.historyWeeks)?HUB_STATE.historyWeeks:[];if(!weeks.length||!['parent','private-athlete'].includes(HUB_STATE.audience))return '';return section('Previous Weeks','Published training history — read only.','<div class="hub-history-grid">'+weeks.map(w=>'<a class="hub-history-card" href="#/hub/history/'+encodeURIComponent(w.week_number)+'"><div><strong>Week '+w.week_number+(w.phase?' — '+escapeHtml(w.phase):'')+'</strong><span>'+escapeHtml(w.weekly_objective||'Published programme week')+'</span></div><span>Review →</span></a>').join('')+'</div>');}
@@ -4811,7 +4813,7 @@ document.addEventListener('click',function(e){
       (showGuided?'<button type="button" class="hub-button secondary" data-workout-mode="guided" aria-pressed="'+(mode==='guided')+'">Guided Workout</button>':'')+'</div>';
   }
 
-  function openAthleteWorkoutDemos(trigger){
+  function openAthleteWorkoutDemos(trigger,fullWorkout=false){
     if(session()?.role!=='athlete')return;
     const parentDay=HUB_STATE.audience==='parent';
     const routine=parentDay?routineCardSelection():null;
@@ -4826,6 +4828,7 @@ document.addEventListener('click',function(e){
     const items=parentDay
       ? (routine?routineCardItems(routine.card):flattenedWorkoutItems(sections).map(item=>({...item,sessionKey:workout.id})))
         .map(item=>({item,videos:athleteWorkoutDemos(item)}))
+      : fullWorkout ? flattenedWorkoutItems(deliverySections(sections).filter(section=>!/Additional movement references/i.test(section.title))).map(item=>({item,videos:athleteWorkoutDemos(item)}))
       : flattenedWorkoutItems(deliverySections(sections).filter(section=>!/Additional movement references/i.test(section.title)))
         .flatMap(item=>athleteWorkoutDemos(item).map(video=>({item,videos:[video]})));
     const dialog=document.createElement('dialog');
@@ -4855,8 +4858,8 @@ document.addEventListener('click',function(e){
         ? '<div class="hub-parent-demo-heading">'+exerciseTitle+dose+'</div>'+
           (video?'<div class="hub-parent-demo-player">'+videoStage+videoTitle+demoOptions+'</div>':'')+
           '<div class="hub-parent-demo-details">'+(video?'':'<p>No demo linked for this step.</p>')+notes+coaching+'</div>'
-        : videoStage+'<div>'+exerciseTitle+videoTitle+dose+coaching+'</div>';
-      dialog.innerHTML='<header><div><h2 id="hubPrivatePresentationTitle">Exercise demos</h2>'+
+        : videoStage+demoOptions+'<div>'+exerciseTitle+videoTitle+dose+coaching+'</div>';
+      dialog.innerHTML='<header><div><h2 id="hubPrivatePresentationTitle">'+(fullWorkout?'Present workout':'Exercise demos')+'</h2>'+
         (entry?'<p aria-live="polite">'+(index+1)+' of '+items.length+'</p>':'')+
         '</div><button type="button" class="hub-button secondary" data-presentation-close autofocus>Close</button></header>'+
         (entry?'<div class="hub-private-presentation-body'+(video?'':' no-video')+'">'+content+'</div>'+
@@ -5378,6 +5381,50 @@ document.addEventListener('click',function(e){
     root.innerHTML=shell('<div class="saints-director-view">'+pageHead('Sports Director','Programme Overview','School leadership view · '+school,'#/hub/staff')+(directorName?'<p class="school-director-greeting">Hi, '+escapeHtml(directorName)+'.</p>':'')+overview+metrics+rosterCard+participation+roadmap+sessionCards+'</div>','dashboard');
     mountSchoolAttendance();
   }
+  let requestedPresentation=null;
+  function renderPerformanceDashboard(role){
+    const p=programme(),coach=role==='coach',director=role==='director',privateAthlete=role==='private';
+    const sessions=HUB_STATE.contentStatus==='published'?trainingSessions(p).filter(s=>s.id&&!s.locked):[];
+    const current=Number(p.week);
+    const weeks=(HUB_STATE.historyWeeks||[]).filter(w=>w.week_number<current)
+      .map(w=>({number:w.week_number,href:'#/hub/history/'+w.week_number}));
+    weeks.push({number:current,current:true});
+    const next=(HUB_STATE.programmeSchedule||[]).find(w=>w.week_number===current+1&&w.published_at&&w.verification_status==='verified'&&['live','completed'].includes(w.status));
+    if(next)weeks.push({number:next.week_number,href:'#/hub/programme-week/'+next.week_number});
+    weeks.sort((a,b)=>a.number-b.number);
+    const roster=HUB_STATE.roster,staff=HUB_STATE.assignedCoaches;
+    const optional=sessions.filter(s=>/optional/i.test([s.requirement,s.title,s.day].join(' '))).length;
+    const metrics=[['Active athletes',roster?.length],['Assigned coaching staff',staff?.length],['Programme weeks',p.totalWeeks],['Coached + optional',(sessions.length-optional)+' + '+optional]];
+    const attendance=HUB_STATE.staff?'<details class="hub-field-note" id="ph-attendance"><summary>'+ (director?'Participation':'Attendance register')+'</summary><div id="schoolAttendanceRoot"></div></details>':'';
+    const reports=director?'<details class="hub-field-note"><summary>Coach allocation</summary><p>'+escapeHtml(staff?.join(', ')||'Allocation unavailable.')+'</p></details><details class="hub-field-note"><summary>Weekly delivery report</summary><p>'+escapeHtml(p.weeklyObjective)+'</p><p>'+escapeHtml((HUB_STATE.completionSummary||[]).reduce((sum,a)=>sum+Number(a.recordedItems||0),0))+' exercise completions recorded.</p></details>':'';
+    const workspace=coach?'<a href="#/hub/current-week">Coach workspace</a>':'';
+    const links=director?'':routinesShortcut()+'<div class="hub-field-links"><a href="#/hub/'+(coach?'coach-feedback':'feedback')+'">'+(coach?'Weekly coach feedback':'Athlete check-in')+'</a><a href="#/hub/library">Movement library</a>'+workspace+'</div>';
+    const notes=director?'':weeklyFocus(p.weeklyObjective)+(p.personalNote||p.coachGuidance?'<details class="hub-field-note"><summary>Coach guidance</summary><p>'+escapeHtml(p.personalNote||p.coachGuidance)+'</p></details>':'');
+    root.innerHTML=shell((!director?groupPicker():'')+'<div class="ph-hub"></div>'+attendance+reports+notes+links,'dashboard');
+    const host=root.querySelector('.ph-hub');
+    const view=s=>{location.hash='#/hub/session/'+encodeURIComponent(s.id);};
+    DuPerformanceHub.mount(host,{role,programme:p,sessions,weeks,metrics,roster,canCopy:DuHubDelivery.canCopy({audience:HUB_STATE.audience,delivery:HUB_STATE.delivery,published:HUB_STATE.contentStatus==='published',school:isSchoolReferenceViewer()}),toolkits:HUB_STATE.toolkits,
+      greeting:coach?(HUB_STATE.staff?.displayName||'Your coaching plan'):DuPremiumV2.identity(HUB_STATE).headline},{
+      view,present:s=>{requestedPresentation={action:'present',id:s.id,stamp:sessionStamp()};view(s);},
+      print:coach?s=>{requestedPresentation={action:'print',id:s.id,stamp:sessionStamp()};view(s);}:null,
+      copyText:s=>{
+        const workout=normalizeWorkoutSession(s,EXERCISES,{...p,separateWarmups:true});
+        if(!coach&&requiresGroupSelection(workout))throw Error('Training group required');
+        return athleteCopyText(s,coach?workout.sections:visibleNormalizedSections(workout));
+      },
+      attendance:HUB_STATE.staff?()=>{const target=root.querySelector('#ph-attendance');target.open=true;target.scrollIntoView();}:null,
+      lesson:(event,i,trigger)=>{
+        const dialog=document.createElement('dialog'),close=document.createElement('button'),frame=document.createElement('iframe');
+        close.textContent='Close lesson';close.onclick=()=>dialog.close();frame.title=event.title;
+        frame.onload=()=>frame.contentWindow.renderAssignedLesson(event,coach?'coach':'athlete',['understand','visualise','apply','competition','plan','reflect'][i]);
+        frame.src='/hub/specialist-toolkits/assigned.html';dialog.className='ph-lesson';
+        dialog.append(close,frame);host.append(dialog);dialog.showModal();
+        dialog.addEventListener('close',()=>{dialog.remove();trigger.focus();},{once:true});
+      }
+    });
+    if(HUB_STATE.staff)mountSchoolAttendance();
+    if(privateAthlete)void mountSpecialistQaEntry();
+  }
   function renderStaffDashboard(){
     if(HUB_STATE.staff?.accessProfile==='sports_director')return renderDirectorOverview();
     if(renderCoachCommand())return;
@@ -5799,8 +5846,12 @@ document.addEventListener('click',function(e){
     const active=session(); if(!active||!programme()){location.hash='#/hub/login';return;}
     if(hubRenderedRoute&&hubRenderedRoute!==hash)hubWorkoutDisclosures.set(hubRenderedRoute,openDisclosures());
     const canShowProgramme=()=>stillCurrent()&&Boolean(HUB_STATE.programme);
-    if(HUB_STATE.staff?.accessProfile==='sports_director'&&!['/','/staff','/athlete','/routines','/library','/current-week'].includes(route)&&!route.startsWith('/session/')&&!route.startsWith('/library/')){renderDirectorOverview();return;}
-    if(route==='/'||route==='/staff'||route==='/athlete'){active.role==='staff'?renderStaffDashboard():renderAthleteDashboard();}
+    if(HUB_STATE.staff?.accessProfile==='sports_director'&&!['/','/staff','/athlete','/routines','/library','/current-week'].includes(route)&&!route.startsWith('/history/')&&!route.startsWith('/session/')&&!route.startsWith('/library/')){renderDirectorOverview();return;}
+    if(route==='/'||route==='/staff'||route==='/athlete'){
+      if(HUB_STATE.audience==='private-athlete')renderPerformanceDashboard('private');
+      else if(isSchoolReferenceViewer())renderPerformanceDashboard(active.role==='staff'?(HUB_STATE.staff?.accessProfile==='sports_director'?'director':'coach'):'school');
+      else active.role==='staff'?renderStaffDashboard():renderAthleteDashboard();
+    }
     else if(route==='/current-week'&&active.role==='staff')renderCurrentWeek();
     else if(route.startsWith('/history/'))await renderHistoryWeek(decodeURIComponent(route.split('/')[2]||''),canShowProgramme);
     else if(route.startsWith('/programme-week/'))await renderPrivateProgrammeWeek(decodeURIComponent(route.split('/')[2]||''),route.split('/')[3]==='day'?route.split('/')[4]:undefined,canShowProgramme);
@@ -5808,7 +5859,17 @@ document.addEventListener('click',function(e){
     else if(route==='/routines')renderRoutines();
     else if(route.startsWith('/routines/day/'))renderRoutineCard();
     else if(route==='/routines/air-zim'&&HUB_STATE.contentStatus==='published')renderAssignedAirZim('#/hub/routines');
-    else if(route.startsWith('/session/'))renderSession(route.split('/')[2]);
+    else if(route.startsWith('/session/')){
+      renderSession(route.split('/')[2]);
+      const intent=requestedPresentation;requestedPresentation=null;
+      if(intent && intent.stamp===sessionStamp() && intent.id===currentWorkoutSessionId()){
+        if(active.role==='staff')root.querySelector('#du-coach-command-root [data-action="'+intent.action+'"]')?.click();
+        else {
+          const trigger=root.querySelector('[data-private-present]');
+          if(trigger)openAthleteWorkoutDemos(trigger,true);
+        }
+      }
+    }
     else if(route.startsWith('/athlete-profile/')&&active.role==='staff')renderStaffDashboard();
     else if(route==='/programme-notes'&&active.role==='staff')renderProgrammeNotes();
     else if(route==='/coach-feedback'&&active.role==='staff')renderCoachFeedback();

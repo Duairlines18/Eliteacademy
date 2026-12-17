@@ -44,7 +44,8 @@ export async function bootstrapPrivateAthlete({user,repository}:any){
   const historyWeeks=await accountHistory(athlete,repository);
   const programmeSchedule=await accountSchedule(athlete,repository);
   const upcomingWeeks=programmeSchedule.filter((w:any)=>w.week_number>athlete.current_week);
-  return {...shapePrivateAthleteBootstrap(athlete,bundle),historyWeeks,upcomingWeeks,programmeSchedule};
+  const toolkits = bundle.week ? await repository.assignedToolkits?.(bundle.programme.id,'athlete_id',athlete.id,false) ?? [] : [];
+  return {...shapePrivateAthleteBootstrap(athlete,bundle),historyWeeks,upcomingWeeks,programmeSchedule,toolkits};
 }
 export async function savePrivateAthleteFeedback({user,input,feedbackType='athlete_weekly',repository}:any){
   const athlete=await athleteFor(user,repository);

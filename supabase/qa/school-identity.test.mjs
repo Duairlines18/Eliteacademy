@@ -44,3 +44,18 @@ test('sports director receives a read-only overview and cannot submit coaching f
  const data=await bootstrapHub({token:'synthetic-session-token',repository:f.repository,cryptoPort,now});assert.equal(data.staff.accessProfile,'sports_director');assert.ok(Array.isArray(data.completionSummary));
  const {saveSharedHubFeedback}=await import('../functions/_shared/hub-service.ts');await assert.rejects(saveSharedHubFeedback({token:'synthetic-session-token',repository:f.repository,cryptoPort,now,input:{}}),/read.only/i);
 });
+
+test('published toolkit selection follows the authenticated cohort and staff role',async()=>{
+  for(const role of ['athlete','staff','director']){
+    const f=fixture(1,role==='athlete'?'athlete':'staff');
+    if(role==='director') f.staff.access_profile='sports_director';
+    const pending=await f.repository.loadCurrentProgramme();
+    f.repository.loadCurrentProgramme=async()=>({...pending,week:{week_number:1,status:'live',verification_status:'verified',published_at:now.toISOString()}});
+    f.repository.schoolCompletionSummary=async()=>[];
+    const selections=[];
+    f.repository.assignedToolkits=async(...args)=>{selections.push(args);return [{id:'400'}];};
+    const result=await bootstrapHub({token:'synthetic-session-token',repository:f.repository,cryptoPort,now});
+    assert.deepEqual(selections,role==='director'?[]:[['programme','cohort_id','school',role==='staff']]);
+    assert.equal(result.toolkits.length,role==='director'?0:1);
+  }
+});

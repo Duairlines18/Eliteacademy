@@ -1,0 +1,28 @@
+.ph-hub{max-width:48rem;margin-inline:auto;color:var(--hub-text);background:var(--hub-bg);padding:clamp(.85rem,3vw,1.6rem);border-radius:1rem}
+.ph-hub h1,.ph-hub h2,.ph-hub h3{font-family:inherit;line-height:1.22;margin:.7em 0 .45em}
+.ph-hub header h2,.ph-cue,.ph-kicker,.ph-metrics strong{color:var(--gold-soft)}
+.ph-panel{border:1px solid var(--hub-line);border-radius:1rem;padding:1rem}
+.ph-hub button,.ph-tabs a{font:inherit;color:inherit;background:transparent;padding:.55rem .75rem;min-height:44px;border:1px solid var(--hub-line);border-radius:.65rem;cursor:pointer}
+.ph-tabs{display:flex;flex-wrap:wrap;gap:.3rem;margin:.65rem 0}
+.ph-tabs>*{flex:1 1 3rem;text-align:center;text-decoration:none}
+.ph-tabs [aria-current],.ph-tabs [aria-pressed=true]{background:var(--hub-panel-2);font-weight:700}
+.ph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.ph-panel section>button,.ph-panel>button{width:100%;margin:.35rem 0}
+.ph-panel .ph-primary{background:var(--hub-panel-2);font-weight:700}
+.ph-panel p:empty{display:none}
+.ph-grid small,.ph-grid strong{display:block}
+.ph-grid small{color:var(--hub-muted)}
+.ph-education .ph-grid button,.ph-metrics>div{padding:.9rem;text-align:left;background:var(--hub-panel);border-radius:.65rem}
+.ph-education .ph-grid svg{width:1.4rem;margin-bottom:.4rem;stroke:var(--gold-soft);fill:none;stroke-width:1.6}
+.ph-illustration{position:relative;width:min(90%,26rem);margin:1rem auto;color:var(--gold-soft)}
+.ph-illustration svg{display:block;width:100%;fill:none;stroke:currentColor;stroke-width:2}
+.ph-illustration b{position:absolute;inset:0;display:grid;place-items:center;font-size:1.4rem}
+.ph-cue{text-align:center}
+.ph-hub textarea{width:100%}
+.ph-lesson{width:min(96vw,52rem);height:90vh;max-height:90dvh;background:var(--hub-bg);color:var(--hub-text);border:1px solid var(--hub-line);padding:.75rem}
+.ph-lesson iframe{width:100%;height:calc(100% - 3rem);border:0}
+.ph-count{display:block;color:var(--hub-muted);margin:.5rem 0}
+.ph-panel .ph-tabs a:not([href]){cursor:default}
+.ph-tabs button[aria-pressed=true],.ph-tabs a[aria-current]{border-color:var(--hub-gold,var(--gold-soft))}
+.ph-education,.ph-metrics{margin-block:1rem}
+.ph-hub button:focus-visible,.ph-tabs a:focus-visible{outline:2px solid var(--hub-gold,var(--gold-soft));outline-offset:2px}
