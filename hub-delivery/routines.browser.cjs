@@ -42,11 +42,11 @@ const {chromium}=require('playwright');
   });
   ok(brand.background==='rgb(32, 71, 53)'&&brand.body.includes('Inter'),`${audience}/${role}: inherits academy green and Inter`);
   if(audience==='parent'||audience==='private-athlete'){
-   const day=page.getByRole('navigation',{name:'Choose training day'}).locator('a[href="#/hub/session/d1"]');
+   const day=audience==='parent'?page.getByRole('navigation',{name:'Choose training day'}).locator('a[href="#/hub/session/d1"]'):page.locator('.ph-hub a[href="#/hub/session/d1"]');
    await day.waitFor();
    ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(40, 81, 62)'),`${audience}: workout card uses the academy panel green`);
    await day.hover();
-   if(audience==='parent')ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(49, 92, 71)'&&getComputedStyle(el).borderTopColor==='rgb(199, 162, 90)'),'parent workout card uses academy green and gold on hover');
+   ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(49, 92, 71)'&&getComputedStyle(el).borderTopColor==='rgb(199, 162, 90)'),`${audience}: workout action uses academy green and gold on hover`);
   }
   await shortcut.click();
   await page.locator('.hub-main h1').filter({hasText:'Your Routines'}).waitFor();
@@ -54,7 +54,7 @@ const {chromium}=require('playwright');
   ok(!await page.locator('.hub-main').innerText().then(t=>t.includes('Scheduled Strength')),`${audience}/${role}: no scheduled training in routines list`);
   await page.locator('.hub-card').filter({hasText:'Standard Warm-Up'}).click();
   await page.locator('.hub-main h1').filter({hasText:'Standard Warm-Up'}).waitFor();
-  ok(await page.locator('[aria-label="Choose training day"]').count()===0,`${audience}/${role}: no Day picker in routine`);
+  ok(await page.locator('[aria-label="Choose training day"], [aria-label="Training days"]').count()===0,`${audience}/${role}: no Day picker in routine`);
   ok(await page.locator('.hub-main').innerText().then(t=>t.includes('2 x 8')),`${audience}/${role}: assigned dose preserved`);
   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${audience}/${role}/${width}: fits viewport`);
   const routineDisclosure=page.locator('[data-athlete-inline-demo]');
@@ -89,7 +89,7 @@ const {chromium}=require('playwright');
    await demo.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByText('1/1 complete',{exact:true}).waitFor();
    ok(completionWrites===1,'routine completion uses existing persistence');
-   ok(await page.locator('[aria-label="Choose training day"]').count()===0,'completion keeps routine navigation');
+   ok(await page.locator('[aria-label="Choose training day"], [aria-label="Training days"]').count()===0,'completion keeps routine navigation');
   }else if(role==='athlete'){
    const launch=page.getByRole('button',{name:'Full-screen demos',exact:true});
    await launch.click();
@@ -115,7 +115,7 @@ const {chromium}=require('playwright');
   if(role==='staff'){await page.locator('.ducc [data-day]').first().waitFor();}
   else {
    await page.getByRole('link',{name:'← Back to Week',exact:true}).waitFor();
-   ok(await page.locator('[aria-label="Choose training day"] a').count()===0,'workout has no sibling day cards');
+   ok(await page.locator('[aria-label="Choose training day"] a, [aria-label="Training days"] button').count()===0,'workout has no sibling day cards');
    if(audience==='parent'||audience==='private-athlete'){
     const heading=page.locator('.hub-athlete-session-title h1');
     ok(await heading.evaluate(el=>getComputedStyle(el).fontFamily.includes('Playfair Display')&&getComputedStyle(el).color==='rgb(220, 195, 140)'),`${audience}: workout title uses the academy display font and gold`);

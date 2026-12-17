@@ -59,8 +59,17 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
   await page.goto(base+'/#/hub/athlete');
   await page.getByRole('heading',{name:'Hi, Synthetic',exact:true}).waitFor();
   const main=page.locator('.hub-main');
+  if(parent){
   assert.deepEqual(await main.locator('h1, .hub-premium-standard, .hub-parent-week-focus, [aria-label="Choose training day"]').evaluateAll(nodes=>nodes.map(node=>node.tagName==='H1'?'greeting':node.classList.contains('hub-premium-standard')?'standard':node.classList.contains('hub-parent-week-focus')?'focus':'days')),['greeting','standard','focus','days']);
   ok(await main.getByRole('heading',{name:'Choose a training day',exact:true}).isVisible(),'the athlete can choose a day directly');
+  }else{
+   const hub=main.locator('.ph-hub');
+   ok(await hub.getByRole('heading',{name:'Your Training',exact:true}).isVisible(),'private athlete has a training-first dashboard');
+   const days=hub.getByRole('group',{name:'Training days'});
+   ok(await days.getByRole('button').count()===sessions.length,'every prescribed private day has a selector');
+   ok(await days.getByRole('button',{name:'Day 1',exact:true}).getAttribute('aria-pressed')==='true','first training day selected on entry');
+   ok(await main.locator('.hub-premium-standard').isVisible()&&await main.locator('.hub-parent-week-focus').isVisible(),'private athlete retains academy standard and weekly objective');
+  }
   ok(!(await main.innerText()).includes('Parent access:'),'training view uses athlete-first language');
   const trainingCards=main.locator('.hub-parent-session-card');
   const coachInstructions=scope=>scope.getByText('Coach instructions',{exact:true});
@@ -75,11 +84,11 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
     await page.getByRole('link',{name:'← Back to Week',exact:true}).click();
    }
   }
-  const trainingCard=trainingCards.first();
+  const trainingCard=parent?trainingCards.first():main.locator('.ph-hub').getByRole('link',{name:'View workout →',exact:true});
   await trainingCard.click();
   ok(page.url().endsWith('/session/'+day.id),'training card opens the selected day');
   await page.locator('[data-private-present]').waitFor();
-  ok(await page.locator('[aria-label="Choose training day"]').count()===0,'selected workout has no other day cards');
+  ok(await page.locator('[aria-label="Choose training day"], [aria-label="Training days"]').count()===0,'selected workout has no other day cards');
   await page.getByRole('link',{name:'← Back to Week',exact:true}).waitFor();
   if(!parent){
    await page.getByRole('button',{name:'Copy workout',exact:true}).click();
@@ -135,7 +144,9 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    await presentation.waitFor({state:'detached'});
    ok(completions.size===0,'viewing demos leaves completion untouched');
    await page.getByRole('link',{name:'← Back to Week',exact:true}).click();
-   await main.locator('.hub-parent-session-card').filter({hasText:'Second assigned workout'}).click();
+   await main.getByRole('group',{name:'Training days'}).getByRole('button',{name:'Day 2',exact:true}).click();
+   ok(await main.locator('.ph-panel h3').textContent()==='Second assigned workout','second selected day has the assigned title');
+   await main.locator('.ph-hub').getByRole('link',{name:'View workout →',exact:true}).click();
    await options.getByRole('button',{name:'Full-screen demos',exact:true}).click();
    const secondWorkout=new URL(page.url()).hash;
    const next=presentation.getByRole('button',{name:'Next',exact:true});

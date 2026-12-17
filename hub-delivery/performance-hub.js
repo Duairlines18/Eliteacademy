@@ -48,6 +48,7 @@
   function mount(host, model, actions) {
     const {programme:p, sessions, role}=model;
     const coach=role==='coach', director=role==='director';
+    host.dataset.role=role;
     const intro=element('header',null,'hub-athlete-compact-intro');
     intro.append(element('h1',director?'Programme Overview':coach&&model.greeting!=='Your coaching plan'&&!/^Hi, /i.test(model.greeting)?'Hi, '+model.greeting:model.greeting),element('h2',p.title),element('p',p.sport));
     host.replaceChildren(intro);
@@ -70,9 +71,13 @@
     }
     panel.append(weeks);
     if(sessions.length)panel.append(element('small',sessions.length+' prescribed '+(sessions.length===1?'session':'sessions'),'ph-count'));
+    if(role==='school'||coach){
+      const optional=sessions.filter(s=>/\b(optional|extra)\b/i.test([s.requirement,s.title,s.day].join(' '))).length;
+      panel.append(element('p',(sessions.length-optional)+' coached · '+optional+' optional','ph-school-count'));
+    }
     if(director){
       if(p.weeklyObjective)panel.append(element('p',p.weeklyObjective));
-      sessions.forEach((s,i)=>panel.append(button('Day '+(i+1)+' · '+s.title,()=>actions.view(s))));
+      sessions.forEach((s,i)=>{const a=element('a','Day '+(i+1)+' · '+s.title,'hub-button secondary ph-director-session');a.href='#/hub/session/'+encodeURIComponent(s.id);panel.append(a);});
       if(Array.isArray(model.roster)){
         const roster=element('ul');
         model.roster.forEach(person=>roster.append(element('li',person.display_name)));
@@ -80,8 +85,8 @@
       }
       return;
     }
-    if(!sessions.length){panel.append(element('p','No published training days.'));return;}
-    const days=element('div',null,'ph-tabs');days.setAttribute('aria-label','Training days');
+    if(!sessions.length){panel.append(element('p','No published training days.'));for(const item of model.toolkits||[])host.append(toolkit(item,actions.lesson));return;}
+    const days=element('div',null,'ph-tabs');days.setAttribute('role','group');days.setAttribute('aria-label','Training days');
     const detail=element('section'),status=element('p');status.setAttribute('role','status');
     const buttons=sessions.map((s,i)=>button('Day '+(i+1),()=>select(i)));
     days.append(...buttons);panel.append(days,detail,status);
@@ -115,6 +120,10 @@
     }
     select(0);
     if(coach && actions.printWeek)panel.append(button('Print week',actions.printWeek));
+    if(coach&&Array.isArray(model.roster)){
+      const roster=element('ul');model.roster.forEach(person=>roster.append(element('li',person.display_name||person.displayName||'Athlete')));
+      host.append(disclosure('Athlete roster',roster));
+    }
     for(const item of model.toolkits||[])host.append(toolkit(item,actions.lesson));
   }
   global.DuPerformanceHub={mount,titles};
