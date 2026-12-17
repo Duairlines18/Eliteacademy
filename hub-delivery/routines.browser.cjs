@@ -44,6 +44,7 @@ const {chromium}=require('playwright');
   if(audience==='parent'||audience==='private-athlete'){
    const day=audience==='parent'?page.getByRole('navigation',{name:'Choose training day'}).locator('a[href="#/hub/session/d1"]'):page.locator('.ph-hub a[href="#/hub/session/d1"]');
    await day.waitFor();
+   if(audience==='private-athlete')await page.screenshot({path:`/tmp/du-performance-hub-private-athlete-${width}.png`,fullPage:true,animations:'disabled'});
    ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(40, 81, 62)'),`${audience}: workout card uses the academy panel green`);
    await day.hover();
    ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(49, 92, 71)'&&getComputedStyle(el).borderTopColor==='rgb(199, 162, 90)'),`${audience}: workout action uses academy green and gold on hover`);
