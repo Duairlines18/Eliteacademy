@@ -200,6 +200,8 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await readable(page.locator('#school-send'),'technique review submit action');
   await page.getByRole('link',{name:'Coach workspace',exact:true}).click();
   const quick=page.locator('.school-cockpit-start');
+  // Route changes mount Coach Command asynchronously; wait for the real workspace, not a fixed delay.
+  await quick.waitFor({state:'visible'});
   ok(await quick.isVisible(),'prototype quick actions visible');
   ok(await quick.locator('.school-cockpit-metrics>div').count()===2,'two summary tiles');
   ok(await quick.getByRole('button',{name:'Open workout',exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(144, 26, 45)'),'scarlet primary action');
