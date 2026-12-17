@@ -39,6 +39,10 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    ok(await dayButtons.count()===3,'two coached days and optional home day');
    ok(await hub.locator('.ph-school-count').innerText().then(t=>t.includes('2 coached')&&t.includes('1 optional')),'athlete has live coached and optional session count');
    const education=hub.locator('.ph-education[data-event="TJ"]');
+   ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'school athlete follows approved intro and training order');
+   await readable(hub.locator('.hub-athlete-compact-intro h2'),'school programme title');
+   await readable(hub.locator('.hub-premium-standard h2'),'school mantra');
+   ok(await hub.locator('.ph-weeks').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===4),'school uses four week columns');
    ok(await hub.locator('.ph-panel + .ph-education').count()===1,'assigned triple jump education directly follows athlete training');
    ok(await education.getByRole('heading',{name:'Develop your movement',exact:true}).isVisible(),'school movement education heading');
    assert.deepEqual(await education.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
@@ -205,6 +209,9 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();checks++;
   const coachHub=page.locator('.ph-hub');
   const coachEducation=coachHub.locator('.ph-education[data-event="TJ"]');
+  ok(await coachHub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'coach follows approved intro and training order');
+  await readable(coachHub.locator('.hub-athlete-compact-intro h2'),'coach programme title');
+  await readable(coachHub.locator('.hub-premium-standard h2'),'coach mantra');
   ok(await coachHub.locator('.ph-panel + .ph-education').count()===1,'coach education directly follows coaching plan');
   assert.deepEqual(await coachEducation.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
   if(width===390||width===1440){
