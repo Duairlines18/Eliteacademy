@@ -23,23 +23,30 @@
   }
   function illustration(event) {
     const box = element('div', null, 'ph-illustration');
-    if (event === '400' || event === '800') {
-      box.innerHTML = '<svg viewBox="0 0 320 112" aria-hidden="true">'+[0,5,10,15,20].map(n=>'<rect x="'+(12+n)+'" y="'+(6+n)+'" width="'+(296-2*n)+'" height="'+(98-2*n)+'" rx="'+(49-n)+'"/>').join('')+'<path d="M164 103h63l-7-5m7 5-7 5"/></svg>';
+    if (event === '400') {
+      box.innerHTML = '<svg viewBox="0 0 320 125" aria-hidden="true"><rect class="ph-track-outer" x="39" y="14" width="242" height="97" rx="48"/>'+[0,1,2,3].map(n=>'<rect class="ph-track-lane" x="'+(44+n*5)+'" y="'+(19+n*5)+'" width="'+(232-10*n)+'" height="'+(87-10*n)+'" rx="'+(43-5*n)+'"/>').join('')+'<rect class="ph-track-infield" x="64" y="39" width="192" height="47" rx="23"/><path d="M160 106H232 M224 101L232 106L224 111"/></svg>';
       box.append(element('b',event+'m'));
+    } else if (event === 'TJ') {
+      box.innerHTML='<svg viewBox="0 0 320 115" aria-hidden="true"><path class="ph-ground" d="M8 91H312"/><path d="M16 89Q57 8 99 89 M114 89Q155 3 197 89"/><path stroke-dasharray="6 4" d="M212 89Q255 0 297 89"/>'+[16,114,212].map(x=>'<circle class="ph-contact" cx="'+x+'" cy="89" r="4"/>').join('')+'</svg>';
     } else {
       const lines = {TJ:'M6 84Q52 4 94 84Q133 21 170 84Q225 -4 289 84',LJ:'M6 84H99Q177 -14 289 84','100':'M6 84Q45 83 100 46T289 22','200':'M6 84Q30 6 117 26T289 50'};
       box.innerHTML='<svg viewBox="0 0 300 100" aria-hidden="true"><path d="M4 85h290"/><path d="'+(lines[event]||'M6 84Q56 4 103 84Q151 4 198 84Q247 4 293 84')+'"/></svg>';
     }
     return box;
   }
-  function toolkit(data, openLesson) {
+  function toolkit(data, openLesson, role) {
     const section=element('section',null,'ph-education');
-    section.append(element('h2',data.title),illustration(data.id),element('p',data.cue,'ph-cue'));
+    section.dataset.event=data.id;
+    const eventName=({400:'400m',100:'100m',200:'200m',LJ:'long jump',TJ:'triple jump'})[data.id]||data.title;
+    const schoolMovement=(role==='school'||role==='coach')&&data.id==='TJ';
+    section.append(element('h2',schoolMovement?'Develop your movement':role==='coach'?'Develop your coaching: '+eventName:'Develop your '+eventName),element('p',schoolMovement?'Plyometrics & explosive power':data.title,'ph-event-title'),illustration(data.id),element('p',schoolMovement?'Control. React. Connect.':data.cue,'ph-cue'));
+    const descriptions=data.id==='400'?['Learn the event','See the race',...captions.slice(2)]:captions;
     const grid=element('div',null,'ph-grid');
     titles.forEach((title,i)=>{
       const b=button('',()=>openLesson(data,i,b));
       b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>';
-      b.append(element('strong',title),element('small',captions[i]));
+      b.append(element('strong',title),element('small',descriptions[i]));
+      if(Array.isArray(data.navigation)&&!data.navigation.some(n=>n[0]===['understand','visualise','apply','competition','plan','reflect'][i])){b.disabled=true;b.setAttribute('aria-label',title+' — not available in this edition');}
       grid.append(b);
     });
     section.append(grid);
@@ -63,13 +70,16 @@
       host.append(metrics);
     }
     host.append(panel);
-    const weeks=element('nav',null,'ph-tabs');weeks.setAttribute('aria-label','Published weeks');
-    for(const week of model.weeks){
-      const a=element('a','W'+week.number);
-      if(week.current)a.setAttribute('aria-current','page');else a.href=week.href;
-      weeks.append(a);
+    const weeks=element('nav',null,'ph-tabs ph-weeks');weeks.setAttribute('aria-label','Programme weeks');
+    const weekStatus=element('p',null,'ph-week-status');weekStatus.setAttribute('role','status');
+    const available=new Map(model.weeks.map(w=>[Number(w.number),w]));
+    const count=Math.max(Number(p.totalWeeks)||0,...available.keys(),1);
+    for(let number=1;number<=count;number++){
+      const week=available.get(number);
+      if(week?.current||week?.href){const a=element('a','W'+number);if(week.current)a.setAttribute('aria-current','page');else a.href=week.href;weeks.append(a);}
+      else {const b=button('W'+number,()=>{weekStatus.textContent='Week '+number+' is not available yet. Only published, assigned training can be opened.';});b.className='ph-week-unavailable';b.setAttribute('aria-label','W'+number+' — unavailable');weeks.append(b);}
     }
-    panel.append(weeks);
+    panel.append(weeks,weekStatus);
     if(sessions.length)panel.append(element('small',sessions.length+' prescribed '+(sessions.length===1?'session':'sessions'),'ph-count'));
     if(role==='school'||coach){
       const optional=sessions.filter(s=>/\b(optional|extra)\b/i.test([s.requirement,s.title,s.day].join(' '))).length;
@@ -85,10 +95,10 @@
       }
       return;
     }
-    if(!sessions.length){panel.append(element('p','No published training days.'));for(const item of model.toolkits||[])host.append(toolkit(item,actions.lesson));return;}
-    const days=element('div',null,'ph-tabs');days.setAttribute('role','group');days.setAttribute('aria-label','Training days');
+    if(!sessions.length){panel.append(element('p','No published training days.'));for(const item of model.toolkits||[])host.append(toolkit(item,actions.lesson,role));return;}
+    const days=element('div',null,'ph-tabs ph-days');days.setAttribute('role','group');days.setAttribute('aria-label','Training days');
     const detail=element('section'),status=element('p');status.setAttribute('role','status');
-    const buttons=sessions.map((s,i)=>button('Day '+(i+1),()=>select(i)));
+    const buttons=sessions.map((s,i)=>{const b=button('',()=>select(i));b.setAttribute('aria-label','Day '+(i+1));b.append(element('small','Day'),element('strong',i+1));return b;});
     days.append(...buttons);panel.append(days,detail,status);
     async function copy(list) {
       status.replaceChildren();
@@ -121,11 +131,11 @@
     }
     select(0);
     if(coach && actions.printWeek)panel.append(button('Print week',actions.printWeek));
+    for(const item of model.toolkits||[])host.append(toolkit(item,actions.lesson,role));
     if(coach&&Array.isArray(model.roster)){
       const roster=element('ul');model.roster.forEach(person=>roster.append(element('li',person.display_name||person.displayName||'Athlete')));
       host.append(disclosure('Athlete roster',roster));
     }
-    for(const item of model.toolkits||[])host.append(toolkit(item,actions.lesson));
   }
   global.DuPerformanceHub={mount,titles};
 })(globalThis);
