@@ -24,3 +24,11 @@ test('large supported weekly paste is retained and validated without truncating 
  assert.equal(r.days[0].blocks[0].content.items.length,50);
  assert.ok(r.days[0].blocks[0].content.items[49].endsWith('a'.repeat(500)));
 });
+
+test('labeled paste creates ordered phases while explicit block headings remain authoritative',()=>{
+ const input=['Programme: Rhythm','Tuesday','Warm-up: Jog 5 minutes','Run: 6 × 200m — 35 seconds — rest 2 minutes','Cooldown: Easy jog','Feedback: Log times'].join('\n');
+ const result=parseProgramme(input,[e]);assert.deepEqual(result.days[0].blocks.map(b=>b.title),['Warm-up','Main session','Cool-down','Session feedback']);
+ assert.deepEqual(result.days[0].blocks.flatMap(b=>b.content.items),['Warm-up: Jog 5 minutes','Run: 6 × 200m — 35 seconds — rest 2 minutes','Cooldown: Easy jog','Feedback: Log times']);
+ const explicit=parseProgramme(['Programme: Strength','Wednesday','Block: Preparation','Warm-up: Easy movement','Exercise: EX1 | 2 × 8','Block: Main session','Run: Easy'].join('\n'),[e]);
+ assert.deepEqual(explicit.days[0].blocks.map(b=>b.title),['Preparation','Preparation','Main session']);
+});

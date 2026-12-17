@@ -61,24 +61,27 @@ export function parseProgramme(raw,catalog){
   return compile(data,catalog);
  }
  const input={phase:'',dates:'',objective:'',days:[]};
- let day=null,block=null,section='Session prescription';
+ let day=null,block=null,section=null;
  for(const [i,line] of raw.split(/\r?\n/).entries()){
   const value=line.trim().replace(/^#{1,6}\s+/,'').replace(/^[-•]\s+/,'');if(!value)continue;
   let m=value.match(/^(Programme|Week title|Phase|Dates|Objective):\s*(.*)$/i);
   if(m&&!day){const field=/dates/i.test(m[1])?'dates':/objective/i.test(m[1])?'objective':'phase';if(input[field])fail('Line '+(i+1)+': duplicate '+field);input[field]=m[2];continue;}
   m=value.match(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(?:\s*[:—–-]\s*(.*))?$/i);
-  if(m){day={day:m[1],title:m[2]||m[1],blocks:[]};input.days.push(day);block=null;section='Session prescription';continue;}
+  if(m){day={day:m[1],title:m[2]||m[1],blocks:[]};input.days.push(day);block=null;section=null;continue;}
   if(!day)fail('Line '+(i+1)+': enter a programme title and weekday heading first.');
   m=value.match(/^Block:\s*(.+)$/i);if(m){section=m[1];block=null;continue;}
   m=value.match(/^Exercise:\s*(.+)$/i);
   if(m){
    const cells=m[1].split('|').map(trim);if(cells.length<2||cells.length>6)fail('Line '+(i+1)+': Exercise: name or code | dosage | rest | cues | equipment | alternative');
-   if(!block||!block.exercises){block={title:section,exercises:[]};day.blocks.push(block);}
+   const title=section||'Exercises';
+   if(!block||!block.exercises||block.title!==title){block={title,exercises:[]};day.blocks.push(block);}
    block.exercises.push({exercise:cells[0],dosage:cells[1],rest:cells[2]??'',cues:cells[3]??'',equipment:cells[4]??'',alternative:cells[5]??''});continue;
   }
   m=value.match(/^(Instruction|Run|Recovery|Feedback|Warm-up|Cooldown):\s*(.+)$/i);
   if(m){
-   if(!block||!block.instructions){block={title:section,instructions:[]};day.blocks.push(block);}
+   const label=m[1].toLowerCase();
+   const title=section||({'warm-up':'Warm-up',run:'Main session',recovery:'Recovery',cooldown:'Cool-down',feedback:'Session feedback'}[label]||'Session prescription');
+   if(!block||!block.instructions||block.title!==title){block={title,instructions:[]};day.blocks.push(block);}
    block.instructions.push(m[1].toLowerCase()==='instruction'?m[2]:m[1]+': '+m[2]);continue;
   }
   fail('Line '+(i+1)+': label this as Exercise, Instruction, Run, Recovery or Feedback. No content was discarded.');
@@ -94,5 +97,12 @@ Run: 30 minutes at conversational pace.
 Block: Mobility
 Exercise: MOB01 | 2 × 8/side | 30 sec | Move slowly from the hips.
 Tuesday — Rhythm
-Run: 6 × 200m at the approved target time.
+Block: Warm-up
+Warm-up: Easy jog for 5 minutes.
+Block: Main session
+Run: 6 × 200m — approved target time — prescribed recovery.
+Block: Cool-down
+Cooldown: Easy jog.
+Block: Session feedback
+Feedback: Log your times.
 `;
