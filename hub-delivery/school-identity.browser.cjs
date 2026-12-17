@@ -49,7 +49,9 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
      await tile.click();
      const lesson=hub.locator('.ph-lesson');
      await lesson.frameLocator('iframe').locator('#specialist-app .event-title').waitFor();
-     ok(!(await lesson.frameLocator('iframe').locator('#specialist-app').innerText()).includes('Coach private'),'athlete lesson excludes coach-only guidance');
+     const lessonApp=lesson.frameLocator('iframe').locator('#specialist-app');
+     ok(!(await lessonApp.textContent()).includes('Coach private'),'athlete lesson excludes coach-only guidance, including collapsed content');
+     ok(await lessonApp.getByText('Observation and intervention',{exact:true}).count()===0,'athlete never receives the coach observation disclosure');
      await lesson.getByRole('button',{name:'Close lesson'}).click();
      await lesson.waitFor({state:'detached'});
     }
@@ -209,7 +211,10 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    await coachEducation.getByRole('button',{name:/^Apply/}).click();
    const lesson=coachHub.locator('.ph-lesson');
    await lesson.frameLocator('iframe').locator('#specialist-app .event-title').waitFor();
-   ok(await lesson.frameLocator('iframe').locator('#specialist-app').innerText().then(t=>t.includes('coach')),'coach opens coach edition');
+   const coachObservation=lesson.frameLocator('iframe').getByText('Observation and intervention',{exact:true});
+   await coachObservation.waitFor();
+   await coachObservation.click();
+   ok(await lesson.frameLocator('iframe').getByText('Coach private',{exact:true}).isVisible(),'coach edition renders actual coach-only observation guidance');
    await lesson.getByRole('button',{name:'Close lesson'}).click();
    await lesson.waitFor({state:'detached'});
   }
