@@ -44,10 +44,11 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    await readable(page.locator('.hub-athlete-compact-intro h1'),'athlete name');
    await readable(page.locator('.hub-parent-week-focus p'),'weekly objective');
    await readable(page.locator('.hub-premium-standard h2'),'academy standard');
-   for(const [i,title] of ['Movement foundations','Capacity and control','Optional home day'].entries()){
+   for(const [i,title] of ['Movement foundations','Capacity and control','Optional technique and recovery'].entries()){
     await dayButtons.nth(i).click();
     ok(await dayButtons.nth(i).getAttribute('aria-pressed')==='true','correct school day selected');
-    ok((await hub.locator('.ph-panel h3').innerText()).includes(title),'school day shows assigned purpose: '+title);
+    ok((await hub.locator('.ph-panel h3').innerText()).trim()===title,'school day shows exact assigned purpose: '+title);
+    ok((await hub.locator('.ph-session-kind').innerText()).trim()===(i===2?'Optional home day':'Coached session'),'school day retains correct coached or optional designation');
     ok(await dayButtons.nth(i).evaluate(el=>getComputedStyle(el).backgroundImage==='none'&&getComputedStyle(el).borderTopColor==='rgb(144, 26, 45)'),'selected school day retains solid school scarlet');
     await readable(hub.locator('.ph-panel h3'),'training day title');
     ok(await hub.getByRole('link',{name:'View workout →',exact:true}).getAttribute('href')==='#/hub/session/fixture-day-'+(i+1),'school day opens exact assigned route');
