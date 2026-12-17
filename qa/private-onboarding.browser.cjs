@@ -5,13 +5,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright');
 (async()=>{
  const {handlePrivateAthleteRequest}=await import('../supabase/functions/_shared/private-athlete-handler.ts');
+ const {PERFORMANCE_HUB_PRIVATE_PILOT_ATHLETE}=await import('../supabase/functions/_shared/performance-hub-pilot.ts');
  const server=http.createServer((req,res)=>{try{let file=path.join(process.cwd(),decodeURIComponent(req.url.split('?')[0]));if(req.url==='/')file=path.join(file,'index.html');res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base=`http://127.0.0.1:${server.address().port}`;
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}: {})});
  let checks=0;const check=(value,message)=>{assert.ok(value,message);checks++;};
  try{for(const width of [390,1440]){
-  let athlete={id:'synthetic-athlete',athlete_user_id:'synthetic-user',full_name:'Test Athlete',display_name:'Test',athlete_type:'private',access_status:'active',access_reason:'complimentary',payment_status:'not_required',paid:false,programme_id:'synthetic-programme',current_week:1,onboarding_complete:false,onboarding_data:{}};
+  let athlete={id:PERFORMANCE_HUB_PRIVATE_PILOT_ATHLETE,athlete_user_id:'synthetic-user',full_name:'Test Athlete',display_name:'Test',athlete_type:'private',access_status:'active',access_reason:'complimentary',payment_status:'not_required',paid:false,programme_id:'synthetic-programme',current_week:1,onboarding_complete:false,onboarding_data:{}};
   let failSave=false;const saves=[];
   const bundle={cohort:{id:'synthetic-athlete',current_week:1},programme:{id:'synthetic-programme',name:'Private Athlete Speed & Jumps',duration_weeks:10},week:{week_number:1,status:'live',verification_status:'verified',published_at:'2026-10-01',weekly_objective:'Build your foundations'},trainingDays:[{id:'day-1',day_key:'Day 1',title:'Movement and Acceleration',sort_order:1},{id:'day-2',day_key:'Day 2',title:'Foundational Strength',sort_order:2},{id:'day-3',day_key:'Day 3',title:'Core and Jump Preparation',sort_order:3}],blocks:[{training_day_id:'day-1',title:'Warm-up',content:{items:['March — 2 x 8']}},{training_day_id:'day-2',title:'Strength',content:{items:['Bridge — 2 x 8']}},{training_day_id:'day-3',title:'Core',content:{items:['Dead bug — 2 x 8']}}],exercises:[]};
   const repo={weeklyCheckinState:async()=>({enabled:false}),

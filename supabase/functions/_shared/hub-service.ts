@@ -1,3 +1,4 @@
+import {schoolPerformanceHubPilot} from './performance-hub-pilot.ts';
 import {
   ACCESS_DENIED_MESSAGE,
   PROGRAMME_PENDING_MESSAGE,
@@ -88,11 +89,13 @@ export async function bootstrapHub(args: any) {
     ? (await repository.listSchoolRoster(session.cohort_id))
       .filter((a: any) => a.cohort_id === session.cohort_id && a.access_status === 'active')
       .map((a: any) => ({id:a.id,display_name:a.display_name,cohort_id:a.cohort_id,access_status:a.access_status})) : null;
+  const performanceHubPilot=schoolPerformanceHubPilot(session,athlete,staff);
   return { ...shapeBootstrap({ role: session.role, ...bundle }),
+    performanceHubPilot,
     roster,
-    historyWeeks: await repository.listPublishedWeeks?.(session.cohort_id) ?? [],
-    assignedCoaches: staff?.access_profile==='sports_director' ? await repository.assignedCoaches?.(session.cohort_id) ?? null : null,
-    toolkits: bundle.week && staff?.access_profile!=='sports_director'
+    historyWeeks: performanceHubPilot ? await repository.listPublishedWeeks?.(session.cohort_id) ?? [] : [],
+    assignedCoaches: performanceHubPilot && staff?.access_profile==='sports_director' ? await repository.assignedCoaches?.(session.cohort_id) ?? null : null,
+    toolkits: performanceHubPilot && bundle.week && staff?.access_profile!=='sports_director'
       ? await repository.assignedToolkits?.(bundle.programme.id,'cohort_id',session.cohort_id,Boolean(staff)) ?? [] : [],
     completionSummary: staff?.access_profile==='sports_director' ? await repository.schoolCompletionSummary(session.cohort_id,bundle.programme.id,bundle.cohort.current_week) : null,
     accessMode: athlete || staff ? 'identified-school' : 'shared-school',
@@ -116,7 +119,8 @@ export async function saveSharedHubFeedback(args: any) {
 }
 
 export async function schoolHistoryWeek(args: any) {
-  const { session } = await authorizeSchoolSession(args);
+  const { session,athlete,staff } = await authorizeSchoolSession(args);
+  if(!schoolPerformanceHubPilot(session,athlete,staff))throw Error(ACCESS_DENIED_MESSAGE);
   const bundle = prepareBundleForDelivery(await args.repository.loadProgrammeWeek(session.cohort_id,args.weekNumber));
   if (!bundle?.week) throw Error(PROGRAMME_PENDING_MESSAGE);
   return shapeBootstrap({role:session.role,...bundle});
