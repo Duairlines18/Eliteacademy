@@ -49,7 +49,7 @@
     const {programme:p, sessions, role}=model;
     const coach=role==='coach', director=role==='director';
     const intro=element('header',null,'hub-athlete-compact-intro');
-    intro.append(element('h1',director?'Programme Overview':model.greeting),element('h2',p.title),element('p',p.sport));
+    intro.append(element('h1',director?'Programme Overview':coach&&model.greeting!=='Your coaching plan'&&!/^Hi, /i.test(model.greeting)?'Hi, '+model.greeting:model.greeting),element('h2',p.title),element('p',p.sport));
     host.replaceChildren(intro);
     const panel=element('section',null,'ph-panel');
     if(p.phase)panel.append(element('small',p.phase,'ph-kicker'));
@@ -103,7 +103,8 @@
       buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
       status.replaceChildren();detail.replaceChildren(element('h3',s.title||'Training session'));
       [s.duration,s.focus,s.requirement].filter(Boolean).forEach(t=>detail.append(element('p',t)));
-      const view=button(coach?'View coaching session →':'View workout →',()=>actions.view(s));view.className='ph-primary';
+      const view=element('a',coach?'View coaching session →':'View workout →','hub-button ph-primary');
+      view.href='#/hub/session/'+encodeURIComponent(s.id);
       const copies=element('div',null,'ph-grid ph-copy');
       copies.append(button('Copy day',()=>copy([s])),button('Copy week',()=>copy(sessions)));
       detail.append(view);
