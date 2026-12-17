@@ -62,12 +62,28 @@ const {chromium}=require('playwright');
   await page.waitForURL('**/#/hub/athlete');await page.locator('#hubNav').waitFor({state:'attached'});
   assert.deepEqual(athlete.onboarding_data.primaryGoals,['Speed / acceleration','Jumping / power']);
   check(athlete.access_status==='active'&&athlete.programme_id==='synthetic-programme'&&athlete.current_week===1&&athlete.payment_status==='not_required'&&!athlete.paid,`${width}: save preserves activation and assignment`);
-  check(await page.locator('#hub-root a[href^="#/hub/session/"]').count()===3,`${width}: three Week 1 days visible`);
+  async function verifyAssignedDays(){
+   const days=page.getByRole('group',{name:'Training days'}).or(page.locator('[aria-label="Training days"]'));
+   const selectors=days.getByRole('button',{name:/^Day [1-3]$/});
+   await selectors.first().waitFor();
+   check(await selectors.count()===3,`${width}: all three prescribed day selectors are visible`);
+   for(let i=0;i<3;i++){
+    await selectors.nth(i).click();
+    check(await selectors.nth(i).getAttribute('aria-pressed')==='true',`${width}: selected day ${i+1}`);
+    const workout=page.getByRole('link',{name:'View workout →',exact:true});
+    check(await workout.getAttribute('href')==='#/hub/session/day-'+(i+1),`${width}: correct assigned workout ${i+1}`);
+    await workout.click();
+    await page.waitForURL('**/#/hub/session/day-'+(i+1));
+    await page.getByRole('link',{name:'← Back to Week',exact:true}).click();
+    await selectors.first().waitFor();
+   }
+  }
+  await verifyAssignedDays();
   const savedOnboarding=structuredClone(athlete.onboarding_data);
   athlete.onboarding_data={}; // Existing completed athlete with legacy/empty optional questionnaire.
   await page.reload();await page.locator('#hubNav').waitFor({state:'attached'});
   check(await page.locator('#hubAccountOnboardingForm').count()===0,`${width}: completed legacy athlete bypasses registration and reaches existing dashboard`);
-  check(await page.locator('#hub-root a[href^="#/hub/session/"]').count()===3,`${width}: completed legacy athlete retains all assigned workout days`);
+  await verifyAssignedDays();
   athlete.onboarding_data=savedOnboarding;
   await page.goto(base+'/#/hub/setup');await page.locator('#hubAccountOnboardingForm').waitFor();
   check(await page.locator('[name=private_development_goals]:checked').count()===2,`${width}: saved goals restored after refresh`);
