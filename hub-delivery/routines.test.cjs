@@ -2,6 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
 const app=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).find(s=>s.includes('function renderSession('));
+const helperSource=app.slice(app.indexOf('  function saintsCoachPilot('),app.indexOf('  function renderCoachCommand('));
 const guidanceSource=html.slice(html.indexOf('  function isParentManagedWorkout('),html.indexOf('  function athleteDemo('));
 function fixture(audience='parent',role='athlete'){
  const start=app.indexOf('  function assignedRoutines('),end=app.indexOf('  function renderSchoolAthleteCompact(',start);
@@ -11,9 +12,9 @@ function fixture(audience='parent',role='athlete'){
   shell:s=>s,pageHead:(label,title,desc,back)=>`<a href="${back}">${label}</a><h1>${title}</h1>${desc}`,
   renderWorkoutExperience:s=>{ctx.rendered=s;return '<button data-workout-mode="guided">Guided Workout</button><a href="https://youtu.be/abcdefghijk">Watch demo</a>';},
   isSchoolReferenceViewer:()=>audience==='school',schoolGroup:()=> 'Form 2',groupPicker:()=>'<select>Form 2</select>',
-  routineTrainingReturn:()=>'',assignedAirZim:()=>null,renderNotFound:()=>{ctx.root.innerHTML='Not found';},airZimTool:()=>''};
+  isSaintsSchool:()=>false,routineTrainingReturn:()=>'',assignedAirZim:()=>null,renderNotFound:()=>{ctx.root.innerHTML='Not found';},airZimTool:()=>''};
  ctx.p={sessions:[{id:'warm',day:'Game Warm-Up',title:'Standard Warm-Up',watch:'Keep comfortable',prescriptions:[{exerciseCode:'WU01',dosage:'2 x 8'}]},{id:'d1',day:'Day 1',title:'Core + Mobility'}]};
- vm.createContext(ctx);vm.runInContext(guidanceSource+app.slice(start,end)+';globalThis.api={assignedRoutines,trainingSessions,routinesShortcut,renderRoutines,renderRoutine};',ctx);
+ vm.createContext(ctx);vm.runInContext(helperSource+guidanceSource+app.slice(start,end)+';globalThis.api={assignedRoutines,trainingSessions,routinesShortcut,renderRoutines,renderRoutine};',ctx);
  return ctx;
 }
 test('all Hub roles enter a separate routines list containing only assigned routines',()=>{
