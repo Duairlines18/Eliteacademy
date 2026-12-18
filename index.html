@@ -2110,7 +2110,7 @@ footer,
 <!-- DU STORY NAV START --><style>#home-view .du-story-entry{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:1.5rem 0 0;color:var(--cream)}#home-view .du-story-entry>span{display:flex;flex-direction:column;gap:.35rem}#home-view .du-story-entry small{font-size:.6rem;letter-spacing:.16em;color:var(--gold-soft)}#home-view .du-story-entry strong{font:500 1.55rem var(--serif);color:var(--gold-soft)}#home-view .du-story-entry span span{font-size:.8rem;color:var(--sage);max-width:55ch}#home-view .du-story-entry>b{font-size:1.5rem;color:var(--gold-soft);min-width:44px;text-align:center}#home-view .du-story-entry:focus-visible{outline:2px solid var(--gold-soft);outline-offset:6px}#home-view .du-story-entry:hover strong{text-decoration:underline;text-underline-offset:4px}</style><!-- DU STORY NAV END --><script src="/hub-delivery/delivery.js?v=20261202-saints"></script>
 <link rel="stylesheet" href="/hub-delivery/weekly-checkins.css?v=20261112-dark"><script src="/hub-delivery/weekly-checkins.js?v=20261115-navigation"></script>
 <script src="/hub-delivery/visits.js?v=20261122"></script>
-<link rel="stylesheet" href="/hub-delivery/performance-hub.css?v=20261217-private-hub"><script src="/hub-delivery/performance-hub.js?v=20261217-private-hub"></script>
+<link rel="stylesheet" href="/hub-delivery/performance-hub.css?v=20261217-private-journey"><script src="/hub-delivery/performance-hub.js?v=20261217-private-journey"></script>
 <script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
 <script src="/hub-delivery/founder-parent-400m-preview.js?v=20261214-standalone"></script>
 <link rel="stylesheet" href="/hub-delivery/delivery.css?v=20261122-compact-athlete-demo">
@@ -4351,7 +4351,7 @@ document.addEventListener('click',function(e){
 /* SCHOOL_THEME_END */
 </style>
 <script src="/coach-command/coach-command.js?v=20261202-cockpit"></script>
-<link rel="stylesheet" href="/hub-delivery/school.css?v=20261217-saints-athlete-workout">
+<link rel="stylesheet" href="/hub-delivery/school.css?v=20261217-private-journey">
 <script src="/hub-delivery/school-attendance.js?v=20261104-compact"></script>
 <script id="performance-hub-app">
 (function(){
@@ -5067,7 +5067,7 @@ document.addEventListener('click',function(e){
   // SCHOOL_THEME_LOOKUP_START: recognize verified school identity for school-specific layouts.
   function activeSchoolBrand(){return isSchoolReferenceViewer()&&session()?.role&&HUB_STATE.cohort?window.DuPremiumV2?.schoolBrand(HUB_STATE.cohort):null;}
   function isSaintsSchool(){return !!activeSchoolBrand();}
-  function shell(content,active){const brand=activeSchoolBrand(),schoolAttributes=brand?' class="hub-shell hub-school-themed" data-school-theme="saints"'+(saintsCoachPilot()?' data-saints-coach-home="true"':''):' class="hub-shell"';return '<div'+schoolAttributes+'>'+nav(active)+'<main class="hub-main"><div class="hub-wrap">'+(brand?window.DuPremiumV2.schoolBanner(brand):'')+content+'</div></main></div>';}
+  function shell(content,active){const brand=activeSchoolBrand(),schoolAttributes=brand?' class="hub-shell hub-school-themed" data-school-theme="saints"'+(saintsCoachPilot()?' data-saints-coach-home="true"':''):' class="hub-shell"'+(HUB_STATE.audience==='private-athlete'&&session()?.role==='athlete'&&session()?.mode==='account'?' data-private-athlete-theme="true"':'');return '<div'+schoolAttributes+'>'+nav(active)+'<main class="hub-main"><div class="hub-wrap">'+(brand?window.DuPremiumV2.schoolBanner(brand):'')+content+'</div></main></div>';}
   // SCHOOL_THEME_LOOKUP_END
   let HUB_VIDEO_LAST_FOCUS=null;
   let HUB_VIDEO_BODY_OVERFLOW='';
@@ -5689,7 +5689,7 @@ document.addEventListener('click',function(e){
       const description=document.createElement('p');description.textContent='Explore all five events in Coach and Athlete preview scenarios.';
       const link=document.createElement('a');link.className='hub-button secondary';link.href='/hub/specialist-toolkits/';link.textContent='Open Specialist Toolkits →';
       card.append(label,heading,description,link);
-      main.querySelector('.hub-athlete-compact-intro').after(card);
+      (main.querySelector('.ph-hub')||main).append(card);
     }catch(_){/* No access or unavailable endpoint: keep the existing dashboard intact. */}
   }
   function parentSessionLabel(item,index){
