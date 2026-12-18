@@ -97,13 +97,13 @@ async function mount({main,load,isCurrent}){
    if(isCurrent()&&main.isConnected){const note=make(main.ownerDocument,'p','Founder preview unavailable. Your parent account is unchanged.','hub-note-card');main.prepend(note);}
    return;
   }
-  if(!isCurrent()||!main.isConnected||data?.readOnly!==true||data?.contentStatus!=='published'||!Array.isArray(data.programme?.sessions)||!Array.isArray(data.exercises)||!Array.isArray(data.toolkits))return;
+  if(!isCurrent()||!main.isConnected||main.querySelector('[data-founder-shared-preview]')||data?.readOnly!==true||data?.contentStatus!=='published'||!Array.isArray(data.programme?.sessions)||!Array.isArray(data.exercises)||!Array.isArray(data.toolkits))return;
   const d=main.ownerDocument,shell=main.closest('.hub-shell'),p=data.programme;
   if(!shell||!root.DuPerformanceHub||!root.DuHubDelivery)return;
   const exercises=data.exercises.map(ex=>({...ex,coachingNote:ex.coachingCues||'',dosage:ex.defaultDosage||''}));
   const sessions=trainingSessions(p).filter(s=>s.id&&!s.locked),routines=assignedRoutines(p);
   const entry=make(d,'div');entry.dataset.founderSharedPreview='true';
-  const notice=make(d,'p','Founder review · Chris’s published training · read-only','hub-note-card');
+  const notice=make(d,'p','Founder review · '+(data.athlete?.displayName||'Athlete')+' · published training · read-only','hub-note-card');
   shell.dataset.athleteTheme='private';main.replaceChildren(notice,entry);
   const link=(label,href)=>{const a=make(d,'a',label,'hub-button secondary');a.href=href;return a;};
   const byId=id=>p.sessions.find(s=>s.id===id&&!s.locked);
@@ -123,7 +123,7 @@ async function mount({main,load,isCurrent}){
    extras.innerHTML=standardHtml+routinesHtml+focusHtml(p.weeklyObjective);
    const links=make(d,'div',undefined,'hub-field-links');links.append(link('Athlete check-in','#/hub/feedback'),link('Movement library','#/hub/library'));
    entry.replaceChildren(host,extras,links);
-   root.DuPerformanceHub.mount(host,{role:'private',programme:p,sessions,weeks:[{number:p.week,current:true}],toolkits:data.toolkits,greeting:'Hi, '+(data.athlete?.displayName||'Chris'),canCopy:true,plyometricMovements:[]},{
+   root.DuPerformanceHub.mount(host,{role:'private',programme:p,sessions,weeks:[{number:p.week,current:true}],toolkits:data.toolkits,greeting:'Hi, '+(data.athlete?.displayName||'Athlete'),canCopy:true,plyometricMovements:[]},{
     present:s=>renderWorkout(s.id,true),view:s=>renderWorkout(s.id),copyText,
     lesson:(event,i,trigger)=>root.DuPerformanceHub.openAssignedLesson(host,event,'athlete',i,trigger)
    });
