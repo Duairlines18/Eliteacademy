@@ -82,8 +82,16 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
     assert.equal(new URL(page.url()).hash,'#/hub/staff');assert.equal(await page.locator('.ducc .roster').count(),0);
     assert.equal(await hub.locator('#ph-attendance').count(),1);
     await hub.getByRole('link',{name:'Open Jumps Routines →',exact:true}).click();
-    await page.getByRole('heading',{name:'Jumps Routines',exact:true}).waitFor();
-    assert.ok(await page.getByRole('heading',{name:'Mobility & Activation Warm-Up',exact:true}).isVisible());
+    await page.waitForURL('**/#/hub/routines');
+    await page.getByRole('heading',{name:'Jumps Routines',exact:true,level:1}).waitFor();
+    const warmCard=page.locator('.hub-grid a.hub-card').filter({has:page.getByRole('heading',{name:'Mobility & Activation Warm-Up',exact:true,level:3})}).filter({hasText:'Day 2'});
+    await warmCard.waitFor({state:'visible'});
+    assert.ok(await fits(),profile+' routines list fits viewport');
+    await warmCard.click();
+    await page.getByRole('heading',{name:'Mobility & Activation Warm-Up',exact:true,level:1}).waitFor();
+    await page.getByRole('button',{name:'Copy warm-up',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#saintsPreparationStatus')?.textContent==='Warm-up copied.');
+    assert.equal(await page.evaluate(()=>window.__copied),warm,'same prescribed warm-up reached from routines and workout');
     assert.equal(errors.length,0,errors.join('; '));checks+=12;
     assert.ok(await fits(),profile+' routines fit viewport');
     console.log(profile+': toolkit, workout, retry, navigation, copy and responsive checks passed');
