@@ -149,7 +149,11 @@ const {chromium}=require('playwright');
    ok(await page.locator('[aria-label="Choose training day"] a, [aria-label="Training days"] button').count()===0,'workout has no sibling day cards');
    if(audience==='parent'||audience==='private-athlete'){
     const heading=page.locator('.hub-athlete-session-title h1');
-    ok(await heading.evaluate(el=>getComputedStyle(el).fontFamily.includes('Playfair Display')&&getComputedStyle(el).color==='rgb(220, 195, 140)'),`${audience}: workout title uses the academy display font and gold`);
+    if(audience==='private-athlete'){
+     ok(await heading.evaluate(el=>{const css=getComputedStyle(el),shell=el.closest('.hub-shell');return shell?.dataset.athleteTheme==='private'&&css.fontFamily.includes('system-ui')&&css.color==='rgb(32, 35, 33)'&&getComputedStyle(el.closest('.hub-athlete-session-title')).backgroundColor==='rgb(255, 255, 255)';}),'private workout title uses the shared Saints light-surface typography and academy ink');
+    }else{
+     ok(await heading.evaluate(el=>getComputedStyle(el).fontFamily.includes('Playfair Display')&&getComputedStyle(el).color==='rgb(220, 195, 140)'),`${audience}: workout title uses the academy display font and gold`);
+    }
    }
   }
   if(role==='athlete'){
