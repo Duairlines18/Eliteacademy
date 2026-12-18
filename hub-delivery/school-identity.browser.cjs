@@ -357,11 +357,15 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await page.getByRole('button',{name:'Copy complete workout',exact:true}).click();
   ok(await page.evaluate(()=>['A-March','1 × 20 m','Walk-back recovery','AMDG'].every(t=>window.__copied.includes(t))&&!/Stay tall; controlled rhythm/.test(window.__copied)&&(window.__copied.match(/https:\/\//g)||[]).length===1),'coach copy contains the assigned dose, rest and one link');
   await page.locator('.ducc [data-action="back"]').click();
-  await page.locator('.ducc [data-day="1"]').click();
+  await coachHub.getByRole('heading',{name:'My Toolkits',exact:true}).waitFor();
+  await coachHub.getByRole('button',{name:'Day 2',exact:true}).click();
+  await coachHub.getByRole('link',{name:'View coaching session →',exact:true}).click();
+  await page.getByRole('heading',{name:'Full Workout',exact:true}).waitFor();
   const workoutBlocks=page.locator('.ducc .workout-section > h3');
-  ok((await workoutBlocks.allTextContents()).join('|')==='Warm-up|Plyometric skills','Day 2 includes warm-up before skills');
-  await paper(page.locator('.ducc .workout-section').first(),'coach warm-up');
-  await readable(workoutBlocks.first(),'coach warm-up heading');
+  ok((await workoutBlocks.allTextContents()).join('|')==='Plyometric skills','Day 2 main workout shows skills only');
+  ok(await page.getByRole('link',{name:'Open warm-up →'}).isVisible(),'assigned preparation link retained');
+  await paper(page.locator('.ducc .workout-section').first(),'coach skills');
+  await readable(workoutBlocks.first(),'coach skills heading');
   await readable(page.locator('.ducc .workout-section .row-name').first(),'coach movement name');
   await readable(page.locator('.ducc .workout-section .row-dose').first(),'coach movement dosage');
   await page.evaluate(()=>{window.__printSnapshot=null;window.print=()=>{const root=document.querySelector('.ducc');window.__printSnapshot=root.querySelector('.print-sheet').textContent;};});
@@ -378,7 +382,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   ok(await page.locator('.hub-premium-routines').evaluate(e=>getComputedStyle(e).display==='none'),'print excludes routine navigation');
   await page.emulateMedia({media:'screen'});
   await page.getByRole('button',{name:'Back to workout',exact:true}).click();
-  ok(await workoutBlocks.first().isVisible(),'closing print returns to the same warm-up');
+  ok(await workoutBlocks.first().isVisible(),'closing print returns to the same skills workout');
   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'coach Day 2 fits viewport');
 
   ok(errors.length===0,'no page errors: '+errors.join('; '));

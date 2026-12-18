@@ -63,7 +63,7 @@ jobs:
       - name: Install Chromium QA dependencies
         run: |
           npm install --no-save playwright@1.62.1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Verify mandatory parent and private check-in entry on mobile and desktop
         run: node hub-delivery/weekly-checkins.browser.cjs
       - name: Verify smooth Hub navigation and mandatory gate enforcement
@@ -92,6 +92,8 @@ jobs:
         run: node hub-delivery/plain-language.browser.cjs
       - name: Verify six identified school athletes and named staff on mobile and desktop
         run: node hub-delivery/school-identity.browser.cjs
+      - name: Verify Saints toolkit journeys, preparation and recovery in Chromium and mobile WebKit
+        run: node hub-delivery/saints-journey.browser.cjs
       - name: Verify coach dashboard, current week and saved workout links across screen sizes
         run: node coach-command/route-parity.browser.cjs
       - uses: actions/upload-artifact@v4
