@@ -5,13 +5,14 @@ import {authorizeSchoolIdentity} from '../supabase/functions/_shared/school-iden
 const id = n => '00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 function school(n, duration, expected, kinds, toolkitCount, palette) {
   return {version:1,organizationId:id(n),cohortId:id(n+1),programmeId:id(n+2),
-    branding:{version:1,name:'Synthetic School '+n,motto:'Build with purpose',secondaryMotto:'',crestKey:'school-'+n+'/crest.webp',palette},
+    branding:{version:1,name:'Synthetic School '+n,motto:'Build with purpose',secondaryMotto:'',crestKey:'school-'+n+'/crest.webp',palette:{...palette}},
     durationWeeks:duration,startDate:'2027-01-04',endDate:'2027-04-30',expectedCoachedSessionsPerWeek:expected,
     weeks:[{number:1,phase:'Foundation',days:kinds.map((kind,i)=>({trainingDayId:id(n+10+i),kind}))}],
     toolkits:Array.from({length:toolkitCount},(_,i)=>({editionId:id(n+40+i),coachOnly:i===1}))};
 }
 const blue={accent:'#174078',onAccent:'#ffffff',paper:'#ffffff',ink:'#162434',deep:'#10274b',onDeep:'#ffffff',soft:'#e1ebff',line:'#a1b2c7'};
 const plum={accent:'#702650',onAccent:'#ffffff',paper:'#fff8f9',ink:'#301726',deep:'#3d1930',onDeep:'#ffffff',soft:'#f5d6e8',line:'#bc9ba8'};
+Object.freeze(blue);Object.freeze(plum);
 const a=()=>school(100,4,2,['coached','coached','optional','routine'],0,blue);
 const b=()=>school(200,10,5,['coached','coached','coached','coached','coached'],3,plum);
 test('two non-Saints brands, different durations and expected versus actual sessions',()=>{
@@ -50,6 +51,9 @@ test('strict fields, invalid versions, unsafe asset keys, low contrast and dupli
     x=>x.startDate='2027-02-30',x=>x.endDate='2026-01-01',x=>x.expectedCoachedSessionsPerWeek=0,
   ]){const x=a();mutate(x);assert.throws(()=>validateInstitutionalDraft(x),/Invalid institutional configuration/);}
   assert.equal(contrastRatio('#ffffff','#000000'),21);
+  // Negative mutations must not poison later delivery tests.
+  assert.deepEqual(validateInstitutionalDraft(a()).branding.palette,blue);
+  assert.deepEqual(validateInstitutionalDraft(b()).branding.palette,plum);
 });
 test('draft validation is non-mutating and cannot authorize activation',()=>{
   const x=b(),before=structuredClone(x);
@@ -126,6 +130,10 @@ function deliveryFixture(index,role){
 test('actual institutional bootstrap and history preserve two brands, session kinds and role-scoped editions',async()=>{
  for(const index of [0,1])for(const role of ['athlete','coach','director']){
   const f=deliveryFixture(index,role),{manifest,cohort,calls,args}=f;
+  const login=await exchangeAccessCode({...args,code:'synthetic-institution-code',view:role==='athlete'?'athlete':'staff'});
+  assert.equal(login.role,role==='athlete'?'athlete':'staff');
+  assert.equal(calls.writes.length,1);
+  assert.equal(calls.writes[0].cohort_id,cohort.id);
   const result=await bootstrapHub(args);
   assert.equal(result.performanceHubPilot,true);
   assert.deepEqual(result.institutionalBrand,validateInstitutionalDraft(manifest).branding);
@@ -152,9 +160,11 @@ test('institutional delivery fails closed on disabled, mismatched or shared iden
   f=>f.revision.manifest.cohortId=id(999),
   f=>{f.code.athlete_id=null;f.session.athlete_id=null;},
  ]){
-  const f=deliveryFixture(0,'athlete');mutate(f);
-  await assert.rejects(bootstrapHub(f.args));
-  await assert.rejects(exchangeAccessCode({...f.args,code:'synthetic-institution-code',view:'athlete'}));
+  const f=deliveryFixture(0,'athlete');
+  assert.doesNotThrow(()=>validateInstitutionalDraft(f.manifest));
+  mutate(f);
+  await assert.rejects(bootstrapHub(f.args),/Access code not recognized/);
+  await assert.rejects(exchangeAccessCode({...f.args,code:'synthetic-institution-code',view:'athlete'}),/Access code not recognized/);
   assert.deepEqual(f.calls.current,[]);assert.deepEqual(f.calls.writes,[]);
  }
 });
@@ -166,6 +176,6 @@ test('institutional delivery hides unpublished content and rejects missing class
  assert.doesNotMatch(JSON.stringify(pending),/Synthetic prescribed instruction/);
  assert.deepEqual(pending.toolkits,[]);assert.deepEqual(f.calls.toolkits,[]);
  f.repository.loadCurrentProgramme=async()=>{const b=f.bundle(2);b.trainingDays[0].id=id(999);return b;};
- await assert.rejects(bootstrapHub(f.args));
+ await assert.rejects(bootstrapHub(f.args),/Programme week is being prepared/);
  assert.deepEqual(f.calls.toolkits,[]);
 });
