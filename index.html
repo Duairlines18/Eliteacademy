@@ -4351,7 +4351,7 @@ document.addEventListener('click',function(e){
 /* SCHOOL_THEME_END */
 </style>
 <script src="/coach-command/coach-command.js?v=20261202-cockpit"></script>
-<link rel="stylesheet" href="/hub-delivery/school.css?v=20261202-authenticated">
+<link rel="stylesheet" href="/hub-delivery/school.css?v=20261217-saints-athlete-workout">
 <script src="/hub-delivery/school-attendance.js?v=20261104-compact"></script>
 <script id="performance-hub-app">
 (function(){
@@ -4966,7 +4966,7 @@ document.addEventListener('click',function(e){
           (help.length?'<p class="hub-term-help">'+help.map(escapeHtml).join(' ')+'</p>':''))+'</div>';
       }).join('');
       const heading='<span>'+escapeHtml(section.title)+'</span><small>'+items.length+' movements</small>';
-      if(workoutMode)return '<section class="hub-athlete-phase"><div class="hub-athlete-phase-heading"><h3>'+escapeHtml(section.title)+'</h3></div><div class="hub-athlete-phase-list">'+rows+'</div></section>';
+      if(workoutMode&&!(saintsAthletePilot()&&warmup))return '<section class="hub-athlete-phase"><div class="hub-athlete-phase-heading"><h3>'+escapeHtml(section.title)+'</h3></div><div class="hub-athlete-phase-list">'+rows+'</div></section>';
       return (typeof isSchoolReferenceViewer!=='function'||!isSchoolReferenceViewer())? (warmup?'<details class="hub-athlete-phase hub-athlete-warmup"'+(((typeof location!=='undefined'&&location.hash.startsWith('#/hub/routines/'))||(typeof isIdentifiedSchoolAthlete==='function'&&isIdentifiedSchoolAthlete()))?' open':'')+'><summary class="hub-athlete-phase-heading">'+heading+'</summary><p class="hub-athlete-warmup-hint">Complete before the main session · tap to expand</p><div class="hub-athlete-phase-list">'+rows+'</div></details>':'<section class="hub-athlete-phase"><div class="hub-athlete-phase-heading"><h3>'+escapeHtml(section.title)+'</h3><span>'+items.length+' movements</span></div><div class="hub-athlete-phase-list">'+rows+'</div></section>') : warmup?'<details class="hub-athlete-phase hub-athlete-warmup"'+(((typeof location!=='undefined'&&location.hash.startsWith('#/hub/routines/'))||(typeof isIdentifiedSchoolAthlete==='function'&&isIdentifiedSchoolAthlete()))?' open':'')+'><summary class="hub-athlete-phase-heading">'+heading+'</summary><p class="hub-athlete-warmup-hint">Complete before the main session · tap to expand</p><div class="hub-athlete-phase-list">'+rows+'</div></details>':'<details class="hub-athlete-phase hub-school-collapsible"'+(sectionIndex===0||/horizontal jumps|plyometric skills/i.test(section.title)?' open':'')+'><summary class="hub-athlete-phase-heading"><span>'+escapeHtml(section.title)+'</span><small>'+items.length+' movements</small></summary><div class="hub-athlete-phase-list">'+rows+'</div></details>';
     }).join('');
     const library=reference.length?'<details class="hub-athlete-references"><summary>Optional movement references</summary>'+reference.map(section=>hubPhaseRows(section.items||[])).join('')+'</details>':'';
