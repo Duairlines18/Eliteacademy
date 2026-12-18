@@ -217,6 +217,7 @@
           const child=currentFrame.contentWindow,doc=currentFrame.contentDocument;
           if(doc?.body?.hasAttribute('data-assigned-toolkit')&&typeof child?.renderAssignedLesson==='function'){
             if(host.dataset.coachLayout==='saints'||host.dataset.athleteLayout==='saints')doc.body.dataset.schoolTheme='saints';
+            else if(host.dataset.athleteLayout==='private')doc.body.dataset.athleteTheme='private';
             child.renderAssignedLesson(child.JSON.parse(JSON.stringify(event)),role,pages[index]);
             if(!doc.querySelector('#specialist-app .event-title'))throw Error('Lesson did not render');
             rendered=true;stop();status.textContent='';return;
@@ -226,7 +227,7 @@
       }
       currentFrame.addEventListener('load',ready);
       currentFrame.addEventListener('error',()=>failure(id),{once:true});
-      currentFrame.src='/hub/specialist-toolkits/assigned.html?v=20261217-saints-journey'+(reload?'&retry='+id:'');
+      currentFrame.src='/hub/specialist-toolkits/assigned.html?v=20261217-shared-athlete-journey'+(reload?'&retry='+id:'');
       timer=setInterval(ready,120);
     }
     dialog.addEventListener('close',()=>{closed=true;stop();dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
