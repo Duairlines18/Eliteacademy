@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test hub-delivery/institutional-config.test.mjs
+      - run: node --test hub-delivery/institutional-config.test.mjs scripts/prepare-toolkit-editions.test.mjs
       - name: Install disposable database QA dependency
         run: npm install --prefix /tmp/du-institutional-qa --no-save @electric-sql/pglite@0.5.13
       - name: Verify additive migration, role denial and enrollment revisions in isolated PostgreSQL

@@ -4,7 +4,7 @@ function boot(approach,adjustment,config,assigned){
 const app=document.getElementById("specialist-app"),status=document.getElementById("qa-status"),sb=assigned?null:supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const esc=x=>String(x??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const p=x=>x?`<p>${esc(x)}</p>`:"",h=(t,x)=>`<section class="hub-card"><h3>${esc(t)}</h3>${p(x)}</section>`,details=(t,x)=>`<details class="hub-card"><summary>${esc(t)}</summary>${x}</details>`,btn=(t,k,s="")=>`<button type="button" class="hub-button ${s}" data-go="${esc(k)}">${esc(t)} <span aria-hidden="true">›</span></button>`;
-const names={"100":"100m","200":"200m","400":"400m",LJ:"Long Jump",TJ:"Triple Jump",PLYO:"Plyometrics"};
+const names={"100":"100m","200":"200m","400":"400m","800":"800m",LJ:"Long Jump",TJ:"Triple Jump",PLYO:"Plyometrics"};
 const routeLabels={understand:"Understand",visualise:"Visualise",apply:"Apply",champions:"Championship insights",competition:"Competition",reflect:"Reflect",plan:"My plan"};
 let data=[],role="coach",route={event:"",page:"catalogue",resource:""},generation=0,scrolls=new Map(),lessonHistory=[];
 const key=r=>[r.event,r.page,r.resource].join("/");
@@ -28,8 +28,8 @@ async function load(next){
 function navigate(next,replace=false){scrolls.set(key(route),window.scrollY);if(assigned){if(!replace)lessonHistory.push(route);route=next;}else{route=next;const state={qa:true,route,role};if(replace)history.replaceState(state,"");else history.pushState(state,"");}render();window.scrollTo(0,scrolls.get(key(route))||0)}
 window.addEventListener("popstate",e=>{if(assigned||!data.length)return;scrolls.set(key(route),window.scrollY);route=e.state?.qa&&e.state.role===role?e.state.route:{event:"",page:"catalogue",resource:""};render();window.scrollTo(0,scrolls.get(key(route))||0)});
 function illustration(id){
- const phases={"100":["Start","Build","Run tall","Finish"],"200":["Bend","Build","Straight","Finish"],"400":["Establish","Rhythm","Commit","Finish"],LJ:["Approach","Take-off","Flight","Land"],TJ:["Approach","Hop","Step","Jump"]}[id]||[];
- const curves={"100":"M12 70 Q48 65 82 37 T162 19 Q236 12 308 31","200":"M15 73 C15 19 60 12 119 24 S240 40 305 21","400":"M17 68 C38 20 109 12 161 24 S281 30 302 54",LJ:"M12 70 L110 70 Q188 -12 292 70",TJ:"M12 70 L65 70 Q100 18 145 70 Q180 30 215 70 Q260 1 306 70"}[id];
+ const phases={"100":["Start","Build","Run tall","Finish"],"200":["Bend","Build","Straight","Finish"],"400":["Establish","Rhythm","Commit","Finish"],"800":["Start","Settle","Rhythm","Finish"],LJ:["Approach","Take-off","Flight","Land"],TJ:["Approach","Hop","Step","Jump"]}[id]||[];
+ const curves={"100":"M12 70 Q48 65 82 37 T162 19 Q236 12 308 31","200":"M15 73 C15 19 60 12 119 24 S240 40 305 21","400":"M17 68 C38 20 109 12 161 24 S281 30 302 54","800":"M12 65 Q50 25 108 36 T210 38 Q270 38 308 20",LJ:"M12 70 L110 70 Q188 -12 292 70",TJ:"M12 70 L65 70 Q100 18 145 70 Q180 30 215 70 Q260 1 306 70"}[id];
  return `<figure class="event-visual"><svg viewBox="0 0 320 100" role="img" aria-label="${esc(names[id])} conceptual event phases"><rect x="0" y="3" width="320" height="75" rx="8" fill="var(--green-3)"/>${[18,38,58,78].map(y=>`<path d="M0 ${y} H320" stroke="var(--muted)" opacity=".35"/>`).join("")}${[12,108,210,308].map(x=>`<path d="M${x} 5 V78" stroke="var(--gold)" stroke-dasharray="3 4" opacity=".6"/>`).join("")}<path d="${curves}" fill="none" stroke="var(--gold-soft)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>${phases.map((p,i)=>`<text x="${[12,108,210,308][i]}" y="94" font-size="11" text-anchor="${i===0?"start":i===3?"end":"middle"}" fill="var(--text)">${esc(p)}</text>`).join("")}</svg><figcaption>Conceptual illustration · not measured athlete data</figcaption></figure>`;
 }
 function compactMenu(e){

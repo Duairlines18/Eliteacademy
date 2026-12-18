@@ -75,7 +75,7 @@
       if(routines){const heading=routines.querySelector('h2'),link=routines.querySelector('a');if(heading){heading.textContent=jumpRoutines?'Jumps Routines':'My Routines';const caption=element('small','Prepare · Activate · Recover','ph-routine-caption');const label=element('div');heading.before(label);label.append(heading,caption);}if(link)link.textContent=jumpRoutines?'Open Jumps Routines →':'Open My Routines →';routines.setAttribute('aria-label',jumpRoutines?'Jumps routines':'My routines');}
     }
     const renderEducation=()=>{
-      const items=(model.toolkits||[]).slice();
+      const items=(model.toolkits||[]).map(item=>item.id==='PLYO'?{...item,focus:p.weeklyObjective||'',week:p.week,movements:model.plyometricMovements||[]}:item);
       if(saintsLayout)items.sort((a,b)=>({LJ:0,TJ:1}[a.id]??2)-({LJ:0,TJ:1}[b.id]??2));
       if(!premiumLayout){for(const item of items)host.append(toolkit(item,actions.lesson,role));return;}
       if(!items.length&&!privateAthlete)return;
@@ -83,7 +83,7 @@
       section.append(element('h2','My Toolkits'),element('p',saintsCoach?'Understand the movement. Coach with purpose.':'Understand your event. Develop your movement.'));
       if(!items.length)section.append(element('p','Your specialist toolkits will appear here when assigned by Coach Du.'));
       const jumps=items.filter(item=>['LJ','TJ'].includes(item.id));
-      if(saintsLayout&&jumps.length){
+      if(saintsLayout&&jumps.length&&!items.some(item=>item.id==='PLYO')){
         // Companion derived exclusively from the authorized jumps and published coaching plan.
         const plyo={id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(key=>[key]),focus:p.weeklyObjective||'',week:p.week,movements:model.plyometricMovements||[]};
         const card=toolkit(plyo,actions.lesson,role);
