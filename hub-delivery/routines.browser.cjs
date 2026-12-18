@@ -60,7 +60,7 @@ const {chromium}=require('playwright');
     ok(await hub.locator('.ph-coach-feedback + .ph-coach-education').count()===1,'assigned education follows reflection');
     ok(await hub.locator('.hub-premium-routines').evaluate(el=>Boolean(el.compareDocumentPosition(el.parentElement.querySelector('.ph-panel'))&Node.DOCUMENT_POSITION_FOLLOWING)),'training follows routines');
     for(const id of assignedEvents){
-     const education=hub.locator(`.ph-education[data-event="${id}"]`),toolkitDisclosure=hub.locator('.ph-coach-education details').filter({has:education});
+     const education=hub.locator(`.ph-education[data-event="${id}"]`),toolkitDisclosure=hub.locator('.ph-coach-education details').filter({has:page.locator(`.ph-education[data-event="${id}"]`)});
      ok(await toolkitDisclosure.evaluate(el=>!el.open),'assigned toolkit is collapsed on entry');
      await toolkitDisclosure.locator('summary').click();
      await education.waitFor();
