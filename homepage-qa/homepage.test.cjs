@@ -53,6 +53,21 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Founder-approved Saints athlete workout polish: reverse only these exact integration changes.
+const approvedSaintsAthleteWorkoutHunks=[
+  [
+    "/hub-delivery/school.css?v=20261217-saints-athlete-workout",
+    "/hub-delivery/school.css?v=20261202-authenticated"
+  ],
+  [
+    "      if(workoutMode&&!(saintsAthletePilot()&&warmup))return '<section class=\"hub-athlete-phase\">",
+    "      if(workoutMode)return '<section class=\"hub-athlete-phase\">"
+  ]
+];
+for(const [approved,previous] of approvedSaintsAthleteWorkoutHunks){
+ assert.equal(currentHtml.split(approved).length,2,'exact approved Saints athlete workout hunk occurs once');
+ currentHtml=currentHtml.replace(approved,()=>previous);
+}
 // Reverse only the five exact founder-approved Saints athlete parity integration hunks.
 const approvedSaintsAthleteHunks=[
   [
