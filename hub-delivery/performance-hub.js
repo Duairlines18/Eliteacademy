@@ -63,10 +63,11 @@
     host.replaceChildren(intro);
     if(saintsCoach){
       const routines=host.closest('.hub-shell')?.querySelector('.hub-premium-routines');
-      if(routines){const heading=routines.querySelector('h2'),link=routines.querySelector('a');if(heading)heading.textContent='Jumps Routines';if(link)link.textContent='Open Jumps Routines →';routines.setAttribute('aria-label','Jumps routines');}
+      if(routines){const heading=routines.querySelector('h2'),link=routines.querySelector('a');if(heading){heading.textContent='Jumps Routines';const caption=element('small','Prepare · Activate · Recover','ph-routine-caption');heading.append(caption);}if(link)link.textContent='Open Jumps Routines →';routines.setAttribute('aria-label','Jumps routines');}
     }
     const renderEducation=()=>{
-      const items=model.toolkits||[];
+      const items=(model.toolkits||[]).slice();
+      if(saintsCoach)items.sort((a,b)=>({LJ:0,TJ:1}[a.id]??2)-({LJ:0,TJ:1}[b.id]??2));
       if(!saintsCoach){for(const item of items)host.append(toolkit(item,actions.lesson,role));return;}
       if(!items.length)return;
       const section=element('section',null,'ph-coach-education');
@@ -75,6 +76,10 @@
       if(jumps.length){
         const body=element('div',null,'ph-plyo-body');
         body.append(element('p','Control. React. Connect. Explore mechanics, movement and practice in your assigned jump lessons.'));
+        const focus=element('section',null,'ph-plyo-focus');focus.append(element('h3','This pilot’s coaching focus'),element('p',p.weeklyObjective||'Follow the published coaching plan.'));
+        const names=[...new Set(jumps.flatMap(item=>(item.paths||[]).flatMap(path=>(path.exercises||[]).map(ex=>ex.name))))].filter(name=>/snap down|hop.*stick|broad jump.*stick|hip.lock/i.test(name||''));
+        if(names.length){const list=element('ul');for(const name of names)list.append(element('li',name));focus.append(element('h3','Movement examples in your toolkits'),list);}
+        const library=element('a','Open movement library →','hub-button secondary');library.href='#/hub/library';focus.append(library);body.append(focus);
         for(const item of jumps){const group=element('section');group.append(element('h3',item.id==='LJ'?'Long Jump':'Triple Jump'));const grid=element('div',null,'ph-grid');
           for(const i of [0,1,2]){if(Array.isArray(item.navigation)&&!item.navigation.some(n=>n[0]===['understand','visualise','apply'][i]))continue;const b=button(titles[i],()=>actions.lesson(item,i,b));grid.append(b);}group.append(grid);body.append(group);}
         section.append(disclosure('Plyometrics & Explosive Power',body));
@@ -154,6 +159,8 @@
       if(coach && actions.print)actionHost.append(button('Print workout',()=>actions.print(s)));
       if(coach&&actions.attendance)actionHost.append(button('Attendance register',actions.attendance));
       if(saintsCoach&&actions.printWeek)actionHost.append(button('Print week',actions.printWeek));
+      if(saintsCoach){const symbols={'Copy day':'M8 8h12v12H8z M16 8V4H4v12h4','Copy week':'M8 8h12v12H8z M16 8V4H4v12h4','Present workout':'M3 4h18v13H3z M9 21l3-4 3 4 M10 8l5 3-5 3z','Print workout':'M6 8V3h12v5 M6 17H3V9h18v8h-3 M6 14h12v7H6z','Print week':'M6 8V3h12v5 M6 17H3V9h18v8h-3 M6 14h12v7H6z','Attendance register':'M8 4H5v17h14V4h-3 M8 2h8v5H8z M8 13l3 3 5-6'};
+        for(const b of actionHost.querySelectorAll('button')){const name=b.textContent;const mark=element('span',null,'ph-action-icon');mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[name]+'"/></svg>';b.prepend(mark);}}
     }
     select(0);
     if(coach&&!saintsCoach && actions.printWeek)panel.append(button('Print week',actions.printWeek));
