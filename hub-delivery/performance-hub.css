@@ -115,3 +115,8 @@
 #hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-education .ph-education{margin:.5rem 0;background:var(--hub-panel);padding:.65rem;border-radius:12px}
 #hub-root .ph-hub[data-coach-layout="saints"] .ph-plyo-body .ph-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 #hub-root .ph-hub[data-coach-layout="saints"] .ph-plyo-body button{padding:.5rem .2rem;font-size:.85rem;overflow-wrap:anywhere;background:var(--hub-panel)}
+
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-action-icon svg{display:block;width:21px;height:21px;fill:none;stroke:var(--school-accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-routine-caption{display:block;color:var(--hub-muted);font-size:.8rem;margin-top:.25rem}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-plyo-focus{padding:.65rem;background:var(--hub-panel);border-radius:10px}
