@@ -1,4 +1,3 @@
-import {privatePerformanceHubPilot} from './performance-hub-pilot.ts';
 import {loadAccountAssignment,accountHistory,accountSchedule,accountFeedbackContext,publishedWeek} from './account-assignment.ts';
 import {
   evaluatePrivateAthleteEntitlement,
@@ -45,8 +44,18 @@ export async function bootstrapPrivateAthlete({user,repository}:any){
   const historyWeeks=await accountHistory(athlete,repository);
   const programmeSchedule=await accountSchedule(athlete,repository);
   const upcomingWeeks=programmeSchedule.filter((w:any)=>w.week_number>athlete.current_week);
-  const performanceHubPilot=privatePerformanceHubPilot(athlete,user);
-  const toolkits = performanceHubPilot && bundle.week ? await repository.assignedToolkits?.(bundle.programme.id,'athlete_id',athlete.id,false) ?? [] : [];
+  // Layout is independent of educational entitlements; only the authenticated owner of a published programme gets it.
+  const ownsAthlete=Boolean(user?.id && athlete?.athlete_user_id===user.id);
+  let toolkits:any[]=[];
+  const performanceHubPilot=ownsAthlete && publishedWeek(bundle.week);
+  if(performanceHubPilot){
+    try{
+      toolkits=await repository.assignedToolkits?.(bundle.programme.id,'athlete_id',athlete.id,false) ?? [];
+    }catch(error){
+      // Preserve normal training delivery when the optional educational catalogue is unavailable.
+      console.warn('Private athlete toolkit lookup unavailable');
+    }
+  }
   return {...shapePrivateAthleteBootstrap(athlete,bundle),historyWeeks,upcomingWeeks,programmeSchedule,performanceHubPilot,toolkits};
 }
 export async function savePrivateAthleteFeedback({user,input,feedbackType='athlete_weekly',repository}:any){

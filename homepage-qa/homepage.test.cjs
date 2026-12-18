@@ -53,6 +53,31 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Reverse only the approved private sequential day and complete workout integration edits.
+const approvedPrivateDayHunks=[
+  [
+    "  function privateTrainingDayLabel(p,s){const i=trainingSessions(p).findIndex(day=>day.id===s.id);return i<0?(s.day||'Routine'):'Day '+(i+1);}\r\n  function privateCompleteWorkoutSections(p,s,sections){\r\n    if(HUB_STATE.audience!=='private-athlete'||!trainingSessions(p).some(day=>day.id===s.id))return sections;\r\n    const preparation=routineCardsFor(p,s).flatMap(card=>routineCardSections(card)).flatMap(({source,sections:prepared})=>prepared.filter(section=>source.id!==s.id||!sections.some(main=>main.order===section.order&&main.title===section.title)));\r\n    return [...preparation,...sections];\r\n  }\r\n  function athleteCopyText(sessionData,sections){",
+    "  function athleteCopyText(sessionData,sections){"
+  ],
+  [
+    "    if(HUB_STATE.audience==='private-athlete')scoped.day=privateTrainingDayLabel(p,sessionData);\r\n    const brand=activeSchoolBrand(),copy=DuHubDelivery.copyWorkout({athleteName:brand?'School workout':name,week:p.week,session:scoped,sections:deliverySections(privateCompleteWorkoutSections(p,sessionData,sections)),group,includeDemos:!brand});",
+    "    const brand=activeSchoolBrand(),copy=DuHubDelivery.copyWorkout({athleteName:brand?'School workout':name,week:p.week,session:scoped,sections:deliverySections(sections),group,includeDemos:!brand});"
+  ],
+  [
+    "      : fullWorkout ? flattenedWorkoutItems(deliverySections(privateCompleteWorkoutSections(programme(),day,sections)).filter(section=>!/Additional movement references/i.test(section.title))).map(item=>({item,videos:athleteWorkoutDemos(item)}))",
+    "      : fullWorkout ? flattenedWorkoutItems(deliverySections(sections).filter(section=>!/Additional movement references/i.test(section.title))).map(item=>({item,videos:athleteWorkoutDemos(item)}))"
+  ],
+  [
+    "((HUB_STATE.audience==='private-athlete'?privateTrainingDayLabel(p,s):(s.day||'Day'))+' · '+s.title)",
+    "((s.day||'Day')+' · '+s.title)"
+  ]
+];
+for(const [approved,previous] of approvedPrivateDayHunks){assert.equal(currentHtml.split(approved).length,2,'exact approved private day hunk occurs once');currentHtml=currentHtml.replace(approved,()=>previous);}
+
+// Reverse the exact approved private Hub cache-version pair only.
+const privateHubAssetPair="<link rel=\"stylesheet\" href=\"/hub-delivery/performance-hub.css?v=20261217-private-hub\"><script src=\"/hub-delivery/performance-hub.js?v=20261217-private-hub\"></script>";
+assert.equal(currentHtml.split(privateHubAssetPair).length,2,'exact private Hub asset pair occurs once');
+currentHtml=currentHtml.replace(privateHubAssetPair,"<link rel=\"stylesheet\" href=\"/hub-delivery/performance-hub.css?v=20261217-saints-athlete\"><script src=\"/hub-delivery/performance-hub.js?v=20261217-saints-athlete\"></script>");
 // Founder-approved Saints athlete workout polish: reverse only these exact integration changes.
 const approvedSaintsAthleteWorkoutHunks=[
   [
