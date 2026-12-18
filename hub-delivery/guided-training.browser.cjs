@@ -64,7 +64,11 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
   ok(await main.getByRole('heading',{name:'Choose a training day',exact:true}).isVisible(),'the athlete can choose a day directly');
   }else{
    const hub=main.locator('.ph-hub');
-   ok(await hub.getByRole('heading',{name:'Your Training',exact:true}).isVisible(),'private athlete has a training-first dashboard');
+   ok(await hub.getByRole('heading',{name:'My Training Week',exact:true}).isVisible(),'private athlete has a training-first dashboard');
+   ok(await hub.getAttribute('data-athlete-layout')==='private','private theme is scoped');
+   ok(await hub.locator('.hub-premium-standard .ph-standard-word').count()===4,'four illustrated DU Standard values');
+   ok(await hub.locator('.hub-premium-standard + .ph-coach-feedback').count()===1,'feedback directly follows DU standard');
+   ok(await hub.getByRole('link',{name:/Athlete check-in/}).getAttribute('href')==='#/hub/feedback','feedback retains authorized route');
    const days=hub.getByRole('group',{name:'Training days'});
    ok(await days.getByRole('button').count()===sessions.length,'every prescribed private day has a selector');
    ok(await days.getByRole('button',{name:'Day 1',exact:true}).getAttribute('aria-pressed')==='true','first training day selected on entry');
