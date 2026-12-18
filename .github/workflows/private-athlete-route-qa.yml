@@ -1,0 +1,25 @@
+name: Private athlete Safari route QA
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  private-webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright@1.62.1
+      - run: npx playwright install --with-deps webkit
+      - name: Verify private athlete routes in WebKit
+        run: PRIVATE_ROUTE_WEBKIT=1 node hub-delivery/routines.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-athlete-webkit-route-screenshots
+          path: /tmp/du-private-route-*.png
+          if-no-files-found: ignore
