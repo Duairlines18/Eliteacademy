@@ -140,7 +140,9 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
      assert.equal(await warmup.count(),1,'distinct warm-up in assigned workout');
      assert.ok(await warmup.getByText('A-March',{exact:true}).isVisible());
      await warmup.locator('summary').first().click();
-     assert.ok(!await warmup.getByText('A-March',{exact:true}).isVisible(),'warm-up collapses independently');
+     await ap.locator('.hub-school-workout .hub-athlete-warmup:not([open])').waitFor({state:'visible'});
+     await warmup.getByText('A-March',{exact:true}).waitFor({state:'hidden'});
+     assert.equal(await warmup.evaluate(el=>el.open),false,'warm-up collapses independently');
      assert.ok(await ap.getByText('Snap Down',{exact:true}).isVisible(),'main skills remain visible');
      await ap.locator('[data-athlete-copy]').click();
      const sheetCopy=await ap.evaluate(()=>window.__copied);
