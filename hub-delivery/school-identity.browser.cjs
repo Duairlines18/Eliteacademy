@@ -212,7 +212,24 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   ok(await coachHub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'coach follows approved intro and training order');
   await readable(coachHub.locator('.hub-athlete-compact-intro h2'),'coach programme title');
   await readable(coachHub.locator('.hub-premium-standard h2'),'coach mantra');
-  ok(await coachHub.locator('.ph-panel + .ph-education').count()===1,'coach education directly follows coaching plan');
+  ok(await coachHub.locator('.ph-panel + .ph-coach-education').count()===1,'coach education directly follows coaching plan');
+  ok(await coachHub.getByRole('heading',{name:'Jumps Routines',exact:true}).isVisible(),'coach-specific routines');
+  ok(await coachHub.locator('.ph-week-unavailable .ph-lock svg').count()===3,'unpublished weeks show locks');
+  await coachHub.getByRole('button',{name:'W2 — unavailable'}).click();
+  ok((await coachHub.locator('.ph-week-status').textContent()).includes('not available'),'locked week explains unavailable status');
+  ok(await coachHub.locator('.ph-coach-actions button').count()===6,'six compact coach actions');
+  ok(await coachHub.locator('.ph-coach-actions').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===2),'coach actions use two columns');
+  ok(await coachHub.locator('.ph-panel .ph-session-kind').count()===0,'coach summary removes redundant session kind');
+  ok(await coachHub.locator('.ph-panel section > p').count()===0,'coach summary excludes duration and focus prose');
+  const educationGroup=coachHub.locator('.ph-coach-education');
+  ok(await educationGroup.locator(':scope > details').count()===3,'plyometrics and two assigned jump editions');
+  await educationGroup.getByText('Plyometrics & Explosive Power',{exact:true}).click();
+  ok(await educationGroup.locator('.ph-plyo-body').isVisible(),'shared plyometric education expands');
+  await educationGroup.getByText('Plyometrics & Explosive Power',{exact:true}).click();
+  await educationGroup.getByText('Long Jump · Specialist Coaching Toolkit',{exact:true}).click();
+  ok(await educationGroup.locator('.ph-education[data-event="LJ"]').isVisible(),'long jump toolkit expands');
+  await educationGroup.getByText('Long Jump · Specialist Coaching Toolkit',{exact:true}).click();
+  await educationGroup.getByText('Triple Jump · Specialist Coaching Toolkit',{exact:true}).click();
   assert.deepEqual(await coachEducation.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
   if(width===390||width===1440){
    await coachEducation.getByRole('button',{name:/^Apply/}).click();
