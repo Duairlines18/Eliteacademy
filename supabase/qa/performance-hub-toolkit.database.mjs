@@ -14,6 +14,7 @@ test('toolkit rollout starts empty, preserves programmes, and denies direct brow
   await db.query('insert into programmes values($1)',[p]);await db.query('insert into athletes values($1),($2)',[a,b]);await db.query('insert into cohorts values($1)',[c]);
   const before=(await db.query('select * from programmes')).rows;
   await db.exec(rollout);
+  await db.exec(readFileSync(new URL('../rollout/coach-only-toolkit-assignments.sql',import.meta.url),'utf8'));
   assert.deepEqual((await db.query('select * from programmes')).rows,before);
   for(const table of ['hub_toolkit_editions','hub_toolkit_assignments']){
    assert.equal((await db.query('select count(*)::int as n from '+table)).rows[0].n,0);
@@ -23,6 +24,10 @@ test('toolkit rollout starts empty, preserves programmes, and denies direct brow
   await db.query('insert into hub_toolkit_assignments(edition_id,programme_id,athlete_id) values($1,$2,$3)',[ed,p,a]);
   await assert.rejects(db.query('insert into hub_toolkit_assignments(edition_id,programme_id,athlete_id,cohort_id) values($1,$2,$3,$4)',[ed,p,a,c]),/check constraint/i);
   await assert.rejects(db.query('insert into hub_toolkit_assignments(edition_id,programme_id,athlete_id) values($1,$2,$3)',[ed,p,a]),/unique constraint/i);
+  await assert.rejects(db.query('insert into hub_toolkit_assignments(edition_id,programme_id,athlete_id,coach_only) values($1,$2,$3,true)',[ed,p,b]),/check constraint/i);
+  await db.query('insert into hub_toolkit_assignments(edition_id,programme_id,cohort_id,coach_only) values($1,$2,$3,true)',[ed,p,c]);
+  assert.equal((await db.query('select count(*)::int as n from hub_toolkit_assignments where programme_id=$1 and cohort_id=$2 and coach_only=false',[p,c])).rows[0].n,0);
+  assert.equal((await db.query('select count(*)::int as n from hub_toolkit_assignments where programme_id=$1 and cohort_id=$2',[p,c])).rows[0].n,1);
   for(const role of ['anon','authenticated']){
    await db.exec('set role '+role);
    for(const table of ['hub_toolkit_editions','hub_toolkit_assignments']){
