@@ -66,7 +66,19 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    }
    await paper(page.locator('.hub-main>.hub-wrap'),'athlete dashboard');
    await paper(hub,'school training dashboard');
-   await paper(page.locator('.hub-athlete-compact-intro'),'athlete greeting');
+   // The approved Saints athlete greeting is borderless and transparent over light school paper.
+   // Keep direct paper checks for all other surfaces and reject gradients/translucent overlays here.
+   ok(await hub.locator('.hub-athlete-compact-intro').evaluate(el=>{
+    const intro=getComputedStyle(el);
+    if(intro.backgroundColor!=='rgba(0, 0, 0, 0)'||intro.backgroundImage!=='none')return false;
+    for(let node=el.parentElement;node;node=node.parentElement){
+     const style=getComputedStyle(node);
+     if(style.backgroundImage!=='none'||style.opacity!=='1')return false;
+     if(style.backgroundColor==='rgba(0, 0, 0, 0)')continue;
+     return ['rgb(255, 255, 255)','rgb(245, 242, 239)','rgb(255, 246, 245)','rgb(255, 243, 243)','rgb(255, 247, 247)'].includes(style.backgroundColor);
+    }
+    return false;
+   }),'athlete greeting is transparent over solid light school paper');
    await readable(page.locator('.hub-athlete-compact-intro h1'),'athlete name');
    await readable(page.locator('.hub-parent-week-focus p'),'weekly objective');
    await readable(page.locator('.hub-premium-standard h2'),'academy standard');
