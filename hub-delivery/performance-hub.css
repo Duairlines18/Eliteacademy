@@ -198,5 +198,5 @@
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-tabs :is([aria-current],[aria-pressed="true"]){background:#142d24;color:#fff;border-color:#142d24}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-copy button{color:#142d24;background:#fff;border-color:#dedcd4}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-education .ph-grid button{background:#f7f6f2;color:#202321}
-#hub-root .ph-hub[data-athlete-layout="private"] .ph-hub .ph-grid svg{stroke:#826b38}
+#hub-root .ph-hub[data-athlete-layout="private"] .ph-grid svg{stroke:#826b38}
 #hub-root .ph-hub[data-athlete-layout="private"] .hub-parent-week-focus{background:#fff;color:#202321;border-color:#dedcd4;margin:0}
