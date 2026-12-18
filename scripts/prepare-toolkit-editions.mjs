@@ -39,51 +39,10 @@ export function draftSql(rows){
  check(rows.length>0,'No editions');
  const values=rows.map(r=>'('+[literal(r.event_key),literal(r.version),literal(JSON.stringify(r.athlete_content))+'::jsonb',literal(JSON.stringify(r.coach_content))+'::jsonb','NULL'].join(',')+')').join(',\n');
  const conditions=rows.map(r=>'(event_key='+literal(r.event_key)+' AND version='+literal(r.version)+' AND athlete_content='+literal(JSON.stringify(r.athlete_content))+'::jsonb AND coach_content='+literal(JSON.stringify(r.coach_content))+'::jsonb AND published_at IS NULL)').join(' OR ');
- // The DO body contains private lesson text inside SQL literals. Choose a delimiter
- // that cannot terminate the surrounding dollar-quoted body, even in that text.
+ // Choose a dollar-quote delimiter absent from private lesson text.
  let tag='edition_check';
- while(conditions.includes('
-}
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [input,output,version,...events]=process.argv.slice(2);
- check(input&&output&&version,'Usage: node scripts/prepare-toolkit-editions.mjs PRIVATE.json PRIVATE.sql VERSION [100 200 800 PLYO]');
- const rows=prepareEditions(JSON.parse(readFileSync(input,'utf8')),version,events.length?events:ids);
- const sql=draftSql(rows);
- writeFileSync(output,sql,{flag:'wx',mode:0o600});
- console.log(JSON.stringify({drafts:rows.map(r=>r.event_key),version,sha256:createHash('sha256').update(sql).digest('hex'),published:false,assignmentsChanged:false}));
-}
-+tag+'
-}
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [input,output,version,...events]=process.argv.slice(2);
- check(input&&output&&version,'Usage: node scripts/prepare-toolkit-editions.mjs PRIVATE.json PRIVATE.sql VERSION [100 200 800 PLYO]');
- const rows=prepareEditions(JSON.parse(readFileSync(input,'utf8')),version,events.length?events:ids);
- const sql=draftSql(rows);
- writeFileSync(output,sql,{flag:'wx',mode:0o600});
- console.log(JSON.stringify({drafts:rows.map(r=>r.event_key),version,sha256:createHash('sha256').update(sql).digest('hex'),published:false,assignmentsChanged:false}));
-}
-))tag+='_';
- const delimiter='
-}
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [input,output,version,...events]=process.argv.slice(2);
- check(input&&output&&version,'Usage: node scripts/prepare-toolkit-editions.mjs PRIVATE.json PRIVATE.sql VERSION [100 200 800 PLYO]');
- const rows=prepareEditions(JSON.parse(readFileSync(input,'utf8')),version,events.length?events:ids);
- const sql=draftSql(rows);
- writeFileSync(output,sql,{flag:'wx',mode:0o600});
- console.log(JSON.stringify({drafts:rows.map(r=>r.event_key),version,sha256:createHash('sha256').update(sql).digest('hex'),published:false,assignmentsChanged:false}));
-}
-+tag+'
-}
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [input,output,version,...events]=process.argv.slice(2);
- check(input&&output&&version,'Usage: node scripts/prepare-toolkit-editions.mjs PRIVATE.json PRIVATE.sql VERSION [100 200 800 PLYO]');
- const rows=prepareEditions(JSON.parse(readFileSync(input,'utf8')),version,events.length?events:ids);
- const sql=draftSql(rows);
- writeFileSync(output,sql,{flag:'wx',mode:0o600});
- console.log(JSON.stringify({drafts:rows.map(r=>r.event_key),version,sha256:createHash('sha256').update(sql).digest('hex'),published:false,assignmentsChanged:false}));
-}
-;
+ while(conditions.includes('$'+tag+'$'))tag+='_';
+ const delimiter='$'+tag+'$';
  return 'BEGIN;\nSET LOCAL standard_conforming_strings = on;\nINSERT INTO public.hub_toolkit_editions(event_key,version,athlete_content,coach_content,published_at) VALUES\n'+values+'\nON CONFLICT (event_key,version) DO NOTHING;\nDO '+delimiter+' BEGIN IF (SELECT count(*) FROM public.hub_toolkit_editions WHERE '+conditions+') <> '+rows.length+" THEN RAISE EXCEPTION 'Edition conflict: existing content or publication differs'; END IF; END "+delimiter+";\nCOMMIT;\n";
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
