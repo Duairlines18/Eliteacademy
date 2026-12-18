@@ -15,7 +15,7 @@ The command performs no writes and does not call Supabase. It returns only schoo
 ## 3. Server-side preparation (branch implementation, verification pending)
 An authorized admin service must resolve and verify all referenced records against the selected organization and cohort. Validate programme dates, actual day kinds, published editions, crest ownership/content, current and historical week state, staff/athlete assignments, role permissions and current activation state. Missing references or a mismatched organization must reject the operation. Separate preview from activation; preview cannot authorize a write.
 
-## 4. Explicit activation (revision RPC implemented; end-to-end admin UI pending)
+## 4. Explicit activation (revision RPC and Control Room manifest review implemented on branch)
 Admin previews the exact shared coach and athlete layouts for the new school, reviews content and counts, then explicitly activates the enrollment. Revalidate within the activation transaction and audit the actor, version and timestamp. Publish through the existing verified programme publication process. Never automatically publish a draft week or unlock future content. New schools are configuration-only once universal runtime is implemented and verified.
 
 ## 5. Acceptance and operations
@@ -30,3 +30,5 @@ Offline preparation: `node scripts/prepare-toolkit-editions.mjs /private/reviewe
 
 ## Release order — zero additional infrastructure
 Preserve the last verified production deployment. Review exact-head CI, actual private toolkit draft preparation and isolated execution, the two-school end-to-end browser journeys, and the administrator preview/activation/publication flow before requesting release approval. The new schema must precede deploying code that queries it; existing unenrolled schools retain the legacy path. Do not deploy an Edge function that depends on an absent table. Activation does not publish a workout or unlock a future week. Obtain separate explicit founder approval for production migrations, function/frontend deployments, catalogue publication and actual assignments. Verify readback and existing account access after approved release. The 800m toolkit remains blocked until complete approved role projections exist. No paid staging or new subscriptions.
+
+Control Room entry: existing `/hub/programming/` → Institutional enrollment. Paste the private, approved v1 manifest, select activate/update or disable, review the server-validated references and revision, explicitly confirm, then commit enrollment. This is a minimal manifest-based review, not a school-record creation wizard or rendered coach/athlete preview. Use the separate existing programming workflow for actual publication and readback. UI browser QA uses mocked transport; hosted acceptance and real-school visual preview remain mandatory.
