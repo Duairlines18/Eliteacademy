@@ -5,13 +5,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright');
 (async()=>{
  const {handlePrivateAthleteRequest}=await import('../supabase/functions/_shared/private-athlete-handler.ts');
+ const {PERFORMANCE_HUB_PRIVATE_PILOT_ATHLETE}=await import('../supabase/functions/_shared/performance-hub-pilot.ts');
  const server=http.createServer((req,res)=>{try{let file=path.join(process.cwd(),decodeURIComponent(req.url.split('?')[0]));if(req.url==='/')file=path.join(file,'index.html');res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base=`http://127.0.0.1:${server.address().port}`;
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}: {})});
  let checks=0;const check=(value,message)=>{assert.ok(value,message);checks++;};
  try{for(const width of [390,1440]){
-  let athlete={id:'synthetic-athlete',athlete_user_id:'synthetic-user',full_name:'Test Athlete',display_name:'Test',athlete_type:'private',access_status:'active',access_reason:'complimentary',payment_status:'not_required',paid:false,programme_id:'synthetic-programme',current_week:1,onboarding_complete:false,onboarding_data:{}};
+  let athlete={id:PERFORMANCE_HUB_PRIVATE_PILOT_ATHLETE,athlete_user_id:'synthetic-user',full_name:'Test Athlete',display_name:'Test',athlete_type:'private',access_status:'active',access_reason:'complimentary',payment_status:'not_required',paid:false,programme_id:'synthetic-programme',current_week:1,onboarding_complete:false,onboarding_data:{}};
   let failSave=false;const saves=[];
   const bundle={cohort:{id:'synthetic-athlete',current_week:1},programme:{id:'synthetic-programme',name:'Private Athlete Speed & Jumps',duration_weeks:10},week:{week_number:1,status:'live',verification_status:'verified',published_at:'2026-10-01',weekly_objective:'Build your foundations'},trainingDays:[{id:'day-1',day_key:'Day 1',title:'Movement and Acceleration',sort_order:1},{id:'day-2',day_key:'Day 2',title:'Foundational Strength',sort_order:2},{id:'day-3',day_key:'Day 3',title:'Core and Jump Preparation',sort_order:3}],blocks:[{training_day_id:'day-1',title:'Warm-up',content:{items:['March — 2 x 8']}},{training_day_id:'day-2',title:'Strength',content:{items:['Bridge — 2 x 8']}},{training_day_id:'day-3',title:'Core',content:{items:['Dead bug — 2 x 8']}}],exercises:[]};
   const repo={weeklyCheckinState:async()=>({enabled:false}),
@@ -62,12 +63,28 @@ const {chromium}=require('playwright');
   await page.waitForURL('**/#/hub/athlete');await page.locator('#hubNav').waitFor({state:'attached'});
   assert.deepEqual(athlete.onboarding_data.primaryGoals,['Speed / acceleration','Jumping / power']);
   check(athlete.access_status==='active'&&athlete.programme_id==='synthetic-programme'&&athlete.current_week===1&&athlete.payment_status==='not_required'&&!athlete.paid,`${width}: save preserves activation and assignment`);
-  check(await page.locator('#hub-root a[href^="#/hub/session/"]').count()===3,`${width}: three Week 1 days visible`);
+  async function verifyAssignedDays(){
+   const days=page.getByRole('group',{name:'Training days'}).or(page.locator('[aria-label="Training days"]'));
+   const selectors=days.getByRole('button',{name:/^Day [1-3]$/});
+   await selectors.first().waitFor();
+   check(await selectors.count()===3,`${width}: all three prescribed day selectors are visible`);
+   for(let i=0;i<3;i++){
+    await selectors.nth(i).click();
+    check(await selectors.nth(i).getAttribute('aria-pressed')==='true',`${width}: selected day ${i+1}`);
+    const workout=page.getByRole('link',{name:'View workout →',exact:true});
+    check(await workout.getAttribute('href')==='#/hub/session/day-'+(i+1),`${width}: correct assigned workout ${i+1}`);
+    await workout.click();
+    await page.waitForURL('**/#/hub/session/day-'+(i+1));
+    await page.getByRole('link',{name:'← Back to Week',exact:true}).click();
+    await selectors.first().waitFor();
+   }
+  }
+  await verifyAssignedDays();
   const savedOnboarding=structuredClone(athlete.onboarding_data);
   athlete.onboarding_data={}; // Existing completed athlete with legacy/empty optional questionnaire.
   await page.reload();await page.locator('#hubNav').waitFor({state:'attached'});
   check(await page.locator('#hubAccountOnboardingForm').count()===0,`${width}: completed legacy athlete bypasses registration and reaches existing dashboard`);
-  check(await page.locator('#hub-root a[href^="#/hub/session/"]').count()===3,`${width}: completed legacy athlete retains all assigned workout days`);
+  await verifyAssignedDays();
   athlete.onboarding_data=savedOnboarding;
   await page.goto(base+'/#/hub/setup');await page.locator('#hubAccountOnboardingForm').waitFor();
   check(await page.locator('[name=private_development_goals]:checked').count()===2,`${width}: saved goals restored after refresh`);

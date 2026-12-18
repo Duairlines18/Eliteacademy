@@ -1,3 +1,4 @@
+import {PERFORMANCE_HUB_PRIVATE_PILOT_ATHLETE,privatePerformanceHubPilot} from '../functions/_shared/performance-hub-pilot.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {bootstrapParentAthlete,loadParentHistory} from '../functions/_shared/parent-service.ts';
@@ -37,3 +38,20 @@ test('private athlete bootstrap resolves the authenticated athlete, not a suppli
  await bootstrapPrivateAthlete({user:{id:'athlete-user',athleteId:'other-athlete'},repository:r});
  assert.deepEqual(lookedUp,['athlete-user']);
 });
+
+test('private toolkit selection follows authenticated athlete and published direct programme, never a client-supplied subject',async()=>{
+ const a={...athlete,id:PERFORMANCE_HUB_PRIVATE_PILOT_ATHLETE,athlete_user_id:'user-a',parent_user_id:null},b={...athlete,id:'synthetic-b',athlete_user_id:'user-b',parent_user_id:null};
+ const r=repository(a),calls=[];
+ r.findPrivateAthlete=async id=>id==='user-a'?a:id==='user-b'?b:null;
+ r.assignedToolkits=async(...args)=>{calls.push(args);return args[2]===a.id?[{id:'400',title:'Assigned 400m'}]:[];};
+ const own=await bootstrapPrivateAthlete({user:{id:'user-a',athleteId:b.id},repository:r});
+ const other=await bootstrapPrivateAthlete({user:{id:'user-b',athleteId:a.id},repository:r});
+ assert.equal(own.performanceHubPilot,true);assert.equal(other.performanceHubPilot,false);
+ assert.deepEqual(own.toolkits,[{id:'400',title:'Assigned 400m'}]);assert.deepEqual(other.toolkits,[]);
+ assert.deepEqual(calls,[['assigned','athlete_id',a.id,false]]);
+ const parent=await bootstrapParentAthlete({user:{id:'parent-user'},repository:r});assert.equal(parent.toolkits,undefined);assert.equal(calls.length,1);
+ r.loadAssignedProgramme=async()=>({...bundle,week:{...bundle.week,published_at:null}});
+ const pending=await bootstrapPrivateAthlete({user:{id:'user-a'},repository:r});assert.equal(pending.contentStatus,'preparing');assert.deepEqual(pending.toolkits,[]);assert.equal(calls.length,1);
+});
+
+test('private pilot requires exact authenticated subject, not a supplied identity or display name',()=>{const demo={id:PERFORMANCE_HUB_PRIVATE_PILOT_ATHLETE,athlete_user_id:'qa-user'};assert.equal(privatePerformanceHubPilot(demo,{id:'qa-user'}),true);assert.equal(privatePerformanceHubPilot(demo,{id:'other-user'}),false);assert.equal(privatePerformanceHubPilot({...demo,id:'other-athlete'},{id:'qa-user'}),false);assert.equal(privatePerformanceHubPilot(demo,{}),false);});

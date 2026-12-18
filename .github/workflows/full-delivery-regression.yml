@@ -38,6 +38,8 @@ jobs:
           DU_COACHING_ROLLOUT=plain-english-coaching node --test supabase/qa/exercise-coaching.database.mjs
         env:
           PGLITE_MODULE: /tmp/du-checkin-qa/node_modules/@electric-sql/pglite/dist/index.js
+      - name: Verify assigned toolkit rollout and access grants in disposable PostgreSQL
+        run: node --test supabase/qa/performance-hub-toolkit.database.mjs
       - name: Full delivery regression tests
         run: |
           set -e
@@ -92,6 +94,12 @@ jobs:
         run: node hub-delivery/school-identity.browser.cjs
       - name: Verify coach dashboard, current week and saved workout links across screen sizes
         run: node coach-command/route-parity.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-hub-role-dashboard-screenshots
+          path: /tmp/du-performance-hub-*.png
+          if-no-files-found: warn
   story-regression:
     runs-on: ubuntu-latest
     steps:

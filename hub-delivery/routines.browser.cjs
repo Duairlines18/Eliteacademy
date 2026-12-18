@@ -3,7 +3,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 (async()=>{
- const server=http.createServer((req,res)=>{try{let name=decodeURIComponent(req.url.split('?')[0]);if(name.endsWith('/'))name+='index.html';res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(process.cwd(),name)));}catch{res.writeHead(404);res.end();}});
+ const {demoToolkit}=await import('../qa/specialist-toolkits/dashboard-fixture.mjs');
+ const server=http.createServer((req,res)=>{try{let name=decodeURIComponent(req.url.split('?')[0]);if(name.endsWith('/'))name+='index.html';res.setHeader('Content-Type',/\.m?js$/.test(name)?'text/javascript':name.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(process.cwd(),name)));}catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base=`http://127.0.0.1:${server.address().port}`,browser=await chromium.launch({headless:true});
  const exercises=[{id:'test',code:'TST01',title:'Test March',name:'Test March',description:'Ask Coach Du to confirm the movement sequence before you start. Use the order and positions your coach gives you.',coachingCues:'Avoid: Reaching too far. Stop if it hurts or you lose control.',category:['warm-up'],videoId:'abcdefghijk',videoUrl:'https://www.youtube.com/watch?v=abcdefghijk',active:true}];
@@ -26,7 +27,7 @@ const {chromium}=require('playwright');
     const body=req.postDataJSON()||{};let data={};
     if(body.action==='checkin-state')return route.fulfill({json:{checkins:{enabled:false}}});
    if(body.action==='profile')data={onboardingComplete:true,onboarding:audience==='private-athlete'?{sportPathway:'Track',primaryGoals:['Speed / acceleration'],trainingEnvironment:'Track / field',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Track twice\nCurrent pain / injury / restriction: None\nPrevious significant injuries: None'}:{}};
-    if(body.action==='bootstrap')data={contentStatus:'published',audience:audience==='school'?null:audience,cohort:{id:'test-school',name:'Test School',currentWeek:1},athlete:{displayName:'Test Athlete'},viewer:{firstName:'Test'},programme:{id:'test-programme',title:'Test Programme',school:'Test School',week:1,totalWeeks:6,sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
+    if(body.action==='bootstrap')data={performanceHubPilot:true,contentStatus:'published',audience:audience==='school'?null:audience,cohort:{id:'test-school',name:'Test School',currentWeek:1},athlete:{displayName:'Test Athlete'},viewer:{firstName:'Test'},programme:{id:'test-programme',title:'Test Programme',school:'Test School',week:1,totalWeeks:6,sessions},exercises,toolkits:audience==='private-athlete'?[demoToolkit('400','athlete')]:[],delivery:{model:'private-athlete',copyWorkout:true}};
     if(body.action==='library')data={exercises};
     if(body.action==='list')data={completions:[...saved.values()]};
     if(body.action==='set'){completionWrites++;const row={sessionKey:body.sessionKey,itemKey:body.itemKey,completed:body.completed};saved.set(row.sessionKey+'|'+row.itemKey,row);data={completion:row};}
@@ -42,11 +43,35 @@ const {chromium}=require('playwright');
   });
   ok(brand.background==='rgb(32, 71, 53)'&&brand.body.includes('Inter'),`${audience}/${role}: inherits academy green and Inter`);
   if(audience==='parent'||audience==='private-athlete'){
-   const day=page.getByRole('navigation',{name:'Choose training day'}).locator('a[href="#/hub/session/d1"]');
+   const day=audience==='parent'?page.getByRole('navigation',{name:'Choose training day'}).locator('a[href="#/hub/session/d1"]'):page.locator('.ph-hub a[href="#/hub/session/d1"]');
    await day.waitFor();
+   if(audience==='private-athlete'){
+    const hub=page.locator('.ph-hub'),education=hub.locator('.ph-education[data-event="400"]');
+    await education.waitFor();
+    ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'greeting, mantra, routines and training appear in approved order');
+    ok(await hub.locator('.hub-athlete-compact-intro').evaluate(el=>{const css=getComputedStyle(el);return css.backgroundImage==='none'&&css.backgroundColor==='rgb(40, 81, 62)';}),'private greeting inherits website green, not black gradient');
+    ok(await hub.locator('.ph-weeks').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===4),'week navigation uses four columns');
+    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'complete dashboard fits viewport');
+    ok(await hub.locator('.ph-weeks').locator('a,button').count()===6,'whole assigned duration appears in week roadmap');
+    await hub.getByRole('button',{name:'W2 — unavailable'}).click();
+    ok(await hub.locator('.ph-week-status').textContent().then(t=>t.includes('not available yet')),'unavailable week never opens another prescription');
+    ok(await hub.locator('.ph-panel + .ph-education').count()===1,'400m education is immediately below training');
+    ok(await education.getByRole('heading',{name:'Develop your 400m',exact:true}).isVisible(),'400m development heading');
+    assert.deepEqual(await education.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
+    await page.screenshot({path:`/tmp/du-performance-hub-private-athlete-${width}.png`,fullPage:true,animations:'disabled'});
+    for(const tile of await education.locator('.ph-grid button').all()){
+      await tile.click();
+      const lesson=hub.locator('.ph-lesson');
+      await lesson.waitFor();
+      await lesson.frameLocator('iframe').locator('#specialist-app .event-title').waitFor();
+      await lesson.getByRole('button',{name:'Close lesson'}).click();
+      await lesson.waitFor({state:'detached'});
+      ok(await tile.evaluate(el=>el===document.activeElement),'assigned lesson returns focus to its tile');
+    }
+   }
    ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(40, 81, 62)'),`${audience}: workout card uses the academy panel green`);
    await day.hover();
-   if(audience==='parent')ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(49, 92, 71)'&&getComputedStyle(el).borderTopColor==='rgb(199, 162, 90)'),'parent workout card uses academy green and gold on hover');
+   ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(49, 92, 71)'&&getComputedStyle(el).borderTopColor==='rgb(199, 162, 90)'),`${audience}: workout action uses academy green and gold on hover`);
   }
   await shortcut.click();
   await page.locator('.hub-main h1').filter({hasText:'Your Routines'}).waitFor();
@@ -54,7 +79,7 @@ const {chromium}=require('playwright');
   ok(!await page.locator('.hub-main').innerText().then(t=>t.includes('Scheduled Strength')),`${audience}/${role}: no scheduled training in routines list`);
   await page.locator('.hub-card').filter({hasText:'Standard Warm-Up'}).click();
   await page.locator('.hub-main h1').filter({hasText:'Standard Warm-Up'}).waitFor();
-  ok(await page.locator('[aria-label="Choose training day"]').count()===0,`${audience}/${role}: no Day picker in routine`);
+  ok(await page.locator('[aria-label="Choose training day"], [aria-label="Training days"]').count()===0,`${audience}/${role}: no Day picker in routine`);
   ok(await page.locator('.hub-main').innerText().then(t=>t.includes('2 x 8')),`${audience}/${role}: assigned dose preserved`);
   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${audience}/${role}/${width}: fits viewport`);
   const routineDisclosure=page.locator('[data-athlete-inline-demo]');
@@ -89,7 +114,7 @@ const {chromium}=require('playwright');
    await demo.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByText('1/1 complete',{exact:true}).waitFor();
    ok(completionWrites===1,'routine completion uses existing persistence');
-   ok(await page.locator('[aria-label="Choose training day"]').count()===0,'completion keeps routine navigation');
+   ok(await page.locator('[aria-label="Choose training day"], [aria-label="Training days"]').count()===0,'completion keeps routine navigation');
   }else if(role==='athlete'){
    const launch=page.getByRole('button',{name:'Full-screen demos',exact:true});
    await launch.click();
@@ -115,7 +140,7 @@ const {chromium}=require('playwright');
   if(role==='staff'){await page.locator('.ducc [data-day]').first().waitFor();}
   else {
    await page.getByRole('link',{name:'← Back to Week',exact:true}).waitFor();
-   ok(await page.locator('[aria-label="Choose training day"] a').count()===0,'workout has no sibling day cards');
+   ok(await page.locator('[aria-label="Choose training day"] a, [aria-label="Training days"] button').count()===0,'workout has no sibling day cards');
    if(audience==='parent'||audience==='private-athlete'){
     const heading=page.locator('.hub-athlete-session-title h1');
     ok(await heading.evaluate(el=>getComputedStyle(el).fontFamily.includes('Playfair Display')&&getComputedStyle(el).color==='rgb(220, 195, 140)'),`${audience}: workout title uses the academy display font and gold`);

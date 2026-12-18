@@ -271,6 +271,23 @@ export class SupabaseHubRepository {
     return ids.map((id:string)=>({athleteId:id,recordedItems:rows.filter((r:any)=>r.athlete_id===id).length}));
   }
 
+  async assignedToolkits(programmeId: string, subject: 'athlete_id'|'cohort_id', id: string, coach: boolean) {
+    const field = coach ? 'coach_content' : 'athlete_content';
+    const rows = assertResult(await this.client.from('hub_toolkit_assignments')
+      .select('edition:hub_toolkit_editions!inner('+field+',published_at)')
+      .eq('programme_id',programmeId).eq(subject,id)
+      .lte('edition.published_at',new Date().toISOString()), 'Toolkit lookup failed');
+    return (rows || []).map((row:any)=>row.edition[field]);
+  }
+
+  async assignedCoaches(cohortId: string) {
+    const rows = assertResult(await this.client.from('staff_cohorts')
+      .select('profile:staff_profiles!inner(display_name,access_status,access_profile)')
+      .eq('cohort_id',cohortId).eq('profile.access_status','active'), 'Staff allocation lookup failed');
+    return (rows || []).filter((row:any)=>row.profile.access_profile !== 'sports_director')
+      .map((row:any)=>row.profile.display_name || 'Assigned coach');
+  }
+
   async listSchoolRoster(cohortId: string) {
     return assertResult(await this.client.from('athletes')
       .select('id,display_name,cohort_id,access_status').eq('cohort_id',cohortId)

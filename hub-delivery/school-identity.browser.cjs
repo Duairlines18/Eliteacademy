@@ -35,18 +35,50 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    await page.getByRole('heading',{name:'Hi, St. George’s Athlete '+slot,exact:true}).waitFor();checks++;
    ok(await page.locator('.du-school-identity').count()===1,'one Saints lockup');
    ok(await page.locator('.du-school-identity img').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}),'embedded crest decodes');
-   assert.deepEqual(await page.locator('.hub-main').locator('h1, .hub-premium-standard, .hub-parent-week-focus, .hub-school-day-picker').evaluateAll(nodes=>nodes.map(node=>node.tagName==='H1'?'greeting':node.classList.contains('hub-premium-standard')?'standard':node.classList.contains('hub-parent-week-focus')?'focus':'days')),['greeting','focus','days','standard']);
-   ok(await page.locator('.hub-school-day-picker a').count()===3,'two coached days and optional home day');
-   ok(await page.locator('.school-athlete-summary').innerText().then(t=>t.includes('02')&&t.includes('01')),'athlete has live session count summary');
+   const hub=page.locator('.ph-hub'),dayButtons=hub.getByRole('group',{name:'Training days'}).getByRole('button');
+   ok(await dayButtons.count()===3,'two coached days and optional home day');
+   ok(await hub.locator('.ph-school-count').innerText().then(t=>t.includes('2 coached')&&t.includes('1 optional')),'athlete has live coached and optional session count');
+   const education=hub.locator('.ph-education[data-event="TJ"]');
+   ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'school athlete follows approved intro and training order');
+   await readable(hub.locator('.hub-athlete-compact-intro h2'),'school programme title');
+   await readable(hub.locator('.hub-premium-standard h2'),'school mantra');
+   ok(await hub.locator('.ph-weeks').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===4),'school uses four week columns');
+   ok(await hub.locator('.ph-panel + .ph-education').count()===1,'assigned triple jump education directly follows athlete training');
+   ok(await education.getByRole('heading',{name:'Develop your movement',exact:true}).isVisible(),'school movement education heading');
+   assert.deepEqual(await education.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
+   ok(await hub.locator('.ph-weeks').locator('a,button').count()===4,'four programme weeks shown');
+   if(n===1&&(width===390||width===1440)){
+    await page.screenshot({path:`/tmp/du-performance-hub-school-athlete-${width}.png`,fullPage:true,animations:'disabled'});
+    for(const tile of await education.locator('.ph-grid button').all()){
+     await tile.click();
+     const lesson=hub.locator('.ph-lesson');
+     await lesson.frameLocator('iframe').locator('#specialist-app .event-title').waitFor();
+     const lessonApp=lesson.frameLocator('iframe').locator('#specialist-app');
+     ok(!(await lessonApp.textContent()).includes('Coach private'),'athlete lesson excludes coach-only guidance, including collapsed content');
+     ok(await lessonApp.getByText('Observation and intervention',{exact:true}).count()===0,'athlete never receives the coach observation disclosure');
+     await lesson.getByRole('button',{name:'Close lesson'}).click();
+     await lesson.waitFor({state:'detached'});
+    }
+   }
    await paper(page.locator('.hub-main>.hub-wrap'),'athlete dashboard');
+   await paper(hub,'school training dashboard');
    await paper(page.locator('.hub-athlete-compact-intro'),'athlete greeting');
    await readable(page.locator('.hub-athlete-compact-intro h1'),'athlete name');
    await readable(page.locator('.hub-parent-week-focus p'),'weekly objective');
    await readable(page.locator('.hub-premium-standard h2'),'academy standard');
-   await readable(page.locator('.hub-school-day-picker .hub-school-session-name').first(),'training day title');
-   ok(await page.locator('.hub-school-day-picker a').first().evaluate(el=>getComputedStyle(el).backgroundImage==='none'),'Saints athlete day cards use solid school paper');
-   ok(await page.locator('.hub-school-day-picker').innerText().then(t=>t.includes('Movement foundations')&&t.includes('Capacity and control')&&t.includes('Optional home day')),'school cards show session purpose');
-   await page.getByRole('navigation',{name:'Choose training day'}).getByRole('link',{name:/^Day 1\b/}).click();
+   for(const [i,title] of ['Movement foundations','Capacity and control','Optional technique and recovery'].entries()){
+    await dayButtons.nth(i).click();
+    ok(await dayButtons.nth(i).getAttribute('aria-pressed')==='true','correct school day selected');
+    ok((await hub.locator('.ph-panel h3').innerText()).trim()===title,'school day shows exact assigned purpose: '+title);
+    ok((await hub.locator('.ph-session-kind').innerText()).trim()===(i===2?'Optional home day':'Coached session'),'school day retains correct coached or optional designation');
+    ok(await dayButtons.nth(i).evaluate(el=>getComputedStyle(el).backgroundImage==='none'&&getComputedStyle(el).borderTopColor==='rgb(144, 26, 45)'),'selected school day retains solid school scarlet');
+    await readable(hub.locator('.ph-panel h3'),'training day title');
+    ok(await hub.getByRole('link',{name:'View workout →',exact:true}).getAttribute('href')==='#/hub/session/fixture-day-'+(i+1),'school day opens exact assigned route');
+   }
+   await dayButtons.first().click();
+   ok(await hub.getByRole('button',{name:'Present workout',exact:true}).isEnabled(),'athlete can present selected workout');
+   ok(await hub.getByRole('button',{name:/^Print/}).count()===0,'athlete has no print actions');
+   await hub.getByRole('link',{name:'View workout →',exact:true}).click();
    await page.getByRole('heading',{name:'Day 1 · Movement foundations',exact:true}).waitFor();
    const march=page.locator('.hub-athlete-movement').filter({has:page.getByText('A-March',{exact:true})});
    await march.waitFor({state:'visible'});
@@ -90,7 +122,8 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    ok(await page.evaluate(()=>window.__copied)===athleteCopy,'copy stays identical after presentation');
    ok(await page.locator('[data-completion-toggle]').count()===0,'presentation has no completion controls');
    await page.getByRole('link',{name:'← Back to Week'}).click();
-   await page.getByRole('navigation',{name:'Choose training day'}).getByRole('link',{name:/^Day 2\b/}).click();
+   await page.locator('.ph-hub').getByRole('button',{name:'Day 2',exact:true}).click();
+   await page.locator('.ph-hub').getByRole('link',{name:'View workout →',exact:true}).click();
    await views.getByRole('button',{name:'Workout',pressed:true,exact:true}).waitFor();checks++;
    const snapDown=page.locator('.hub-athlete-movement').filter({has:page.getByText('Snap Down',{exact:true})});
    const snapDisclosure=snapDown.locator('[data-athlete-inline-demo]');
@@ -109,7 +142,8 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    ok(await presenter.getByText('3 × 3 · Rest: 60 seconds',{exact:true}).isVisible(),'Day 2 presenter keeps assigned dose and rest');
    await presenter.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('link',{name:'← Back to Week'}).click();
-   await page.getByRole('navigation',{name:'Choose training day'}).getByRole('link',{name:/^Day 3\b/}).click();
+   await page.locator('.ph-hub').getByRole('button',{name:'Day 3',exact:true}).click();
+   await page.locator('.ph-hub').getByRole('link',{name:'View workout →',exact:true}).click();
    await fullScreen.click();
    const schoolWorkout=new URL(page.url()).hash;
    await presenter.getByRole('heading',{name:'Broad Jump + Stick',exact:true}).waitFor();
@@ -142,6 +176,14 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   const athleteCrest=await page.locator('.du-school-identity img').getAttribute('src');
   await page.goto('http://127.0.0.1:4173/qa/director#/hub/staff');
   await page.getByRole('heading',{name:'Programme Overview',exact:true}).waitFor();checks++;
+  const directorHub=page.locator('.ph-hub');
+  ok(await directorHub.locator('.ph-education').count()===0,'director does not receive athlete or coach lessons');
+  if(width===390||width===1440)await page.screenshot({path:`/tmp/du-performance-hub-director-${width}.png`,fullPage:true,animations:'disabled'});
+  await paper(directorHub,'director Performance Hub');
+  await readable(directorHub.locator('header h2'),'director programme title');
+  ok(await directorHub.locator('a.ph-director-session').count()===3,'director Hub exposes exactly three assigned read-only sessions');
+  ok(await directorHub.getByRole('button',{name:/Copy|Print|Present/}).count()===0,'director Hub cannot export or present');
+  await page.getByRole('link',{name:'Detailed programme overview',exact:true}).click();
   ok(await page.locator('.saints-director-hero').evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'director overview uses white school paper');
   ok(await page.locator('.saints-director-kicker').evaluate(el=>getComputedStyle(el).color==='rgb(144, 26, 45)'),'director overview uses school scarlet');
   await page.locator('.saints-director-attendance summary').click();
@@ -165,10 +207,51 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await page.getByRole('heading',{name:'Page not found',exact:true}).waitFor();
   ok(await page.locator('.hub-unified-field').count()===0,'unassigned workout route fails closed');
   await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();checks++;
+  const coachHub=page.locator('.ph-hub');
+  const coachEducation=coachHub.locator('.ph-education[data-event="TJ"]');
+  ok(await coachHub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'coach follows approved intro and training order');
+  await readable(coachHub.locator('.hub-athlete-compact-intro h2'),'coach programme title');
+  await readable(coachHub.locator('.hub-premium-standard h2'),'coach mantra');
+  ok(await coachHub.locator('.ph-panel + .ph-education').count()===1,'coach education directly follows coaching plan');
+  assert.deepEqual(await coachEducation.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
+  if(width===390||width===1440){
+   await coachEducation.getByRole('button',{name:/^Apply/}).click();
+   const lesson=coachHub.locator('.ph-lesson');
+   await lesson.frameLocator('iframe').locator('#specialist-app .event-title').waitFor();
+   const coachObservation=lesson.frameLocator('iframe').getByText('Observation and intervention',{exact:true});
+   await coachObservation.waitFor();
+   await coachObservation.click();
+   ok(await lesson.frameLocator('iframe').getByText('Coach private',{exact:true}).isVisible(),'coach edition renders actual coach-only observation guidance');
+   await lesson.getByRole('button',{name:'Close lesson'}).click();
+   await lesson.waitFor({state:'detached'});
+  }
+  if(width===390||width===1440)await page.screenshot({path:`/tmp/du-performance-hub-coach-${width}.png`,fullPage:true,animations:'disabled'});
+  await paper(coachHub,'coach Performance Hub');
+  ok(await coachHub.getByRole('button',{name:'Present workout',exact:true}).isEnabled(),'coach Hub has direct presentation');
+  ok(await coachHub.getByRole('button',{name:'Print workout',exact:true}).isEnabled(),'coach Hub has direct print');
+  ok(await coachHub.getByRole('button',{name:'Print week',exact:true}).isEnabled(),'coach Hub retains whole-week print');
+  ok(await coachHub.getByRole('button',{name:'Copy day',exact:true}).isEnabled(),'coach Hub has direct copy');
+  await page.locator('#du-school-technique-review #school-send').waitFor();
+  await page.locator('#school-stats').filter({hasText:'0 submitted this week · 0 reviewed · 0 waiting'}).waitFor();checks++;
+  ok(await page.locator('#school-filters button').count()===3,'authenticated coach video review list loaded');
+  await paper(page.locator('#du-school-technique-review>section'),'technique review');
+  await readable(page.locator('#du-school-technique-review h3'),'technique review heading');
+  await readable(page.locator('#school-send'),'technique review submit action');
+  await page.getByRole('link',{name:'Coach workspace',exact:true}).click();
   const quick=page.locator('.school-cockpit-start');
+  // Route changes mount Coach Command asynchronously; wait for the real workspace, not a fixed delay.
+  await quick.waitFor({state:'visible'});
   ok(await quick.isVisible(),'prototype quick actions visible');
   ok(await quick.locator('.school-cockpit-metrics>div').count()===2,'two summary tiles');
-  ok(await quick.getByRole('button',{name:'Open workout',exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(144, 26, 45)'),'scarlet primary action');
+  // A route change can leave the pointer over the new CTA. Verify both states explicitly.
+  const openWorkout=quick.getByRole('button',{name:'Open workout',exact:true});
+  await page.mouse.move(0,0);
+  const baseColor=await openWorkout.evaluate(el=>getComputedStyle(el).backgroundColor);
+  ok(baseColor==='rgb(144, 26, 45)','scarlet primary action: '+baseColor);
+  await openWorkout.hover();
+  const hoverColor=await openWorkout.evaluate(el=>getComputedStyle(el).backgroundColor);
+  ok(hoverColor==='rgb(116, 18, 35)','deep scarlet hover action: '+hoverColor);
+  await page.mouse.move(0,0);
   ok(await page.locator('.hub-main>.hub-wrap').evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'white cockpit surface');
   await page.locator('.hub-menu-button').click();ok(await page.locator('.hub-nav').isVisible(),'top-right menu opens');await page.locator('.hub-menu-button').click();
   ok(await quick.getByRole('button',{name:'Present',exact:true}).isEnabled(),'direct presenter available');
@@ -185,12 +268,6 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await readable(page.locator('.du-att .att-muted').first(),'attendance guidance');
   await readable(page.locator('.du-att .att-day-tabs button.active'),'selected attendance day');
   await readable(page.locator('.du-att .att-compact-row strong').first(),'attendance athlete name');
-  await page.locator('#du-school-technique-review #school-send').waitFor();
-  await page.locator('#school-stats').filter({hasText:'0 submitted this week · 0 reviewed · 0 waiting'}).waitFor();checks++;
-  ok(await page.locator('#school-filters button').count()===3,'authenticated coach video review list loaded');
-  await paper(page.locator('#du-school-technique-review>section'),'technique review');
-  await readable(page.locator('#du-school-technique-review h3'),'technique review heading');
-  await readable(page.locator('#school-send'),'technique review submit action');
   await page.locator('[data-att-week]').selectOption('2');
   await page.locator('[data-att-week] option[value="2"][selected]').waitFor({state:'attached'});checks++;
   const dates={390:['2026-10-19','2026-10-21'],375:['2026-10-18','2026-10-20'],430:['2026-10-17','2026-10-19'],768:['2026-10-16','2026-10-18'],1440:['2026-10-15','2026-10-17']}[width];
@@ -220,6 +297,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await page.locator('[data-att-week] option[value="2"][selected]').waitFor({state:'attached'});
   ok(await page.locator('[data-att-status][data-athlete="'+person+'"][data-day="2"]').inputValue()==='present','reconciliation persists after refresh');
   await page.goto('http://127.0.0.1:4173/qa/director#/hub/staff');
+  await page.getByRole('link',{name:'Detailed programme overview',exact:true}).click();
   await page.locator('.saints-director-attendance summary').click();
   await page.locator('[data-att-week]').waitFor();await page.locator('[data-att-week]').selectOption('2');
   await page.locator('[data-att-week] option[value="2"][selected]').waitFor({state:'attached'});
@@ -230,6 +308,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   ok(await page.locator('[data-att-save],[data-att-status]').count()===0,'director cannot change attendance');
   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'attendance view fits viewport');
   await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');
+  await page.getByRole('link',{name:'Coach workspace',exact:true}).click();
   await page.locator('.ducc [data-action="workout"]').first().click();
   await page.getByRole('button',{name:'Copy complete workout',exact:true}).waitFor();checks++;
   ok(await page.locator('[data-completion-toggle]').count()===0,'staff stays read only');

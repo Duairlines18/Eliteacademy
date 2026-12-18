@@ -1,16 +1,18 @@
+import {PERFORMANCE_HUB_SCHOOL_PILOT,schoolPerformanceHubPilot} from '../functions/_shared/performance-hub-pilot.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {exchangeAccessCode,bootstrapHub,authorizeSchoolSession,logoutSchoolSession} from '../functions/_shared/hub-service.ts';
 const now=new Date('2026-10-24T12:00:00Z');
 const cryptoPort={sha256:async x=>'hash:'+x,randomToken:()=> 'synthetic-session-token-at-least-32'};
 const cohort={id:'school',organization_id:'org',programme_id:'programme',status:'live',name:'School',current_week:1};
-function fixture(n=1,role='athlete'){
- const athlete={id:'athlete-'+n,display_name:'St. George’s Athlete 0'+n,athlete_type:'school',organization_id:'org',cohort_id:'school',programme_id:'programme',access_status:'active',form_tier:null,onboarding_data:{testing_placeholder:true}};
+function fixture(n=1,role='athlete',cohortId='school'){
+ const activeCohort={...cohort,id:cohortId};
+ const athlete={id:'athlete-'+n,display_name:'St. George’s Athlete 0'+n,athlete_type:'school',organization_id:'org',cohort_id:cohortId,programme_id:'programme',access_status:'active',form_tier:null,onboarding_data:{testing_placeholder:true}};
  const staff={id:'coach',display_name:'Coach Dube',access_status:'active'};
- const code={id:'code-'+n,code_type:role==='athlete'?'cohort':'staff',athlete_id:role==='athlete'?athlete.id:null,staff_id:role==='staff'?staff.id:null,cohort_id:'school',status:'active'};
- const session={id:'session-'+n,role,athlete_id:code.athlete_id,staff_id:code.staff_id,cohort_id:'school',access_code_id:code.id,expires_at:'2026-10-25T12:00:00Z'};
+ const code={id:'code-'+n,code_type:role==='athlete'?'cohort':'staff',athlete_id:role==='athlete'?athlete.id:null,staff_id:role==='staff'?staff.id:null,cohort_id:cohortId,status:'active'};
+ const session={id:'session-'+n,role,athlete_id:code.athlete_id,staff_id:code.staff_id,cohort_id:cohortId,access_code_id:code.id,expires_at:'2026-10-25T12:00:00Z'};
  const writes=[];
- const repository={findAccessCode:async()=>code,findAccessCodeById:async()=>code,findCohort:async()=>cohort,findSession:async()=>session,findSchoolAthlete:async()=>athlete,findSchoolStaff:async()=>staff,isStaffAssigned:async()=>true,createSession:async row=>writes.push(row),touchCode:async()=>{},touchSession:async()=>{},revokeSession:async(id,at)=>{session.revoked_at=at;},loadCurrentProgramme:async()=>({cohort,programme:{id:'programme',name:'Test',duration_weeks:4},week:null,trainingDays:[],blocks:[],exercises:[]})};
+ const repository={findAccessCode:async()=>code,findAccessCodeById:async()=>code,findCohort:async()=>activeCohort,findSession:async()=>session,findSchoolAthlete:async()=>athlete,findSchoolStaff:async()=>staff,isStaffAssigned:async()=>true,createSession:async row=>writes.push(row),touchCode:async()=>{},touchSession:async()=>{},revokeSession:async(id,at)=>{session.revoked_at=at;},loadCurrentProgramme:async()=>({cohort:activeCohort,programme:{id:'programme',name:'Test',duration_weeks:4},week:null,trainingDays:[],blocks:[],exercises:[]})};
  return {athlete,staff,code,session,repository,writes};
 }
 test('six code exchanges and bootstraps retain six different athlete identities',async()=>{
@@ -44,3 +46,20 @@ test('sports director receives a read-only overview and cannot submit coaching f
  const data=await bootstrapHub({token:'synthetic-session-token',repository:f.repository,cryptoPort,now});assert.equal(data.staff.accessProfile,'sports_director');assert.ok(Array.isArray(data.completionSummary));
  const {saveSharedHubFeedback}=await import('../functions/_shared/hub-service.ts');await assert.rejects(saveSharedHubFeedback({token:'synthetic-session-token',repository:f.repository,cryptoPort,now,input:{}}),/read.only/i);
 });
+
+test('published toolkit selection follows the authenticated cohort and staff role',async()=>{
+  for(const role of ['athlete','staff','director']){
+    const f=fixture(1,role==='athlete'?'athlete':'staff',PERFORMANCE_HUB_SCHOOL_PILOT);
+    if(role==='director') f.staff.access_profile='sports_director';
+    const pending=await f.repository.loadCurrentProgramme();
+    f.repository.loadCurrentProgramme=async()=>({...pending,week:{week_number:1,status:'live',verification_status:'verified',published_at:now.toISOString()}});
+    f.repository.schoolCompletionSummary=async()=>[];
+    const selections=[];
+    f.repository.assignedToolkits=async(...args)=>{selections.push(args);return [{id:'400'}];};
+    const result=await bootstrapHub({token:'synthetic-session-token',repository:f.repository,cryptoPort,now});
+    assert.deepEqual(selections,role==='director'?[]:[['programme','cohort_id',PERFORMANCE_HUB_SCHOOL_PILOT,role==='staff']]);
+    assert.equal(result.performanceHubPilot,true);assert.equal(result.toolkits.length,role==='director'?0:1);
+  }
+});
+
+test('other schools preserve legacy bootstrap and never query pilot-only data',async()=>{const f=fixture();const pending=await f.repository.loadCurrentProgramme();f.repository.loadCurrentProgramme=async()=>({...pending,week:{week_number:1,status:'live',verification_status:'verified',published_at:now.toISOString()}});f.repository.assignedToolkits=async()=>{throw Error('out of scope')};f.repository.listPublishedWeeks=async()=>{throw Error('out of scope')};const result=await bootstrapHub({token:'synthetic-session-token',repository:f.repository,cryptoPort,now});assert.equal(result.performanceHubPilot,false);assert.deepEqual(result.toolkits,[]);assert.deepEqual(result.historyWeeks,[]);assert.equal(schoolPerformanceHubPilot({cohort_id:PERFORMANCE_HUB_SCHOOL_PILOT,role:'athlete'},null,null),false);});
