@@ -96,6 +96,56 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
     assert.ok(await fits(),profile+' routines fit viewport');
     console.log(profile+': toolkit, workout, retry, navigation, copy and responsive checks passed');
     await context.close();
+    // Independent athlete session: no reuse of coach cookies, storage or grants.
+    const ac=await browser.newContext({...options,reducedMotion:'reduce'});
+    try{
+     const ap=await ac.newPage(),ae=[];ap.on('pageerror',e=>ae.push(e.message));
+     await ap.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4173/')?r.continue():r.abort());
+     await ap.goto('http://127.0.0.1:4173/qa/01#/hub/athlete');
+     const ah=ap.locator('.ph-hub'),afits=()=>ap.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+     await ah.getByRole('heading',{name:'My Toolkits',exact:true}).waitFor();
+     assert.equal(await ah.getAttribute('data-athlete-layout'),'saints');
+     assert.equal(await ah.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .hub-premium-routines + .ph-coach-education + .ph-panel').count(),1);
+     assert.equal(await ah.getByRole('link',{name:/Athlete check-in/}).getAttribute('href'),'#/hub/feedback');
+     assert.equal(await ah.locator('.ph-education[data-event="LJ"]').count(),0,'athlete has only assigned events');
+     assert.equal(await ah.getByRole('button',{name:/^Print/}).count(),0);
+     assert.equal(await ah.locator('#ph-attendance,.ducc .roster').count(),0);
+     assert.ok(await afits(),profile+' athlete dashboard fits');
+     for(const [id,label] of [['PLYO','Plyometrics & Explosive Power'],['TJ','Triple Jump · Specialist Athlete Toolkit']]){
+      await ah.getByText(label,{exact:true}).click();
+      const card=ah.locator('.ph-education[data-event="'+id+'"]');
+      assert.deepEqual(await card.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
+      for(const name of ['Understand','Visualise','Apply','Competition','Develop','Reflect']){
+       const trigger=card.getByRole('button',{name:new RegExp('^'+name)});await trigger.click();
+       const dialog=ah.locator('.ph-lesson'),frame=dialog.frameLocator('iframe');
+       await frame.locator('.event-title').waitFor({timeout:15000});
+       assert.equal(await frame.locator('body').getAttribute('data-school-theme'),'saints');
+       assert.doesNotMatch(await frame.locator('#specialist-app').textContent(),/Coach private|Observation and intervention|Coach observation & intervention/);
+       assert.ok(await frame.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth+1),profile+' athlete lesson fits');
+       await dialog.getByRole('button',{name:'Close lesson'}).click();await dialog.waitFor({state:'detached'});assert.ok(await trigger.isVisible());checks+=4;
+      }
+      await ah.getByText(label,{exact:true}).click();
+     }
+     await ap.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>window.__copied=t}}));
+     await ah.getByRole('button',{name:'Day 2',exact:true}).click();
+     await ah.getByRole('button',{name:'Copy Workout',exact:true}).click();
+     assert.match(await ap.evaluate(()=>window.__copied),/Snap Down — 3 × 3 · Rest: 60 seconds/);
+     await ah.getByRole('link',{name:'View workout →',exact:true}).click();
+     await ap.getByRole('heading',{name:'Day 2 · Capacity and control',exact:true}).waitFor();
+     assert.equal(await ap.locator('[data-completion-toggle],#du-coach-command-root').count(),0);
+     await ap.getByRole('link',{name:'← Back to Week'}).click();
+     await ah.getByRole('heading',{name:'My Toolkits',exact:true}).waitFor();
+     await ah.getByRole('link',{name:'Open My Routines →',exact:true}).click();
+     await ap.getByRole('heading',{name:'My Routines',exact:true,level:1}).waitFor();
+     const aw=ap.locator('.hub-grid a.hub-card').filter({has:ap.getByRole('heading',{name:'Mobility & Activation Warm-Up',exact:true,level:3})}).filter({hasText:'Day 2'});
+     await aw.click();await ap.getByRole('heading',{name:'Mobility & Activation Warm-Up',exact:true,level:1}).waitFor();
+     await ap.getByRole('button',{name:'Copy warm-up',exact:true}).click();
+     await ap.waitForFunction(()=>document.querySelector('#saintsAthletePreparationStatus')?.textContent==='Warm-up copied.');
+     const copied=await ap.evaluate(()=>window.__copied);assert.match(copied,/A-March — 2 × 8 · Rest: 30 seconds/);assert.doesNotMatch(copied,/Snap Down/);
+     await ap.getByRole('link',{name:'Return to Today’s Workout →'}).click();await ap.getByRole('heading',{name:'Day 2 · Capacity and control',exact:true}).waitFor();
+     assert.ok(await afits(),profile+' athlete workout fits');assert.deepEqual(ae,[]);checks+=12;
+     console.log(profile+': athlete journey and role isolation passed');
+    }finally{await ac.close();}
    }finally{await browser.close();}
   }
   console.log('Saints journey QA: '+checks+' cross-browser profile checks passed on synthetic authorised records.');

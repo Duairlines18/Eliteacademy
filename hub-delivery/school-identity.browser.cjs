@@ -39,12 +39,16 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    ok(await dayButtons.count()===3,'two coached days and optional home day');
    ok(await hub.locator('.ph-school-count').innerText().then(t=>t.includes('2 coached')&&t.includes('1 optional')),'athlete has live coached and optional session count');
    const education=hub.locator('.ph-education[data-event="TJ"]');
-   ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'school athlete follows approved intro and training order');
+   ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .hub-premium-routines + .ph-coach-education + .ph-panel').count()===1,'school athlete follows approved greeting, check-in, routines, education and training order');
+   ok(await hub.getByRole('heading',{name:'My Routines',exact:true}).isVisible(),'athlete routine label');
+   ok(await hub.getByRole('link',{name:/Athlete check-in/}).getAttribute('href')==='#/hub/feedback','athlete feedback route');
+   ok(await hub.locator('.ph-education[data-event="LJ"]').count()===0,'unassigned long jump never appears');
    await readable(hub.locator('.hub-athlete-compact-intro h2'),'school programme title');
    await readable(hub.locator('.hub-premium-standard h2'),'school mantra');
    ok(await hub.locator('.ph-weeks').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===4),'school uses four week columns');
-   ok(await hub.locator('.ph-panel + .ph-education').count()===1,'assigned triple jump education directly follows athlete training');
-   ok(await education.getByRole('heading',{name:'Develop your movement',exact:true}).isVisible(),'school movement education heading');
+   ok(await hub.locator('.ph-coach-education + .ph-panel').count()===1,'assigned toolkits precede athlete training');
+   await hub.getByText('Triple Jump · Specialist Athlete Toolkit',{exact:true}).click();
+   ok(await education.getByRole('heading',{name:'Triple Jump',exact:true}).isVisible(),'assigned athlete event heading');
    assert.deepEqual(await education.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
    ok(await hub.locator('.ph-weeks').locator('a,button').count()===4,'four programme weeks shown');
    if(n===1&&(width===390||width===1440)){
@@ -62,7 +66,19 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    }
    await paper(page.locator('.hub-main>.hub-wrap'),'athlete dashboard');
    await paper(hub,'school training dashboard');
-   await paper(page.locator('.hub-athlete-compact-intro'),'athlete greeting');
+   // The approved Saints athlete greeting is borderless and transparent over light school paper.
+   // Keep direct paper checks for all other surfaces and reject gradients/translucent overlays here.
+   ok(await hub.locator('.hub-athlete-compact-intro').evaluate(el=>{
+    const intro=getComputedStyle(el);
+    if(intro.backgroundColor!=='rgba(0, 0, 0, 0)'||intro.backgroundImage!=='none')return false;
+    for(let node=el.parentElement;node;node=node.parentElement){
+     const style=getComputedStyle(node);
+     if(style.backgroundImage!=='none'||style.opacity!=='1')return false;
+     if(style.backgroundColor==='rgba(0, 0, 0, 0)')continue;
+     return ['rgb(255, 255, 255)','rgb(245, 242, 239)','rgb(255, 246, 245)','rgb(255, 243, 243)','rgb(255, 247, 247)'].includes(style.backgroundColor);
+    }
+    return false;
+   }),'athlete greeting is transparent over solid light school paper');
    await readable(page.locator('.hub-athlete-compact-intro h1'),'athlete name');
    await readable(page.locator('.hub-parent-week-focus p'),'weekly objective');
    await readable(page.locator('.hub-premium-standard h2'),'academy standard');
