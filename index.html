@@ -2110,7 +2110,7 @@ footer,
 <!-- DU STORY NAV START --><style>#home-view .du-story-entry{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:1.5rem 0 0;color:var(--cream)}#home-view .du-story-entry>span{display:flex;flex-direction:column;gap:.35rem}#home-view .du-story-entry small{font-size:.6rem;letter-spacing:.16em;color:var(--gold-soft)}#home-view .du-story-entry strong{font:500 1.55rem var(--serif);color:var(--gold-soft)}#home-view .du-story-entry span span{font-size:.8rem;color:var(--sage);max-width:55ch}#home-view .du-story-entry>b{font-size:1.5rem;color:var(--gold-soft);min-width:44px;text-align:center}#home-view .du-story-entry:focus-visible{outline:2px solid var(--gold-soft);outline-offset:6px}#home-view .du-story-entry:hover strong{text-decoration:underline;text-underline-offset:4px}</style><!-- DU STORY NAV END --><script src="/hub-delivery/delivery.js?v=20261202-saints"></script>
 <link rel="stylesheet" href="/hub-delivery/weekly-checkins.css?v=20261112-dark"><script src="/hub-delivery/weekly-checkins.js?v=20261115-navigation"></script>
 <script src="/hub-delivery/visits.js?v=20261122"></script>
-<link rel="stylesheet" href="/hub-delivery/performance-hub.css?v=20261217-saints-polish"><script src="/hub-delivery/performance-hub.js?v=20261217-saints-polish"></script>
+<link rel="stylesheet" href="/hub-delivery/performance-hub.css?v=20261217-saints-journey"><script src="/hub-delivery/performance-hub.js?v=20261217-saints-journey"></script>
 <script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
 <script src="/hub-delivery/founder-parent-400m-preview.js?v=20261214-standalone"></script>
 <link rel="stylesheet" href="/hub-delivery/delivery.css?v=20261122-compact-athlete-demo">
@@ -5060,7 +5060,7 @@ document.addEventListener('click',function(e){
   // SCHOOL_THEME_LOOKUP_START: recognize verified school identity for school-specific layouts.
   function activeSchoolBrand(){return isSchoolReferenceViewer()&&session()?.role&&HUB_STATE.cohort?window.DuPremiumV2?.schoolBrand(HUB_STATE.cohort):null;}
   function isSaintsSchool(){return !!activeSchoolBrand();}
-  function shell(content,active){const brand=activeSchoolBrand(),schoolAttributes=brand?' class="hub-shell hub-school-themed" data-school-theme="saints"':' class="hub-shell"';return '<div'+schoolAttributes+'>'+nav(active)+'<main class="hub-main"><div class="hub-wrap">'+(brand?window.DuPremiumV2.schoolBanner(brand):'')+content+'</div></main></div>';}
+  function shell(content,active){const brand=activeSchoolBrand(),schoolAttributes=brand?' class="hub-shell hub-school-themed" data-school-theme="saints"'+(saintsCoachPilot()?' data-saints-coach-home="true"':''):' class="hub-shell"';return '<div'+schoolAttributes+'>'+nav(active)+'<main class="hub-main"><div class="hub-wrap">'+(brand?window.DuPremiumV2.schoolBanner(brand):'')+content+'</div></main></div>';}
   // SCHOOL_THEME_LOOKUP_END
   let HUB_VIDEO_LAST_FOCUS=null;
   let HUB_VIDEO_BODY_OVERFLOW='';
@@ -5404,24 +5404,19 @@ document.addEventListener('click',function(e){
     root.innerHTML=shell((!director?groupPicker():'')+'<div class="ph-hub"></div>'+attendance+reports+notes+links,'dashboard');
     const host=root.querySelector('.ph-hub');
     const view=s=>{location.hash='#/hub/session/'+encodeURIComponent(s.id);};
-    DuPerformanceHub.mount(host,{role,programme:p,sessions,weeks,metrics,roster,canCopy:DuHubDelivery.canCopy({audience:HUB_STATE.audience,delivery:HUB_STATE.delivery,published:HUB_STATE.contentStatus==='published',school:isSchoolReferenceViewer()}),toolkits:HUB_STATE.toolkits,
+    DuPerformanceHub.mount(host,{role,programme:p,sessions,weeks,metrics,roster,canCopy:DuHubDelivery.canCopy({audience:HUB_STATE.audience,delivery:HUB_STATE.delivery,published:HUB_STATE.contentStatus==='published',school:isSchoolReferenceViewer()}),toolkits:HUB_STATE.toolkits,plyometricMovements:saintsCoachPilot()?Array.from(new Map(sessions.flatMap(s=>normalizeWorkoutSession(s,EXERCISES,{}).sections.filter(section=>/plyometric skills|jump technique|horizontal jumps/i.test(section.title)).flatMap(section=>section.items)).filter(item=>item.type==='exercise').map(item=>[item.code||item.title,{name:item.title,description:item.description,cue:item.cue,video:DuHubDelivery.safeVideo(item.videoUrl,item.videoId)}])).values()):[],
       greeting:coach?(HUB_STATE.staff?.displayName||'Your coaching plan'):DuPremiumV2.identity(HUB_STATE).headline},{
       view,present:s=>{requestedPresentation={action:'present',id:s.id,stamp:sessionStamp()};view(s);},
       print:coach?s=>{requestedPresentation={action:'print',id:s.id,stamp:sessionStamp()};view(s);}:null,
       printWeek:coach?()=>{requestedPresentation={action:'print-week',stamp:sessionStamp()};location.hash='#/hub/current-week';}:null,
       copyText:s=>{
-        const workout=normalizeWorkoutSession(s,EXERCISES,{...p,separateWarmups:true});
+        const workout=normalizeWorkoutSession(s,EXERCISES,saintsCoachPilot()?{}:{...p,separateWarmups:true});
         if(!coach&&requiresGroupSelection(workout))throw Error('Training group required');
         return athleteCopyText(s,coach?workout.sections:visibleNormalizedSections(workout));
       },
       attendance:HUB_STATE.staff?()=>{const target=root.querySelector('#ph-attendance');target.open=true;target.scrollIntoView();}:null,
       lesson:(event,i,trigger)=>{
-        const dialog=document.createElement('dialog'),close=document.createElement('button'),frame=document.createElement('iframe');
-        close.textContent='Close lesson';close.onclick=()=>dialog.close();frame.title=event.title;
-        frame.onload=()=>{if(host.dataset.coachLayout==='saints')frame.contentDocument.body.dataset.schoolTheme='saints';frame.contentWindow.renderAssignedLesson(event,coach?'coach':'athlete',['understand','visualise','apply','competition','plan','reflect'][i]);};
-        frame.src='/hub/specialist-toolkits/assigned.html'+(host.dataset.coachLayout==='saints'?'?v=20261217-saints-polish':'');dialog.className='ph-lesson';
-        dialog.append(close,frame);host.append(dialog);dialog.showModal();
-        dialog.addEventListener('close',()=>{dialog.remove();trigger.focus();},{once:true});
+        DuPerformanceHub.openAssignedLesson(host,event,coach?'coach':'athlete',i,trigger);
       }
     });
     // Reuse the existing mantra and routines entry, directly below the greeting.
@@ -5447,6 +5442,13 @@ document.addEventListener('click',function(e){
     root.innerHTML=shell(fallback,'dashboard');
   }
 
+  function saintsCoachPilot(){return HUB_STATE.performanceHubPilot===true&&HUB_STATE.contentStatus==='published'&&session()?.role==='staff'&&HUB_STATE.staff?.accessProfile!=='sports_director'&&isSaintsSchool();}
+  function routineCardsFor(p,day){
+    const cards=DuHubDelivery.routineCards(p,day);
+    if(!saintsCoachPilot()||day.locked)return cards;
+    const warmups=normalizeWorkoutSession(day,EXERCISES,{}).sections.filter(s=>/^(?:warm[ -]?up|mobility warm[ -]?up|plyometric mobility and activation warm[ -]?up|plyometric activation warm[ -]?up)$/i.test(s.title.trim()));
+    return cards.concat(warmups.filter(s=>!cards.some(c=>c.sectionTitle===s.title)).map(s=>({id:'saints-preparation:'+day.id+':'+s.order+':'+s.title,title:'Mobility & Activation Warm-Up',kind:'inline',sectionTitle:s.title,sectionOrder:s.order,sessions:[day]})));
+  }
   function renderCoachCommand(initialSessionId){
     const p=programme();
     if(!(session()?.role==='staff' && window.DuCoachCommand && HUB_STATE.cohort && p) || HUB_STATE.staff?.accessProfile==='sports_director')return false;
@@ -5454,9 +5456,11 @@ document.addEventListener('click',function(e){
     try{
       const coachRoot=root.querySelector('#du-coach-command-root');
       coachRoot.dataset.workoutRoute=location.hash;
+      const pilot=saintsCoachPilot();
+      const preparationRoutes=pilot?Object.fromEntries(trainingSessions(p).map(day=>[String(day.id),routineCardsFor(p,day).flatMap((card,i)=>card.sectionTitle?[{title:card.sectionTitle,href:routineCardRoute(day.id,i)}]:[])])):{};
       window.DuCoachCommand.mount(coachRoot,{
         role:'staff',staffName:HUB_STATE.staff?.displayName||HUB_STATE.staff?.display_name||HUB_STATE.staff?.fullName||'',cohort:HUB_STATE.cohort,programme:{...p,sessions:trainingSessions(p)},exercises:EXERCISES
-      },{initialSessionId,weeklyOverview:weeklyStandard()+weeklyFocus(p.weeklyObjective),rosterVerified:Array.isArray(HUB_STATE.roster),roster:HUB_STATE.roster});
+      },{initialSessionId,weeklyOverview:weeklyStandard()+weeklyFocus(p.weeklyObjective),rosterVerified:Array.isArray(HUB_STATE.roster),roster:HUB_STATE.roster,homeBack:pilot?()=>{location.hash='#/hub/staff';}:null,preparationRoutes});
       mountSchoolAttendance();
       return true;
     }catch(error){console.error('Coach Command unavailable; using original staff view.',error);return false;}
@@ -5505,7 +5509,7 @@ document.addEventListener('click',function(e){
     const match=location.hash.match(/^#\/hub\/routines\/day\/([^/]+)\/(\d+)$/);
     if(!match||HUB_STATE.contentStatus!=='published')return null;
     const detail=DuHubDelivery.dayDetail(programme(),decodeURIComponent(match[1]));
-    const card=detail?.routines[Number(match[2])];
+    const card=detail?routineCardsFor(programme(),detail.session)[Number(match[2])]:null;
     return card?{card,day:detail.session,route:location.hash}:null;
   }
   function routineCardSections(card){
@@ -5513,7 +5517,7 @@ document.addEventListener('click',function(e){
       // Normalize original sessions first: completion keys retain their original indices.
       const assigned=card.sectionTitle?{}:programme();
       const workout=normalizeWorkoutSession(source,EXERCISES,assigned);
-      const sections=visibleNormalizedSections(workout).filter(section=>!card.sectionTitle||section.title===card.sectionTitle);
+      const sections=(saintsCoachPilot()?workout.sections:visibleNormalizedSections(workout)).filter(section=>!card.sectionTitle||(section.title===card.sectionTitle&&(card.sectionOrder==null||section.order===card.sectionOrder)));
       return {source,sections};
     });
   }
@@ -5530,6 +5534,18 @@ document.addEventListener('click',function(e){
   function renderRoutineCard(){
     const selected=routineCardSelection();if(!selected){renderNotFound();return;}
     const {card,day,route}=selected,items=routineCardItems(card);
+    if(saintsCoachPilot()&&card.sectionTitle){
+      const blocks=routineCardSections(card);
+      const content=blocks.map(({source,sections})=>quickView(source.id,sections,true,false,source)).join('');
+      root.innerHTML=shell('<div class="hub-athlete-session-nav"><a href="#/hub/routines">← Jumps Routines</a></div><div class="hub-athlete-session-title"><h1>'+escapeHtml(card.title)+'</h1><p>'+escapeHtml(day.day||'Assigned preparation')+'</p></div><p>Complete this prescribed preparation before the day’s skills.</p><div class="hub-media-actions"><button type="button" class="hub-button secondary" id="saintsCopyPreparation">Copy warm-up</button><a class="hub-button secondary" href="#/hub/session/'+encodeURIComponent(day.id)+'">Continue to workout →</a><p id="saintsPreparationStatus" role="status"></p></div><section class="hub-section hub-field-session">'+content+'</section>','routines');
+      const copy=root.querySelector('#saintsCopyPreparation'),status=root.querySelector('#saintsPreparationStatus');
+      copy.addEventListener('click',async()=>{
+        const text=DuHubDelivery.copyWorkout({athleteName:'St George’s College',week:programme().week,session:{day:day.day,title:card.title},sections:blocks.flatMap(b=>b.sections),includeDemos:false});
+        status.replaceChildren();
+        try{await navigator.clipboard.writeText(text);status.textContent='Warm-up copied.';}catch{const field=document.createElement('textarea');field.readOnly=true;field.value=text;field.setAttribute('aria-label','Warm-up text to copy');field.rows=8;status.append(field);field.focus();field.select();}
+      });
+      return;
+    }
     if(isSchoolReferenceViewer()&&session()?.role==='athlete'){
       const notes=routineCardNotes(card,day);
       const guidance=notes.length?'<div class="hub-objective"><strong>Coach instructions</strong><span>'+notes.map(escapeHtml).join('<br>')+'</span></div>':'';
@@ -5598,14 +5614,14 @@ document.addEventListener('click',function(e){
     const p=programme(),ready=HUB_STATE.contentStatus==='published';
     const routines=ready?assignedRoutines(p):[];
     const groups=[],covered=new Set();
-    if(ready)trainingSessions(p).forEach(day=>DuHubDelivery.routineCards(p,day).forEach((card,index)=>{
+    if(ready)trainingSessions(p).forEach(day=>routineCardsFor(p,day).forEach((card,index)=>{
       if(groups.some(group=>group.card.id===card.id))return;
       groups.push({card,day,index});if(!card.sectionTitle)card.sessions.forEach(s=>covered.add(s.id));
     }));
     const cards=groups.map(({card,day,index})=>'<a class="hub-card" href="'+routineCardRoute(day.id,index)+'"><span class="hub-card-kicker">Routine</span><h3>'+escapeHtml(card.title)+'</h3>'+(card.sectionTitle?'<p>'+escapeHtml(day.day||day.title)+'</p>':'')+'<span class="hub-card-arrow">Open routine →</span></a>').join('')+routines.filter(item=>!covered.has(item.id)).map(item=>'<a class="hub-card" href="#/hub/session/'+encodeURIComponent(item.id)+'"><span class="hub-card-kicker">Routine</span><h3>'+escapeHtml(item.title||item.day)+'</h3>'+(item.duration?'<p>'+escapeHtml(item.duration)+'</p>':'')+'<span class="hub-card-arrow">Open routine →</span></a>').join('');
     const airZim=ready&&!groups.some(group=>group.card.sectionTitle==='Air Zim Warm-Up')&&assignedAirZim(p)&&!routines.some(item=>/air zim/i.test(item.title+' '+item.day))?'<a class="hub-card" href="#/hub/routines/air-zim"><span class="hub-card-kicker">Warm-Up</span><h3>Air Zim Warm-Up</h3><span class="hub-card-arrow">Open routine →</span></a>':'';
     const back=session()?.role==='staff'?'#/hub/staff':'#/hub/athlete';
-    root.innerHTML=shell(pageHead('Your Routines','Your Routines','Choose a coach-approved routine.',back)+(cards||airZim?'<div class="hub-grid">'+cards+airZim+'</div>':'<div class="hub-note-card"><p>Your coach-approved routines will appear here when available.</p></div>'),'routines');
+    root.innerHTML=shell(pageHead(saintsCoachPilot()?'Jumps Routines':'Your Routines',saintsCoachPilot()?'Jumps Routines':'Your Routines','Choose a coach-approved routine.',back)+(cards||airZim?'<div class="hub-grid">'+cards+airZim+'</div>':'<div class="hub-note-card"><p>Your coach-approved routines will appear here when available.</p></div>'),'routines');
   }
   function renderRoutine(s){
     if(HUB_STATE.contentStatus!=='published'||!assignedRoutines().includes(s)){renderNotFound();return;}

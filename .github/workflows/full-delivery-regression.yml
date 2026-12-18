@@ -63,7 +63,7 @@ jobs:
       - name: Install Chromium QA dependencies
         run: |
           npm install --no-save playwright@1.62.1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Verify mandatory parent and private check-in entry on mobile and desktop
         run: node hub-delivery/weekly-checkins.browser.cjs
       - name: Verify smooth Hub navigation and mandatory gate enforcement
@@ -100,6 +100,32 @@ jobs:
           name: performance-hub-role-dashboard-screenshots
           path: /tmp/du-performance-hub-*.png
           if-no-files-found: warn
+  saints-cross-browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {profile: android-chrome, browser: chromium}
+          - {profile: compact-android, browser: chromium}
+          - {profile: iphone-safari, browser: webkit}
+          - {profile: ipad-safari, browser: webkit}
+          - {profile: desktop-chromium, browser: chromium}
+          - {profile: desktop-webkit, browser: webkit}
+          - {profile: desktop-firefox, browser: firefox}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install browser QA dependencies
+        run: |
+          npm install --no-save playwright@1.62.1
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify Saints responsive coaching journey
+        env:
+          SAINTS_QA_PROFILE: ${{ matrix.profile }}
+        run: node hub-delivery/saints-journey.browser.cjs
   story-regression:
     runs-on: ubuntu-latest
     steps:

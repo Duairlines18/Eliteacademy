@@ -282,6 +282,9 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
         return [title,rows];
       });
     }
+    function preparation(s){return opts.preparationRoutes?.[String(s.id)]||[];}
+    function trainingBlocks(s){const all=sections(s,true),prep=preparation(s),skills=all.filter(([title])=>!prep.some(p=>p.title===title));return skills.length?skills:all;}
+    function preparationLinks(s){const prep=preparation(s);return prep.length?'<div class="panel" aria-label="Assigned preparation"><strong>Prepare before training</strong><p class="muted">Complete your assigned warm-up first.</p>'+prep.map(p=>'<a class="button secondary" href="'+esc(p.href)+'">Open warm-up →</a>').join('')+'</div>':'';}
     // Legacy school workouts are tier-specific text, not exercise-code prescriptions.
     // Only show demo links when a named movement matches the existing video library.
     const libraryDemo=ex=>delivery.safeVideo(ex.videoUrl,ex.videoId);
@@ -537,11 +540,12 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
         const a=roster?.[athlete];
         body='<div class="actions"><button class="button secondary" data-action="back">← Team</button></div><div class="panel"><h2>'+esc(a?.display_name||a?.full_name||'Athlete')+'</h2><p>Programme access: '+esc(a?.access_status||'Unknown')+'</p><button class="button" data-action="workout">View team workout →</button></div>';
       }else{
-        const blocks=s.locked?[]:sections(s,true);
-        body='<div class="week-head workout-navigation"><button class="button secondary" data-action="back">← Team</button>'+weekCards(true)+'</div>'+
+        const blocks=s.locked?[]:trainingBlocks(s);
+        body='<div class="week-head workout-navigation"><button class="button secondary" data-action="back">'+(opts.homeBack?'← Coach home':'← Team')+'</button>'+weekCards(true)+'</div>'+
           '<div class="workout-head"><div><small class="session-kicker">'+esc(dayLabel(s,day))+' · '+(optional(s)?'OPTIONAL EXTRA':'TRAINING')+'</small><h2>'+esc(s.title||'Session being prepared')+'</h2><p class="muted">'+esc(s.duration||'')+'</p></div>'+
           '<div class="actions workout-actions">'+(blocks.length?exportButtons(canPrintWeek):weekPrint)+'</div></div>'+
           viewSelector(blocks.length)+
+          (s.locked?'':preparationLinks(s))+
           (blocks.length?blocks.map(([title,rows],sectionIndex)=>
             '<section class="workout-section"><h3>'+esc(title)+'</h3><ol>'+
             rows.map((row,index)=>workoutRow(row,rows[index-1],sectionIndex,index)).join('')+'</ol></section>'
@@ -578,7 +582,7 @@ body:has(.ducc .presentation):not(:has(.ducc .print-sheet)){overflow:hidden}
         return;
       }
       switch(b.dataset.action){
-        case 'back':view='overview';break;
+        case 'back':if(view==='workout'&&opts.homeBack){opts.homeBack();return;}view='overview';break;
         case 'workout':if(!sessions.length)return;openWorkout();break;
         case 'present':
           if(session().locked)return;
