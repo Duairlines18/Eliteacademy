@@ -1,3 +1,4 @@
+import {validateInstitutionalDraft} from './institutional-config.mjs';
 import {schoolPerformanceHubPilot} from './performance-hub-pilot.ts';
 import {
   ACCESS_DENIED_MESSAGE,
@@ -11,6 +12,32 @@ import {
 } from './hub-core.ts';
 import { saveFeedback } from './feedback-service.ts';
 import { authorizeSchoolIdentity } from './school-identity.ts';
+
+async function institutionalAccess(repository: any, cohort: any, identity: any) {
+  const revision = await repository.institutionalRevision?.(cohort.id);
+  if (!revision) return null;
+  if (!revision.enabled || !(identity.athlete || identity.staff)
+      || revision.organization_id !== cohort.organization_id || revision.programme_id !== cohort.programme_id) {
+    throw Error(ACCESS_DENIED_MESSAGE);
+  }
+  const draft = validateInstitutionalDraft(revision.manifest);
+  if (draft.cohortId !== cohort.id || draft.organizationId !== cohort.organization_id
+      || draft.programmeId !== cohort.programme_id) throw Error(ACCESS_DENIED_MESSAGE);
+  return draft;
+}
+
+function classifyInstitutionalWeek(bundle: any, institution: any) {
+  if (!institution) return;
+  if (bundle.programme.id !== institution.programmeId || bundle.cohort.id !== institution.cohortId) {
+    throw Error(ACCESS_DENIED_MESSAGE);
+  }
+  if (!bundle.week) return;
+  const week = institution.weeks.find((w: any) => w.number === bundle.week.week_number);
+  const kinds = new Map(week?.days.map((d: any) => [d.trainingDayId,d.kind]));
+  if (!week || kinds.size !== bundle.trainingDays.length
+      || bundle.trainingDays.some((d: any) => !kinds.has(d.id))) throw Error(PROGRAMME_PENDING_MESSAGE);
+  bundle.trainingDays = bundle.trainingDays.map((d: any) => ({...d,sessionKind:kinds.get(d.id)}));
+}
 
 export async function exchangeAccessCode({ code, view, now = new Date(), repository, cryptoPort }: any) {
   let input;
@@ -29,6 +56,7 @@ export async function exchangeAccessCode({ code, view, now = new Date(), reposit
   try { identity = await authorizeSchoolIdentity(repository, record, cohort, input.view); }
   catch { throw new Error(ACCESS_DENIED_MESSAGE); }
 
+  await institutionalAccess(repository,cohort,identity);
   const rawToken = cryptoPort.randomToken();
   const tokenHash = await cryptoPort.sha256(rawToken);
   const expiresAt = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString();
@@ -59,7 +87,8 @@ export async function authorizeSchoolSession({ token, now = new Date(), reposito
   let identity;
   try { identity = await authorizeSchoolIdentity(repository, accessCode, cohort, session.role, session); }
   catch { throw new Error(SESSION_EXPIRED_MESSAGE); }
-  return { session, accessCode, cohort, ...identity };
+  const institution = await institutionalAccess(repository,cohort,identity);
+  return { session, accessCode, cohort, institution, ...identity };
 }
 
 export async function recordSchoolHubVisit(args: any) {
@@ -78,25 +107,27 @@ export async function logoutSchoolSession(args: any) {
 
 export async function bootstrapHub(args: any) {
   const {repository,now=new Date()} = args;
-  const {session,athlete,staff} = await authorizeSchoolSession(args);
+  const {session,athlete,staff,institution} = await authorizeSchoolSession(args);
 
   const bundle = prepareBundleForDelivery(await repository.loadCurrentProgramme(session.cohort_id));
   if (!bundle) {
     throw new Error(PROGRAMME_PENDING_MESSAGE);
   }
   await repository.touchSession(session.id, now.toISOString());
+  classifyInstitutionalWeek(bundle,institution);
   const roster = staff && repository.listSchoolRoster
     ? (await repository.listSchoolRoster(session.cohort_id))
       .filter((a: any) => a.cohort_id === session.cohort_id && a.access_status === 'active')
       .map((a: any) => ({id:a.id,display_name:a.display_name,cohort_id:a.cohort_id,access_status:a.access_status})) : null;
-  const performanceHubPilot=schoolPerformanceHubPilot(session,athlete,staff);
+  const performanceHubPilot=Boolean(institution) || schoolPerformanceHubPilot(session,athlete,staff);
   return { ...shapeBootstrap({ role: session.role, ...bundle }),
     performanceHubPilot,
+    institutionalBrand: institution?.branding ?? null,
     roster,
     historyWeeks: performanceHubPilot ? await repository.listPublishedWeeks?.(session.cohort_id) ?? [] : [],
     assignedCoaches: performanceHubPilot && staff?.access_profile==='sports_director' ? await repository.assignedCoaches?.(session.cohort_id) ?? null : null,
     toolkits: performanceHubPilot && bundle.week && staff?.access_profile!=='sports_director'
-      ? await repository.assignedToolkits?.(bundle.programme.id,'cohort_id',session.cohort_id,Boolean(staff)) ?? [] : [],
+      ? await repository.assignedToolkits?.(bundle.programme.id,'cohort_id',session.cohort_id,Boolean(staff),institution?.toolkits.filter((t: any)=>staff || !t.coachOnly).map((t: any)=>t.editionId)) ?? [] : [],
     completionSummary: staff?.access_profile==='sports_director' ? await repository.schoolCompletionSummary(session.cohort_id,bundle.programme.id,bundle.cohort.current_week) : null,
     accessMode: athlete || staff ? 'identified-school' : 'shared-school',
     athlete: athlete ? { id: athlete.id, displayName: athlete.display_name, formTier: athlete.form_tier || null,
@@ -119,9 +150,10 @@ export async function saveSharedHubFeedback(args: any) {
 }
 
 export async function schoolHistoryWeek(args: any) {
-  const { session,athlete,staff } = await authorizeSchoolSession(args);
-  if(!schoolPerformanceHubPilot(session,athlete,staff))throw Error(ACCESS_DENIED_MESSAGE);
+  const { session,athlete,staff,institution } = await authorizeSchoolSession(args);
+  if(!institution && !schoolPerformanceHubPilot(session,athlete,staff))throw Error(ACCESS_DENIED_MESSAGE);
   const bundle = prepareBundleForDelivery(await args.repository.loadProgrammeWeek(session.cohort_id,args.weekNumber));
   if (!bundle?.week) throw Error(PROGRAMME_PENDING_MESSAGE);
+  classifyInstitutionalWeek(bundle,institution);
   return shapeBootstrap({role:session.role,...bundle});
 }

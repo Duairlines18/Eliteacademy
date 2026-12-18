@@ -1,4 +1,4 @@
-import {loadAccountAssignment,accountHistory,accountSchedule,accountFeedbackContext} from './account-assignment.ts';
+import {loadAccountAssignment,accountHistory,accountSchedule,accountFeedbackContext,publishedWeek} from './account-assignment.ts';
 import {
   evaluateParentEntitlement,
   shapeParentBootstrap,
@@ -48,7 +48,17 @@ export async function bootstrapParentAthlete({ user, repository }: any) {
   }
   const historyWeeks = await accountHistory(athlete, repository);
   const programmeSchedule = await accountSchedule(athlete, repository);
-  return { ...shapeParentBootstrap(athlete, bundle), historyWeeks, programmeSchedule };
+  const linked = Boolean(user?.id && athlete.parent_user_id === user.id);
+  const performanceHubPilot = linked && publishedWeek(bundle.week);
+  let toolkits = [];
+  if (performanceHubPilot) {
+    try {
+      toolkits = await repository.assignedToolkits?.(bundle.programme.id,'athlete_id',athlete.id,false) ?? [];
+    } catch {
+      console.warn('Parent athlete toolkit lookup unavailable');
+    }
+  }
+  return { ...shapeParentBootstrap(athlete, bundle), historyWeeks, programmeSchedule, ...(performanceHubPilot ? {performanceHubPilot,toolkits} : {}) };
 }
 export async function saveParentFeedback({user,input,repository}:any){
   const athlete=await athleteFor(user,repository);

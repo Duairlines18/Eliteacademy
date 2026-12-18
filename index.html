@@ -4600,7 +4600,7 @@ document.addEventListener('click',function(e){
     try{
       const data=await edgePost(HUB_CONFIG.dataFunction,{action:'bootstrap'},{'x-du-session':s.token});
       if(stamp!==sessionStamp()||!canApply())return false;
-      HUB_STATE={performanceHubPilot:data.performanceHubPilot===true,toolkits:data.toolkits||[],assignedCoaches:data.assignedCoaches||null,programme:data.programme||null,cohort:data.cohort||null,contentStatus:data.contentStatus||null,viewer:null,athlete:data.athlete||null,staff:data.staff||null,roster:Array.isArray(data.roster)?data.roster:null,completionSummary:data.completionSummary||[],accessMode:data.accessMode||'shared-school',pathway:null,audience:null,historyWeeks:data.historyWeeks||[],upcomingWeeks:[],programmeSchedule:[]};
+      HUB_STATE={institutionalBrand:data.institutionalBrand||null,performanceHubPilot:data.performanceHubPilot===true,toolkits:data.toolkits||[],assignedCoaches:data.assignedCoaches||null,programme:data.programme||null,cohort:data.cohort||null,contentStatus:data.contentStatus||null,viewer:null,athlete:data.athlete||null,staff:data.staff||null,roster:Array.isArray(data.roster)?data.roster:null,completionSummary:data.completionSummary||[],accessMode:data.accessMode||'shared-school',pathway:null,audience:null,historyWeeks:data.historyWeeks||[],upcomingWeeks:[],programmeSchedule:[]};
       if(Array.isArray(data.exercises)&&data.exercises.length){
         const byCode=new Map(EXERCISES.map(ex=>[ex.code,ex]));
         data.exercises.forEach(ex=>byCode.set(ex.code,{
@@ -5096,9 +5096,9 @@ document.addEventListener('click',function(e){
     return '<header class="hub-topbar"><div class="hub-wrap hub-topbar-row"><a class="hub-brand" href="'+dashboard+'">DU AIRLINES <span>PERFORMANCE HUB</span></a><button class="hub-menu-button" type="button" aria-expanded="false" aria-controls="hubNav">Menu</button><nav class="hub-nav" id="hubNav" aria-label="Performance Hub">'+links.map(x=>'<a href="'+x[1]+'"'+(active===x[0]?' aria-current="page"':'')+'>'+x[2]+'</a>').join('')+'<button class="hub-logout" type="button">Log Out</button></nav></div></header>';
   }
   // SCHOOL_THEME_LOOKUP_START: recognize verified school identity for school-specific layouts.
-  function activeSchoolBrand(){return isSchoolReferenceViewer()&&session()?.role&&HUB_STATE.cohort?window.DuPremiumV2?.schoolBrand(HUB_STATE.cohort):null;}
+  function activeSchoolBrand(){return isSchoolReferenceViewer()&&session()?.role&&HUB_STATE.cohort?window.DuPremiumV2?.schoolBrand(HUB_STATE.cohort,HUB_STATE.institutionalBrand):null;}
   function isSaintsSchool(){return !!activeSchoolBrand();}
-  function shell(content,active){const brand=activeSchoolBrand(),schoolAttributes=brand?' class="hub-shell hub-school-themed" data-school-theme="saints"'+(saintsCoachPilot()?' data-saints-coach-home="true"':''):' class="hub-shell"'+(session()?.mode==='account'&&session()?.audience==='private-athlete'&&session()?.role==='athlete'?' data-athlete-theme="private"':'');return '<div'+schoolAttributes+'>'+nav(active)+'<main class="hub-main"><div class="hub-wrap">'+(brand?window.DuPremiumV2.schoolBanner(brand):'')+content+'</div></main></div>';}
+  function shell(content,active){const brand=activeSchoolBrand(),schoolAttributes=brand?' class="hub-shell hub-school-themed" data-school-theme="'+(brand.style?'institution':'saints')+'"'+(brand.style?' style="'+brand.style+'"':'')+(saintsCoachPilot()?' data-saints-coach-home="true"':''):' class="hub-shell"'+(session()?.mode==='account'&&(session()?.audience==='private-athlete'||(session()?.audience==='parent'&&HUB_STATE.performanceHubPilot===true))&&session()?.role==='athlete'?' data-athlete-theme="private"':'');return '<div'+schoolAttributes+'>'+nav(active)+'<main class="hub-main"><div class="hub-wrap">'+(brand?window.DuPremiumV2.schoolBanner(brand):'')+content+'</div></main></div>';}
   // SCHOOL_THEME_LOOKUP_END
   let HUB_VIDEO_LAST_FOCUS=null;
   let HUB_VIDEO_BODY_OVERFLOW='';
@@ -5432,7 +5432,7 @@ document.addEventListener('click',function(e){
     if(next)weeks.push({number:next.week_number,href:'#/hub/programme-week/'+next.week_number});
     weeks.sort((a,b)=>a.number-b.number);
     const roster=HUB_STATE.roster,staff=HUB_STATE.assignedCoaches;
-    const optional=sessions.filter(s=>/optional/i.test([s.requirement,s.title,s.day].join(' '))).length;
+    const optional=sessions.filter(s=>s.sessionKind?s.sessionKind==='optional':/optional/i.test([s.requirement,s.title,s.day].join(' '))).length;
     const metrics=[['Active athletes',roster?.length],['Assigned coaching staff',staff?.length],['Programme weeks',p.totalWeeks],['Coached + optional',(sessions.length-optional)+' + '+optional]];
     const attendance=HUB_STATE.staff?'<details class="hub-field-note" id="ph-attendance"><summary>'+ (director?'Participation':'Attendance register')+'</summary><div id="schoolAttendanceRoot"></div></details>':'';
     const reports=director?'<a class="hub-button secondary" href="#/hub/current-week">Detailed programme overview</a><details class="hub-field-note"><summary>Coach allocation</summary><p>'+escapeHtml(staff?.join(', ')||'Allocation unavailable.')+'</p></details><details class="hub-field-note"><summary>Weekly delivery report</summary><p>'+escapeHtml(p.weeklyObjective)+'</p><p>'+escapeHtml((HUB_STATE.completionSummary||[]).reduce((sum,a)=>sum+Number(a.recordedItems||0),0))+' exercise completions recorded.</p></details>':'';
@@ -5580,7 +5580,7 @@ document.addEventListener('click',function(e){
       root.innerHTML=shell('<div class="hub-athlete-session-nav"><a href="#/hub/routines">← Jumps Routines</a></div><div class="hub-athlete-session-title"><h1>'+escapeHtml(card.title)+'</h1><p>'+escapeHtml(day.day||'Assigned preparation')+'</p></div><p>Complete this prescribed preparation before the day’s skills.</p><div class="hub-media-actions"><button type="button" class="hub-button secondary" id="saintsCopyPreparation">Copy warm-up</button><a class="hub-button secondary" href="#/hub/session/'+encodeURIComponent(day.id)+'">Continue to workout →</a><p id="saintsPreparationStatus" role="status"></p></div><section class="hub-section hub-field-session">'+content+'</section>','routines');
       const copy=root.querySelector('#saintsCopyPreparation'),status=root.querySelector('#saintsPreparationStatus');
       copy.addEventListener('click',async()=>{
-        const text=DuHubDelivery.copyWorkout({athleteName:'St George’s College',week:programme().week,session:{day:day.day,title:card.title},sections:blocks.flatMap(b=>b.sections),includeDemos:false});
+        const text=DuHubDelivery.copyWorkout({athleteName:activeSchoolBrand()?.name||'School workout',week:programme().week,session:{day:day.day,title:card.title},sections:blocks.flatMap(b=>b.sections),includeDemos:false});
         status.replaceChildren();
         try{await navigator.clipboard.writeText(text);status.textContent='Warm-up copied.';}catch{const field=document.createElement('textarea');field.readOnly=true;field.value=text;field.setAttribute('aria-label','Warm-up text to copy');field.rows=8;status.append(field);field.focus();field.select();}
       });
@@ -5644,7 +5644,7 @@ document.addEventListener('click',function(e){
     const sessions=Array.isArray(p?.sessions)?p.sessions:[];
     const warmups=DuHubDelivery.overview(p||{}).warmups;
     // Only explicit standalone labels count. A Day 1 core workout stays a training day.
-    return sessions.filter(item=>warmups.includes(item)||/^(?:[a-z -]+ )?routine$/i.test(String(item.day||'').trim()));
+    return sessions.filter(item=>item.sessionKind?item.sessionKind==='routine':warmups.includes(item)||/^(?:[a-z -]+ )?routine$/i.test(String(item.day||'').trim()));
   }
   function trainingSessions(p){
     const routines=assignedRoutines(p);
@@ -5767,7 +5767,12 @@ document.addEventListener('click',function(e){
     root.innerHTML=shell(intro+weeklyStandard()+focus+training+routines+'<div class="hub-note-card hub-technique-shortcut"><strong>Ask Coach Du</strong><p>Send a video for feedback on your movement.</p><a href="/technique-review.html">Send a video →</a></div>'+note+publishedWeeks+actions+journey,'dashboard');
   }
   function renderParentSimpleDashboard(){
-    const result=renderSharedWeeklyDashboard();
+    const shared=HUB_STATE.performanceHubPilot===true && HUB_STATE.contentStatus==='published';
+    const result=shared?renderPerformanceDashboard('parent'):renderSharedWeeklyDashboard();
+    if(shared){
+      const wrap=root.querySelector('.hub-main .hub-wrap');
+      wrap.insertAdjacentHTML('beforeend',airZimTool(programme())+'<div class="hub-note-card hub-technique-shortcut"><strong>Ask Coach Du</strong><p>Send a video for feedback on your movement.</p><a href="/technique-review.html">Send a video →</a></div><section class="hub-premium-journey" aria-label="Your athlete journey"><h2>Your Athlete Journey</h2><div id="du-performance-journey"></div></section>');
+    }
     if(!window.Du400Preview)return result;
     const active=session(),stamp=sessionStamp(),main=root.querySelector('.hub-main .hub-wrap');
     if(active?.mode==='account'&&HUB_STATE.audience==='parent'&&window.Du400Preview){

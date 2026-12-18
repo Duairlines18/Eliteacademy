@@ -271,12 +271,14 @@ export class SupabaseHubRepository {
     return ids.map((id:string)=>({athleteId:id,recordedItems:rows.filter((r:any)=>r.athlete_id===id).length}));
   }
 
-  async assignedToolkits(programmeId: string, subject: 'athlete_id'|'cohort_id', id: string, coach: boolean) {
+  async assignedToolkits(programmeId: string, subject: 'athlete_id'|'cohort_id', id: string, coach: boolean, editionIds?: string[]) {
+    if (editionIds?.length === 0) return [];
     const field = coach ? 'coach_content' : 'athlete_content';
     let query = this.client.from('hub_toolkit_assignments')
       .select('edition:hub_toolkit_editions!inner('+field+',published_at)')
       .eq('programme_id',programmeId).eq(subject,id)
       .lte('edition.published_at',new Date().toISOString());
+    if (editionIds) query = query.in('edition_id',editionIds);
     // Coach-only editions must never be projected to any athlete.
     if (!coach) query = query.eq('coach_only',false);
     const rows = assertResult(await query, 'Toolkit lookup failed');
@@ -304,6 +306,12 @@ export class SupabaseHubRepository {
 
   async revokeSession(id: string, at: string) {
     assertResult(await this.client.from('hub_sessions').update({revoked_at:at}).eq('id',id), 'Session revoke failed');
+  }
+
+  async institutionalRevision(cohortId: string) {
+    return assertResult(await this.client.from('institutional_hub_revisions')
+      .select('organization_id,programme_id,enabled,manifest').eq('cohort_id',cohortId)
+      .order('revision',{ascending:false}).limit(1).maybeSingle(), 'Institutional enrollment lookup failed');
   }
 
   async findCohort(id: string) {
