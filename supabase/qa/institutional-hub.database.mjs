@@ -85,3 +85,20 @@ test('two institutions share an isolated database, revision workflow and publica
   assert.equal((await db.query('select count(*)::int as n from institutional_hub_revisions')).rows[0].n,4);
  } finally {await db.close();}
 });
+
+// Actual generated SQL executed only against disposable PostgreSQL.
+test('independent toolkit drafts are idempotent and never overwrite published editions',async()=>{
+ const {prepareEditions,draftSql}=await import('../../scripts/prepare-toolkit-editions.mjs');
+ const db=new PGlite();
+ try{
+  await db.exec("create table public.hub_toolkit_editions(id uuid primary key default gen_random_uuid(),event_key text not null,version text not null,athlete_content jsonb not null,coach_content jsonb not null,published_at timestamptz,unique(event_key,version),check(athlete_content->>'id'=event_key),check(coach_content->>'id'=event_key));");
+  const rows=prepareEditions({},'1.0.0',['PLYO']);
+  await db.exec(draftSql(rows));await db.exec(draftSql(rows));
+  assert.deepEqual((await db.query("select event_key,published_at,athlete_content->>'role' as athlete_role,coach_content->>'role' as coach_role from hub_toolkit_editions")).rows,[{event_key:'PLYO',published_at:null,athlete_role:'athlete',coach_role:'coach'}]);
+  const changed=structuredClone(rows);changed[0].athlete_content.title='Different';
+  await assert.rejects(db.exec(draftSql(changed)),/Edition conflict/);await db.exec('rollback');
+  await db.exec("update hub_toolkit_editions set published_at=now()");
+  await assert.rejects(db.exec(draftSql(rows)),/Edition conflict/);await db.exec('rollback');
+  assert.equal((await db.query('select count(*)::int as n from hub_toolkit_editions where published_at is not null')).rows[0].n,1);
+ }finally{await db.close();}
+});

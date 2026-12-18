@@ -50,7 +50,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
     return route.fulfill({json:{checkins:{enabled:finalParentWorkout,held:false,requirements:due,due}}});
    }
    if(body.action==='profile')data={onboardingComplete:true,onboarding:{sportPathway:'Track',primaryGoals:['Core'],trainingEnvironment:'Home',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Approved\nCurrent pain / injury / restriction: Follow approved restrictions\nPrevious significant injuries: Coach aware'}};
-   if(body.action==='bootstrap')data={performanceHubPilot:!parent||sharedParent,toolkits:parent||expandedPrivate?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
+   if(body.action==='bootstrap')data={performanceHubPilot:!parent||sharedParent,toolkits:who==='parent-demo'?[{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}]:parent||expandedPrivate?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]},{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
    if(body.action==='library')data={exercises};
    if(body.action==='list')data={completions:[...completions.values()]};
    if(body.action==='set'){
@@ -64,11 +64,23 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
   await page.goto(base+'/#/hub/athlete');
   await page.getByRole('heading',{name:'Hi, Synthetic',exact:true}).waitFor();
   const main=page.locator('.hub-main');
+  if(width===390&&(who==='private'||who==='parent-demo')){
+   const plyo=main.locator('.ph-education[data-event="PLYO"]');
+   await plyo.locator('..').locator('summary').click();
+   for(const title of ['Understand','Visualise','Apply','Competition','Develop','Reflect']){
+    await plyo.getByRole('button',{name:new RegExp('^'+title)}).click();
+    const dialog=main.locator('.ph-lesson');
+    await dialog.frameLocator('iframe').locator('.event-title').waitFor();
+    ok(await dialog.frameLocator('iframe').getByText('Plyometrics & Explosive Power',{exact:true}).isVisible(),'independent plyometrics '+title+' loads for '+who);
+    await dialog.getByRole('button',{name:'Close lesson'}).click();
+   }
+   await plyo.locator('..').locator('summary').click();
+  }
   if(parent){
    if(sharedParent){
     const hub=main.locator('.ph-hub');
     ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'shared parent standard, feedback, assigned toolkits and routines stay in order');
-    ok(await hub.locator('.ph-education').count()===0,'zero assigned toolkits does not invent content');
+    ok(await hub.locator('.ph-education').count()===(who==='parent-demo'?1:0),'only explicitly assigned parent toolkits appear');
     const days=hub.getByRole('group',{name:'Training days'});
     assert.deepEqual(await days.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['Day 1','Day 2','Day 3'],'parent only sees the three assigned training sessions');
     ok(await days.getByRole('button',{name:'Day 1',exact:true}).getAttribute('aria-pressed')==='true','parent starts with Day 1');
@@ -98,7 +110,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok(await hub.locator('.hub-premium-standard + .ph-coach-feedback').count()===1,'feedback directly follows DU standard');
    ok(await hub.getByRole('link',{name:/Athlete check-in/}).getAttribute('href')==='#/hub/feedback','feedback retains authorized route');
    ok(await hub.locator('.ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'feedback, assigned toolkits, routines order');
-   assert.deepEqual(await hub.locator('.ph-education').evaluateAll(nodes=>nodes.map(n=>n.dataset.event)),expandedPrivate?[]:['400','800'],'only individually supplied events appear');
+   assert.deepEqual(await hub.locator('.ph-education').evaluateAll(nodes=>nodes.map(n=>n.dataset.event)),expandedPrivate?[]:['400','800','PLYO'],'only individually supplied events appear');
    if(expandedPrivate)ok(await hub.getByText('Your specialist toolkits will appear here when assigned by Coach Du.').isVisible(),'unassigned athlete has same layout without unauthorized content');
    ok(await hub.locator('.ph-panel').getByRole('button',{name:'Present workout'}).isVisible(),'present action retained');
    ok(await hub.locator('.ph-panel').getByRole('button',{name:'Copy Workout'}).isVisible(),'copy action retained');
