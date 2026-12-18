@@ -13,6 +13,27 @@ Preserve the existing rendered experience, illustrations, typography, spacing, c
 School crest, name, motto and institutional colour tokens; personal greeting, programme name, week and phase; illustrated Trust · Composure · Gratitude · Execute; coach feedback or athlete check-in; assigned routines; My Toolkits with assigned event education; Understand / Visualise / Apply / Competition where applicable / Develop / Reflect; Your Coaching Plan or Your Training; dynamic published week selectors and locked weeks; Day 1 onward from prescribed training days; integrated warm-ups and exact prescription/demo/coaching cues; View, Present, Copy Workout; coach-only print; one authorized coach roster and attendance manager.
 Private athlete academy branding and independent assignments, ordinary parent permissions and read-only sports director and founder preview boundaries remain unchanged. Zero toolkits is a legitimate assigned-content state, not a missing dashboard. Jumps and plyometrics come from authorized assignments, never institution name.
 
+## Universal audience standard — founder clarification, 18 December 2026
+
+Build once, configure, publish. One product architecture covers school coach, school athlete, private athlete, parent-managed athlete and sports director. Shared presentation components, section order, illustrations, lesson navigation, workout renderer and delivery patterns are the product standard; role-specific affordances and existing entitlements remain authoritative. No cloned dashboard, per-athlete frontend release or institution-specific rebuild.
+
+| Audience | Branding and assignment scope | Permission boundary |
+| --- | --- | --- |
+| School coach | Authorized institutional identity and assigned cohort | Existing verified coaching, print, roster and attendance permissions |
+| School athlete | Authorized institutional identity and assigned cohort/programme | Athlete-scoped content and feedback; no staff-only data or actions |
+| Private athlete | Academy branding and individual published assignment | Existing verified athlete ownership and account entitlement; current workout copy policy |
+| Parent-managed athlete | Academy branding and the actual linked athlete's published assignment | Existing parent ownership, guided delivery and feedback; preserve current parent copy restriction unless separately approved |
+| Sports director | Authorized institution and assigned cohort | Existing read-only leadership view; no coaching writes |
+| Founder review | Explicitly authorized, pinned review target | Read-only; never impersonate an athlete or expose other families' records |
+
+Content such as speed and movement, plyometrics, sprint events and horizontal jumps is driven by actual prescribed programme content and authorized toolkit/routine assignments. These are examples of coaching pathways, not new invented catalogues. Existing approved educational content is reused; an unassigned toolkit is not shown. Zero, one and multiple toolkits must all work. Actual session days, progress and publication state are resolved from the assignment rather than a role or customer name.
+
+Private and parent bootstrap functions already call shapeBootstrap with athlete role; preserve that common data projection and reuse the shared visual components after authorization. Do not treat a parent-managed account as a private-athlete login. Keep founder-only preview distinct from ordinary parent access. The existing institutional manifest is for school onboarding only; individual/parent assignment continues to use existing athlete/programme and ownership records rather than fake institutions or duplicate configuration tables.
+
+GitHub is the versioned architecture, design, contract, migration, code and test source of truth. Supabase is the live configuration, programme, assignment, entitlement and publication source of truth. No duplicated application per school or athlete.
+
+Acceptance adds normal parent-managed athlete and private-athlete parity checks with different assigned content, including speed/movement and plyometrics where already assigned. Verify parent cannot retrieve another family's assignment, cannot gain athlete/staff-only permissions or change entitlement through presentation configuration, and receives only published authorized content. Preserve existing copy/print rules, check-in, routine/demo behaviour, and authenticated route reload. Keep PR #228 founder preview working independently.
+
 ## Verified dependency map (baseline main)
 
 | Component | Evidence | Target |
