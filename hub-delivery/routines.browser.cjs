@@ -1,19 +1,20 @@
 'use strict';
 // Browser-only fixtures: no real accounts, access codes, or backend writes.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
+const routeOnly=process.env.PRIVATE_ROUTE_WEBKIT==='1';
 (async()=>{
  const {demoToolkit}=await import('../qa/specialist-toolkits/dashboard-fixture.mjs');
  const server=http.createServer((req,res)=>{try{let name=decodeURIComponent(req.url.split('?')[0]);if(name.endsWith('/'))name+='index.html';res.setHeader('Content-Type',/\.m?js$/.test(name)?'text/javascript':name.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(process.cwd(),name)));}catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const base=`http://127.0.0.1:${server.address().port}`,browser=await chromium.launch({headless:true});
+ const base=`http://127.0.0.1:${server.address().port}`,browser=await (routeOnly?webkit:chromium).launch({headless:true});
  const exercises=[{id:'test',code:'TST01',title:'Test March',name:'Test March',description:'Ask Coach Du to confirm the movement sequence before you start. Use the order and positions your coach gives you.',coachingCues:'Avoid: Reaching too far. Stop if it hurts or you lose control.',category:['warm-up'],videoId:'abcdefghijk',videoUrl:'https://www.youtube.com/watch?v=abcdefghijk',active:true}];
  const sessions=[{id:'warm',day:'Game Warm-Up',title:'Standard Warm-Up',duration:'5 minutes',watch:'Follow the assigned prescription.',prescriptions:[{sectionTitle:'Routine movements',exerciseCode:'TST01',dosage:'2 x 8'}]},{id:'core',day:'Core Routine',title:'Core Control',prescriptions:[{sectionTitle:'Core',exerciseCode:'TST01',dosage:'2 x 6'}]},{id:'d1',day:'Day 1',title:'Scheduled Strength',prescriptions:[{sectionTitle:'Strength',exerciseCode:'TST01',dosage:'3 x 8'}]}];
  sessions.push({id:'d2',day:'Day 2',title:'Assigned Air Zim day',prescriptions:[{sectionTitle:'Air Zim Warm-Up',exerciseCode:'TST01',dosage:'1 x 3'},{sectionTitle:'Main',sectionOrder:1,exerciseCode:'TST01',dosage:'4 x 5'}]}, {id:'d3',day:'Day 3',title:'Modified rehabilitation',watch:'No running or jumping.',prescriptions:[{sectionTitle:'Core',exerciseCode:'TST01',dosage:'1 x 2'}]});
  let checks=0;const ok=(v,msg)=>{assert.ok(v,msg);checks++;};
  try{
- for(const width of [390,1440])for(const [audience,role,variant] of [['parent','athlete'],['private-athlete','athlete','400'],['private-athlete','athlete','jumps'],['school','athlete'],['school','staff'],['professional','athlete']]){
-  const assignedEvents=audience==='private-athlete'?(variant==='jumps'?['LJ','TJ']:['400']):[];
+ for(const width of (routeOnly?[390,1440]:[390,1440]))for(const [audience,role,variant] of (routeOnly?[['private-athlete','athlete','400'],['private-athlete','athlete','jumps'],['private-athlete','athlete','empty']]:[['parent','athlete'],['private-athlete','athlete','400'],['private-athlete','athlete','jumps'],['school','athlete'],['school','staff'],['professional','athlete']])){
+  const assignedEvents=audience==='private-athlete'?(variant==='empty'?[]:variant==='jumps'?['LJ','TJ']:['400']):[];
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await context.addInitScript(({audience,role,origin})=>{
@@ -28,7 +29,7 @@ const {chromium}=require('playwright');
     const body=req.postDataJSON()||{};let data={};
     if(body.action==='checkin-state')return route.fulfill({json:{checkins:{enabled:false}}});
    if(body.action==='profile')data={onboardingComplete:true,onboarding:audience==='private-athlete'?{sportPathway:'Track',primaryGoals:['Speed / acceleration'],trainingEnvironment:'Track / field',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Track twice\nCurrent pain / injury / restriction: None\nPrevious significant injuries: None'}:{}};
-    if(body.action==='bootstrap')data={performanceHubPilot:true,contentStatus:'published',audience:audience==='school'?null:audience,cohort:{id:'test-school',name:'Test School',currentWeek:1},athlete:{displayName:'Test Athlete'},viewer:{firstName:'Test'},programme:{id:'test-programme',title:'Test Programme',school:'Test School',week:1,totalWeeks:6,sessions},exercises,toolkits:assignedEvents.map(id=>demoToolkit(id,'athlete')),delivery:{model:'private-athlete',copyWorkout:true}};
+    if(body.action==='bootstrap')data={performanceHubPilot:true,contentStatus:'published',audience:audience==='school'?null:audience,cohort:{id:'test-school',name:'Test School',currentWeek:1},athlete:{displayName:'Test Athlete'},viewer:{firstName:'Test'},programme:{id:'test-programme',title:'Test Programme',school:'Test School',week:1,totalWeeks:6,sessions:variant==='empty'?sessions.filter(s=>s.id==='d1'):sessions},exercises,toolkits:assignedEvents.map(id=>demoToolkit(id,'athlete')),delivery:{model:'private-athlete',copyWorkout:true}};
     if(body.action==='library')data={exercises};
     if(body.action==='list')data={completions:[...saved.values()]};
     if(body.action==='set'){completionWrites++;const row={sessionKey:body.sessionKey,itemKey:body.itemKey,completed:body.completed};saved.set(row.sessionKey+'|'+row.itemKey,row);data={completion:row};}
@@ -54,6 +55,7 @@ const {chromium}=require('playwright');
     const selected=nav.locator('a[aria-current="page"]');
     if(await selected.count())ok(await selected.evaluate(el=>{const s=getComputedStyle(el);return s.color==='rgb(255, 255, 255)'&&s.backgroundColor==='rgb(20, 45, 36)';}),label+': selected navigation contrast');
     ok(await nav.getByRole('button',{name:'Log Out'}).evaluate(el=>{const s=getComputedStyle(el);return s.color==='rgb(20, 45, 36)'&&s.backgroundColor==='rgb(255, 255, 255)';}),label+': readable Log Out');
+    if(routeOnly)await page.screenshot({path:'/tmp/du-private-route-'+variant+'-'+width+'-'+label.replace(/[^a-z]+/gi,'-')+'.png',animations:'disabled'});
     await menu.click();
    };
    await assertPrivateShell('dashboard');
@@ -61,7 +63,8 @@ const {chromium}=require('playwright');
    await page.getByRole('navigation',{name:'Performance Hub'}).getByRole('link',{name:'Your Routines'}).click();
    await page.getByRole('heading',{name:'Your Routines',exact:true}).waitFor();
    await assertPrivateShell('routines after menu navigation');
-   ok(await page.locator('.hub-main .hub-card').first().evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'routine card white');
+   const routineSurface=variant==='empty'?page.locator('.hub-main .hub-note-card'):page.locator('.hub-main .hub-card').first();
+   ok(await routineSurface.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'routine or empty-state card white');
    await page.getByRole('button',{name:'Menu',exact:true}).click();
    await page.getByRole('navigation',{name:'Performance Hub'}).getByRole('link',{name:'My Week'}).click();
    await page.locator('.ph-hub').waitFor();
@@ -74,6 +77,7 @@ const {chromium}=require('playwright');
    await assertPrivateShell('workout reload');
    await page.goto(base+'/#/hub/athlete');
    await page.locator('.ph-hub').waitFor();
+   if(routeOnly){ok(errors.length===0,'WebKit route smoke: no browser errors '+errors);await context.close();console.log('Private WebKit route QA passed: '+variant+' '+width+'px');continue;}
   }
   if(audience==='parent'||audience==='private-athlete'){
    const day=audience==='parent'?page.getByRole('navigation',{name:'Choose training day'}).locator('a[href="#/hub/session/d1"]'):page.locator('.ph-hub a[href="#/hub/session/d1"]');
