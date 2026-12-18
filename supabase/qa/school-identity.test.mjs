@@ -63,3 +63,15 @@ test('published toolkit selection follows the authenticated cohort and staff rol
 });
 
 test('other schools preserve legacy bootstrap and never query pilot-only data',async()=>{const f=fixture();const pending=await f.repository.loadCurrentProgramme();f.repository.loadCurrentProgramme=async()=>({...pending,week:{week_number:1,status:'live',verification_status:'verified',published_at:now.toISOString()}});f.repository.assignedToolkits=async()=>{throw Error('out of scope')};f.repository.listPublishedWeeks=async()=>{throw Error('out of scope')};const result=await bootstrapHub({token:'synthetic-session-token',repository:f.repository,cryptoPort,now});assert.equal(result.performanceHubPilot,false);assert.deepEqual(result.toolkits,[]);assert.deepEqual(result.historyWeeks,[]);assert.equal(schoolPerformanceHubPilot({cohort_id:PERFORMANCE_HUB_SCHOOL_PILOT,role:'athlete'},null,null),false);});
+
+test('repository selects coach-only cohort editions only for coaches, preserves athlete-specific delivery',async()=>{
+ const {SupabaseHubRepository}=await import('../functions/_shared/supabase-repository.ts');
+ const edition={coach_content:{id:'LJ',role:'coach'},athlete_content:{id:'LJ',role:'athlete'}};
+ const rows=[{programme_id:'p',cohort_id:'school',coach_only:true,edition},{programme_id:'p',athlete_id:'a',coach_only:false,edition:{coach_content:{id:'400'},athlete_content:{id:'400'}}}];
+ const client={from(table){assert.equal(table,'hub_toolkit_assignments');let selection=rows.slice(),field;const q={select(s){field=s.includes('coach_content')?'coach_content':'athlete_content';return q;},eq(k,v){selection=selection.filter(r=>r[k]===v);return q;},lte(){return q;},then(resolve){return Promise.resolve({data:selection.map(r=>({edition:{[field]:r.edition[field]}})),error:null}).then(resolve);}};return q;}};
+ const repository=new SupabaseHubRepository(client);
+ assert.deepEqual(await repository.assignedToolkits('p','cohort_id','school',true),[{id:'LJ',role:'coach'}]);
+ assert.deepEqual(await repository.assignedToolkits('p','cohort_id','school',false),[]);
+ assert.deepEqual(await repository.assignedToolkits('p','cohort_id','other',true),[]);
+ assert.deepEqual(await repository.assignedToolkits('p','athlete_id','a',false),[{id:'400'}]);
+});

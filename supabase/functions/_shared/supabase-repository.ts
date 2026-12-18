@@ -273,10 +273,13 @@ export class SupabaseHubRepository {
 
   async assignedToolkits(programmeId: string, subject: 'athlete_id'|'cohort_id', id: string, coach: boolean) {
     const field = coach ? 'coach_content' : 'athlete_content';
-    const rows = assertResult(await this.client.from('hub_toolkit_assignments')
+    let query = this.client.from('hub_toolkit_assignments')
       .select('edition:hub_toolkit_editions!inner('+field+',published_at)')
       .eq('programme_id',programmeId).eq(subject,id)
-      .lte('edition.published_at',new Date().toISOString()), 'Toolkit lookup failed');
+      .lte('edition.published_at',new Date().toISOString());
+    // Coach-only cohort editions must never be projected to an athlete.
+    if (subject === 'cohort_id' && !coach) query = query.eq('coach_only',false);
+    const rows = assertResult(await query, 'Toolkit lookup failed');
     return (rows || []).map((row:any)=>row.edition[field]);
   }
 
