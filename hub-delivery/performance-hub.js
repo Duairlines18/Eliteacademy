@@ -63,7 +63,7 @@
     host.replaceChildren(intro);
     if(saintsCoach){
       const routines=host.closest('.hub-shell')?.querySelector('.hub-premium-routines');
-      if(routines){const heading=routines.querySelector('h2'),link=routines.querySelector('a');if(heading){heading.textContent='Jumps Routines';const caption=element('small','Prepare · Activate · Recover','ph-routine-caption');heading.append(caption);}if(link)link.textContent='Open Jumps Routines →';routines.setAttribute('aria-label','Jumps routines');}
+      if(routines){const heading=routines.querySelector('h2'),link=routines.querySelector('a');if(heading){heading.textContent='Jumps Routines';const caption=element('small','Prepare · Activate · Recover','ph-routine-caption');const label=element('div');heading.before(label);label.append(heading,caption);}if(link)link.textContent='Open Jumps Routines →';routines.setAttribute('aria-label','Jumps routines');}
     }
     const renderEducation=()=>{
       const items=(model.toolkits||[]).slice();
