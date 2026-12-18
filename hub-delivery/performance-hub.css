@@ -178,12 +178,12 @@
 #hub-root .hub-shell[data-school-theme="saints"] .ph-hub[data-athlete-layout="saints"] .hub-premium-routines:not([data-specialist-qa-entry]){border:1px solid var(--school-line)!important;border-radius:12px!important;margin-top:.75rem!important;padding:.7rem .75rem!important}
 
 /* Private athlete identity: same shared cards, independently scoped academy palette. */
-#hub-root .hub-shell[data-private-athlete-home="true"]{
- --hub-bg:#f7f6f2;--hub-panel:#fff;--hub-panel-2:#f7f6f2;--hub-text:#202321;--hub-muted:#535c55;--hub-line:#dedcd4;--hub-gold:#826b38;--gold-soft:#826b38;--school-accent:#142d24;--school-line:#dedcd4;--school-deep:#f7f6f2;
+#hub-root .hub-shell[data-athlete-theme="private"]{
+ --hub-bg:#f7f6f2;--hub-panel:#fff;--hub-panel-2:#f7f6f2;--hub-text:#202321;--hub-muted:#535c55;--hub-text-muted:#535c55;--hub-line:#dedcd4;--hub-gold:#826b38;--gold-soft:#826b38;--school-accent:#142d24;--school-line:#dedcd4;--school-deep:#f7f6f2;--school-soft:#826b38;--school-paper:#202321;--school-hero:#fff;--athlete-ink:#142d24;--athlete-accent:#142d24;--athlete-accent-hover:#204735;--athlete-text:#202321;--athlete-muted:#535c55;--athlete-paper:#f7f6f2;--athlete-tint:#f7f6f2;--athlete-line:#dedcd4;
  background:#f7f6f2;color:var(--hub-text);
 }
-#hub-root .hub-shell[data-private-athlete-home="true"] .hub-topbar{background:#142d24;--hub-text:#fff;--hub-gold:#fff;--hub-line:#fff;color:#fff}
-#hub-root .hub-shell[data-private-athlete-home="true"] .hub-topbar :is(.hub-brand span,.hub-menu-button){color:#fff}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-topbar{background:#142d24;--hub-text:#fff;--hub-gold:#fff;--hub-line:#fff;color:#fff}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-topbar :is(.hub-brand span,.hub-menu-button){color:#fff}
 #hub-root .ph-hub[data-athlete-layout="private"]{display:flex;flex-direction:column;gap:.8rem;background:transparent;padding:0}
 #hub-root .ph-hub[data-athlete-layout="private"] .hub-athlete-compact-intro{background:#fff;border:1px solid var(--hub-line);padding:1.15rem;margin:0}
 #hub-root .ph-hub[data-athlete-layout="private"] .hub-athlete-compact-intro h1{color:#142d24}
@@ -196,8 +196,29 @@
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-panel{background:#fff;margin:0}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-panel .ph-primary,
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-tabs :is([aria-current],[aria-pressed="true"]){background:#142d24;color:#fff;border-color:#142d24}
-#hub-root .hub-shell[data-private-athlete-home="true"] .ph-hub[data-athlete-layout="private"] .ph-panel .ph-primary:hover,#hub-root .hub-shell[data-private-athlete-home="true"] .ph-hub[data-athlete-layout="private"] .ph-panel .ph-primary:focus-visible{background:#204735;color:#fff;border-color:#826b38}
+#hub-root .hub-shell[data-athlete-theme="private"] .ph-hub[data-athlete-layout="private"] .ph-panel .ph-primary:hover,#hub-root .hub-shell[data-athlete-theme="private"] .ph-hub[data-athlete-layout="private"] .ph-panel .ph-primary:focus-visible{background:#204735;color:#fff;border-color:#826b38}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-copy button{color:#142d24;background:#fff;border-color:#dedcd4}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-education .ph-grid button{background:#f7f6f2;color:#202321}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-grid svg{stroke:#826b38}
 #hub-root .ph-hub[data-athlete-layout="private"] .hub-parent-week-focus{background:#fff;color:#202321;border-color:#dedcd4;margin:0}
+
+/* Shared athlete shell: persistent on every private route, including direct links. */
+#hub-root .hub-shell[data-athlete-theme="private"]{color-scheme:light}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-main{--cream:#202321;--gold-soft:#826b38;--gold:#826b38;--green:#f7f6f2;--green-2:#fff;--green-3:#f7f6f2;--hub-card:#fff;color:#202321}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-topbar .hub-menu-button{background:transparent;color:#fff;border:1px solid #dcc38c}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-topbar .hub-brand span{color:#dcc38c}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-nav{--hub-panel:#fff;--hub-panel-2:#f7f6f2;--hub-text:#202321;--hub-gold:#142d24}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-nav :is(a,button){color:#142d24}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-nav a[aria-current="page"]{background:#142d24;color:#fff}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-parent-week-focus p{color:#535c55}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-parent-week-focus strong{color:#826b38}
+#hub-root .hub-shell[data-athlete-theme="private"] :is(.hub-workout-toolbar,.hub-workout-block,.hub-field-session,.hub-athlete-phase,.hub-objective,.hub-private-view-options){background:#fff;color:#202321;border-color:#dedcd4}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-private-view-options button{background:transparent;color:#142d24;border-color:transparent;min-height:44px}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-private-view-options button[aria-pressed="true"]{background:#142d24!important;color:#fff!important;border-color:#142d24!important}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-athlete-sheet-actions button{background:#142d24;color:#fff;border-color:#142d24;min-height:44px}
+#hub-root .hub-shell[data-athlete-theme="private"] .hub-private-presentation button:not(:disabled){background:#142d24;color:#fff;border-color:#142d24}
+#hub-root .hub-shell[data-athlete-theme="private"] :is(input,textarea,select){color-scheme:light;background:#fff;color:#202321;border-color:#dedcd4}
+#hub-root .hub-shell[data-athlete-theme="private"] .ph-hub .hub-athlete-compact-intro{border:0;border-radius:0;padding:1rem 0 .85rem}
+#hub-root .hub-shell[data-athlete-theme="private"] .ph-hub .hub-premium-standard:not([data-specialist-qa-entry]){background:transparent!important;border:0!important;border-block:1px solid #dedcd4!important;border-radius:0!important;padding:1rem 0!important}
+#hub-root .hub-shell[data-athlete-theme="private"] .ph-hub .ph-coach-education{padding:0;background:transparent}
+#hub-root .hub-shell[data-athlete-theme="private"] .ph-hub .ph-coach-feedback a{margin:0}

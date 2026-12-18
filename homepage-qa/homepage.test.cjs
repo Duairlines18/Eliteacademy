@@ -53,6 +53,9 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Reverse only the approved private athlete shell and asset-version changes.
+const privateParityHunks=[[":' class=\"hub-shell\"'+(HUB_STATE.audience==='private-athlete'&&session()?.role==='athlete'?' data-athlete-theme=\"private\"':'');return '<div'+schoolAttributes+'>'+nav(active)",":' class=\"hub-shell\"';return '<div'+schoolAttributes+'>'+nav(active)"],["20261217-private-journey","20261217-private-hub"],["20261217-shared-athlete-journey","20261217-saints-athlete-workout"]];
+for(const [approved,previous] of privateParityHunks){const expected=approved==='20261217-private-journey'?3:2;assert.equal(currentHtml.split(approved).length,expected,'exact approved private parity edit');currentHtml=currentHtml.replaceAll(approved,previous);}
 // Reverse only the approved private sequential day and complete workout integration edits.
 const approvedPrivateDayHunks=[
   [

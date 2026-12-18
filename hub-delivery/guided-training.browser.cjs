@@ -71,6 +71,17 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    const hub=main.locator('.ph-hub');
    ok(await hub.getByRole('heading',{name:'My Training Week',exact:true}).isVisible(),'private athlete has a training-first dashboard');
    ok(await hub.getAttribute('data-athlete-layout')==='private','private theme is scoped');
+   const shell=page.locator('.hub-shell');
+   ok(await shell.getAttribute('data-athlete-theme')==='private','private shell owns persistent theme');
+   const menu=page.getByRole('button',{name:'Menu',exact:true});
+   if(await menu.isVisible()){
+    ok(await menu.evaluate(el=>{const c=getComputedStyle(el);return c.color==='rgb(255, 255, 255)'&&c.backgroundColor==='rgba(0, 0, 0, 0)';}),'menu is visible on dark header');
+    await menu.click();
+    ok(await page.locator('#hubNav a[aria-current="page"]').evaluate(el=>{const c=getComputedStyle(el);return c.color!==c.backgroundColor&&c.color==='rgb(255, 255, 255)';}),'active menu link remains readable');
+    await menu.click();
+   }
+   ok(await main.locator('.hub-parent-week-focus p').evaluate(el=>getComputedStyle(el).color==='rgb(83, 92, 85)'),'week focus is readable');
+   await page.screenshot({path:'/tmp/private-parity-'+who+'-'+width+'.png',fullPage:true});
    ok(await hub.locator('.hub-premium-standard .ph-standard-word').count()===4,'four illustrated DU Standard values');
    ok(await hub.locator('.hub-premium-standard + .ph-coach-feedback').count()===1,'feedback directly follows DU standard');
    ok(await hub.getByRole('link',{name:/Athlete check-in/}).getAttribute('href')==='#/hub/feedback','feedback retains authorized route');
@@ -97,6 +108,9 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
      await full.getByRole('heading',{name:'Ankle Rock',exact:true}).waitFor();
      await full.getByRole('button',{name:'Close',exact:true}).click();
      await main.getByRole('heading',{name:'Day '+number+' · '+title,exact:true}).waitFor();
+     ok(await page.locator('.hub-shell').getAttribute('data-athlete-theme')==='private','workout retains private theme');
+     ok(await main.locator('.hub-athlete-session-title').evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'workout uses shared light surface');
+     await page.screenshot({path:'/tmp/private-parity-workout-'+number+'-'+width+'.png',fullPage:true});
      await main.getByRole('link',{name:'← Back to Week',exact:true}).click();
      await hub.getByRole('heading',{name:'My Training Week',exact:true}).waitFor();
     }

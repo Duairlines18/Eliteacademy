@@ -12,7 +12,8 @@ const {chromium}=require('playwright');
  sessions.push({id:'d2',day:'Day 2',title:'Assigned Air Zim day',prescriptions:[{sectionTitle:'Air Zim Warm-Up',exerciseCode:'TST01',dosage:'1 x 3'},{sectionTitle:'Main',sectionOrder:1,exerciseCode:'TST01',dosage:'4 x 5'}]}, {id:'d3',day:'Day 3',title:'Modified rehabilitation',watch:'No running or jumping.',prescriptions:[{sectionTitle:'Core',exerciseCode:'TST01',dosage:'1 x 2'}]});
  let checks=0;const ok=(v,msg)=>{assert.ok(v,msg);checks++;};
  try{
- for(const width of [390,1440])for(const [audience,role] of [['parent','athlete'],['private-athlete','athlete'],['school','athlete'],['school','staff'],['professional','athlete']]){
+ for(const width of [390,1440])for(const [audience,role,variant] of [['parent','athlete'],['private-athlete','athlete','400'],['private-athlete','athlete','jumps'],['school','athlete'],['school','staff'],['professional','athlete']]){
+  const assignedEvents=audience==='private-athlete'?(variant==='jumps'?['LJ','TJ']:['400']):[];
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await context.addInitScript(({audience,role,origin})=>{
@@ -27,7 +28,7 @@ const {chromium}=require('playwright');
     const body=req.postDataJSON()||{};let data={};
     if(body.action==='checkin-state')return route.fulfill({json:{checkins:{enabled:false}}});
    if(body.action==='profile')data={onboardingComplete:true,onboarding:audience==='private-athlete'?{sportPathway:'Track',primaryGoals:['Speed / acceleration'],trainingEnvironment:'Track / field',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Track twice\nCurrent pain / injury / restriction: None\nPrevious significant injuries: None'}:{}};
-    if(body.action==='bootstrap')data={performanceHubPilot:true,contentStatus:'published',audience:audience==='school'?null:audience,cohort:{id:'test-school',name:'Test School',currentWeek:1},athlete:{displayName:'Test Athlete'},viewer:{firstName:'Test'},programme:{id:'test-programme',title:'Test Programme',school:'Test School',week:1,totalWeeks:6,sessions},exercises,toolkits:audience==='private-athlete'?[demoToolkit('400','athlete')]:[],delivery:{model:'private-athlete',copyWorkout:true}};
+    if(body.action==='bootstrap')data={performanceHubPilot:true,contentStatus:'published',audience:audience==='school'?null:audience,cohort:{id:'test-school',name:'Test School',currentWeek:1},athlete:{displayName:'Test Athlete'},viewer:{firstName:'Test'},programme:{id:'test-programme',title:'Test Programme',school:'Test School',week:1,totalWeeks:6,sessions},exercises,toolkits:assignedEvents.map(id=>demoToolkit(id,'athlete')),delivery:{model:'private-athlete',copyWorkout:true}};
     if(body.action==='library')data={exercises};
     if(body.action==='list')data={completions:[...saved.values()]};
     if(body.action==='set'){completionWrites++;const row={sessionKey:body.sessionKey,itemKey:body.itemKey,completed:body.completed};saved.set(row.sessionKey+'|'+row.itemKey,row);data={completion:row};}
@@ -46,12 +47,9 @@ const {chromium}=require('playwright');
    const day=audience==='parent'?page.getByRole('navigation',{name:'Choose training day'}).locator('a[href="#/hub/session/d1"]'):page.locator('.ph-hub a[href="#/hub/session/d1"]');
    await day.waitFor();
    if(audience==='private-athlete'){
-    const hub=page.locator('.ph-hub'),education=hub.locator('.ph-education[data-event="400"]');
-    const toolkitDisclosure=hub.locator('.ph-coach-education details').filter({has:page.locator('.ph-education[data-event="400"]')});
-    await toolkitDisclosure.waitFor();
-    ok(await toolkitDisclosure.evaluate(el=>!el.open),'assigned toolkit is collapsed on entry');
-    await toolkitDisclosure.locator('summary').click();
-    await education.waitFor();
+    const hub=page.locator('.ph-hub');
+    await hub.locator('.ph-coach-education details').first().waitFor();
+    assert.deepEqual(await hub.locator('.ph-education').evaluateAll(nodes=>nodes.map(el=>el.dataset.event).sort()),[...assignedEvents].sort(),'only the independently assigned event toolkits appear');
     ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'greeting, mantra, feedback, toolkits and routines appear in approved order');
     ok(await hub.locator('.hub-athlete-compact-intro').evaluate(el=>{const css=getComputedStyle(el);return css.backgroundImage==='none'&&css.backgroundColor==='rgb(255, 255, 255)';}),'private greeting uses approved ivory/white identity, not black gradient');
     ok(await hub.locator('.ph-weeks').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===4),'week navigation uses four columns');
@@ -61,18 +59,26 @@ const {chromium}=require('playwright');
     ok(await hub.locator('.ph-week-status').textContent().then(t=>t.includes('not available yet')),'unavailable week never opens another prescription');
     ok(await hub.locator('.ph-coach-feedback + .ph-coach-education').count()===1,'assigned education follows reflection');
     ok(await hub.locator('.hub-premium-routines').evaluate(el=>Boolean(el.compareDocumentPosition(el.parentElement.querySelector('.ph-panel'))&Node.DOCUMENT_POSITION_FOLLOWING)),'training follows routines');
-    ok(await education.getByRole('heading',{name:'400m',exact:true}).isVisible(),'400m development heading');
-    assert.deepEqual(await education.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
-    await page.screenshot({path:`/tmp/du-performance-hub-private-athlete-${width}.png`,fullPage:true,animations:'disabled'});
-    for(const tile of await education.locator('.ph-grid button').all()){
+    for(const id of assignedEvents){
+     const education=hub.locator(`.ph-education[data-event="${id}"]`),toolkitDisclosure=hub.locator('.ph-coach-education details').filter({has:page.locator(`.ph-education[data-event="${id}"]`)});
+     ok(await toolkitDisclosure.evaluate(el=>!el.open),'assigned toolkit is collapsed on entry');
+     await toolkitDisclosure.locator('summary').click();
+     await education.waitFor();
+     ok(await education.getByRole('heading',{name:({400:'400m',LJ:'Long Jump',TJ:'Triple Jump'})[id],exact:true}).isVisible(),`${id} development heading`);
+     assert.deepEqual(await education.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
+     for(const tile of await education.locator('.ph-grid button').all()){
       await tile.click();
       const lesson=hub.locator('.ph-lesson');
       await lesson.waitFor();
-      await lesson.frameLocator('iframe').locator('#specialist-app .event-title').waitFor();
+      const frame=lesson.frameLocator('iframe');
+      await frame.locator('#specialist-app .event-title').waitFor();
+      ok(await frame.locator('body').evaluate(el=>el.dataset.athleteTheme==='private'&&!el.dataset.schoolTheme&&getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(el).getPropertyValue('--lesson-accent').trim()==='#142d24'),`${id} assigned lesson inherits the shared light structure and private academy brand`);
       await lesson.getByRole('button',{name:'Close lesson'}).click();
       await lesson.waitFor({state:'detached'});
       ok(await tile.evaluate(el=>el===document.activeElement),'assigned lesson returns focus to its tile');
+     }
     }
+    await page.screenshot({path:`/tmp/du-performance-hub-private-athlete-${variant}-${width}.png`,fullPage:true,animations:'disabled'});
    }
    const privateHome=audience==='private-athlete';
    ok(await day.evaluate((el,isPrivate)=>getComputedStyle(el).backgroundColor===(isPrivate?'rgb(20, 45, 36)':'rgb(40, 81, 62)'),privateHome),`${audience}: workout action uses role-specific academy green`);
@@ -149,7 +155,11 @@ const {chromium}=require('playwright');
    ok(await page.locator('[aria-label="Choose training day"] a, [aria-label="Training days"] button').count()===0,'workout has no sibling day cards');
    if(audience==='parent'||audience==='private-athlete'){
     const heading=page.locator('.hub-athlete-session-title h1');
-    ok(await heading.evaluate(el=>getComputedStyle(el).fontFamily.includes('Playfair Display')&&getComputedStyle(el).color==='rgb(220, 195, 140)'),`${audience}: workout title uses the academy display font and gold`);
+    if(audience==='private-athlete'){
+     ok(await heading.evaluate(el=>{const css=getComputedStyle(el),shell=el.closest('.hub-shell');return shell?.dataset.athleteTheme==='private'&&css.fontFamily.includes('system-ui')&&css.color==='rgb(32, 35, 33)'&&getComputedStyle(el.closest('.hub-athlete-session-title')).backgroundColor==='rgb(255, 255, 255)';}),'private workout title uses the shared Saints light-surface typography and academy ink');
+    }else{
+     ok(await heading.evaluate(el=>getComputedStyle(el).fontFamily.includes('Playfair Display')&&getComputedStyle(el).color==='rgb(220, 195, 140)'),`${audience}: workout title uses the academy display font and gold`);
+    }
    }
   }
   if(role==='athlete'){
@@ -194,7 +204,7 @@ const {chromium}=require('playwright');
    ok(await page.locator('[data-completion-toggle]').count()===0,'foreign routine route reveals no prescription or progress');
   }
   ok(errors.length===0,`${audience}/${role}: no browser errors: ${errors}`);
-  await context.close();console.log(`Routines browser QA passed: ${audience}/${role} at ${width}px`);
+  await context.close();console.log(`Routines browser QA passed: ${audience}/${role}${variant?' ('+variant+')':''} at ${width}px`);
  }
  console.log(`Routines browser QA: ${checks} checks passed.`);
  }finally{await browser.close();server.close();}
