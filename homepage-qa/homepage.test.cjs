@@ -53,6 +53,10 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Reverse the exact approved private Hub cache-version pair only.
+const privateHubAssetPair="<link rel=\"stylesheet\" href=\"/hub-delivery/performance-hub.css?v=20261217-private-hub\"><script src=\"/hub-delivery/performance-hub.js?v=20261217-private-hub\"></script>";
+assert.equal(currentHtml.split(privateHubAssetPair).length,2,'exact private Hub asset pair occurs once');
+currentHtml=currentHtml.replace(privateHubAssetPair,"<link rel=\"stylesheet\" href=\"/hub-delivery/performance-hub.css?v=20261217-saints-athlete\"><script src=\"/hub-delivery/performance-hub.js?v=20261217-saints-athlete\"></script>");
 // Founder-approved Saints athlete workout polish: reverse only these exact integration changes.
 const approvedSaintsAthleteWorkoutHunks=[
   [
