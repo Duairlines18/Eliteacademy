@@ -234,8 +234,8 @@
 #hub-root .hub-shell[data-school-theme="saints"] .hub-school-workout .hub-athlete-warmup>summary span{color:var(--school-accent)}
 #hub-root .hub-shell[data-school-theme="saints"] .hub-school-workout .hub-compact-movement-details>summary::after{color:var(--school-accent);border-color:var(--school-accent)}
 #hub-root .hub-shell[data-school-theme="saints"] .hub-school-workout .hub-compact-movement-details>summary::before{color:var(--school-accent);border-color:var(--school-accent)}
-#hub-root .hub-shell[data-school-theme="saints"] .hub-school-presentation :is([data-presentation-step],[data-presentation-close],[data-presentation-play],[data-presentation-clip]){background:var(--school-accent);color:#fff;border-color:var(--school-accent);min-height:44px}
-#hub-root .hub-shell[data-school-theme="saints"] .hub-school-presentation [data-presentation-step]:disabled{background:#f5f2ef;color:#515b55;border-color:var(--school-line)}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-school-presentation button:is([data-presentation-step],[data-presentation-close],[data-presentation-play],[data-presentation-clip]):not(:disabled){background:var(--school-accent);color:#fff;border-color:var(--school-accent);min-height:44px}
+#hub-root .hub-shell[data-school-theme="saints"] .hub-school-presentation button[data-presentation-step]:disabled{background:#f5f2ef;color:#515b55;border-color:var(--school-line);min-height:44px}
 #hub-root .hub-shell[data-school-theme="saints"] .hub-school-presentation::backdrop{background:#202b25d9}
 #hub-root .hub-shell[data-school-theme="saints"] :is(.hub-school-workout,.hub-school-presentation) :is(button,a,summary):focus-visible{outline:2px solid var(--school-accent);outline-offset:3px}
 }
