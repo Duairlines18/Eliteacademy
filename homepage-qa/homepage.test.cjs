@@ -445,7 +445,11 @@ const withoutHomepageStory=currentHtml.replace(storyStylePattern,'').replace(sto
 const previousCommercialShareMetadata=approvedShareMetadata.replace("Developing faster, more explosive and more confident athletes through specialist coaching, structured programming and performance development — in person and remotely.","Specialist performance consultancy and athletic development for schools, clubs and individual athletes.").replaceAll("Specialist coaching and structured development for athletes, schools and clubs — from emerging talent to elite competition.","Specialist performance consultancy and athletic development for schools, clubs and individual athletes.");
 const rawPreviewBlock=commercialShareMetadata+'\r\n';
 assert.equal(withoutHomepageStory.split(rawPreviewBlock).length,2,'exact approved preview block occurs once in the raw homepage');
-const preStoryComparison=withoutHomepageStory.replace(rawPreviewBlock,'\r\n'+previousCommercialShareMetadata+'\r\n');
+// Restore only the exact reviewed shared-preview hook to its pre-story form.
+const sharedPreviewCall="void window.Du400Preview.mountShared({main,isCurrent,load:action=>authEdgePost('founder-parent-400m-preview',{action},stamp),normalize:normalizeWorkoutSession,standardHtml:weeklyStandard(),routinesHtml:routinesShortcut(),focusHtml:weeklyFocus,trainingSessions,assignedRoutines}).catch(()=>{});";
+const legacyPreviewCall="void window.Du400Preview.mount({main,isCurrent,load:action=>authEdgePost('founder-parent-400m-preview',{action},stamp)}).catch(()=>{});";
+assert.equal(withoutHomepageStory.split(sharedPreviewCall).length,2,'exact shared founder preview call occurs once in pre-story comparison');
+const preStoryComparison=withoutHomepageStory.replace(sharedPreviewCall,legacyPreviewCall).replace(rawPreviewBlock,'\r\n'+previousCommercialShareMetadata+'\r\n');
 const preStoryMain=execFileSync('git',['show','3790c402f8503844e0c1cd8462ebdfc5f9a999b6:index.html'],{encoding:'utf8',maxBuffer:12e6});
 assert.ok(preStoryComparison===preStoryMain,'all HTML outside the two approved story blocks remains byte-identical to pre-story main');
 let hubPaletteNormalized=normalize(withoutSaintsExport(withoutHomepageStory));
