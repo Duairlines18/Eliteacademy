@@ -77,9 +77,10 @@
       const items=(model.toolkits||[]).slice();
       if(saintsLayout)items.sort((a,b)=>({LJ:0,TJ:1}[a.id]??2)-({LJ:0,TJ:1}[b.id]??2));
       if(!premiumLayout){for(const item of items)host.append(toolkit(item,actions.lesson,role));return;}
-      if(!items.length)return;
+      if(!items.length&&!privateAthlete)return;
       const section=element('section',null,'ph-coach-education');
       section.append(element('h2','My Toolkits'),element('p',saintsCoach?'Understand the movement. Coach with purpose.':'Understand your event. Develop your movement.'));
+      if(!items.length)section.append(element('p','Your specialist toolkits will appear here when assigned by Coach Du.'));
       const jumps=items.filter(item=>['LJ','TJ'].includes(item.id));
       if(saintsLayout&&jumps.length){
         // Companion derived exclusively from the authorized jumps and published coaching plan.
