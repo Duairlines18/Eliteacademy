@@ -47,16 +47,21 @@ const {chromium}=require('playwright');
    await day.waitFor();
    if(audience==='private-athlete'){
     const hub=page.locator('.ph-hub'),education=hub.locator('.ph-education[data-event="400"]');
+    const toolkitDisclosure=hub.locator('.ph-coach-education details').filter({has:education});
+    await toolkitDisclosure.waitFor();
+    ok(await toolkitDisclosure.evaluate(el=>!el.open),'assigned toolkit is collapsed on entry');
+    await toolkitDisclosure.locator('summary').click();
     await education.waitFor();
-    ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'greeting, mantra, routines and training appear in approved order');
-    ok(await hub.locator('.hub-athlete-compact-intro').evaluate(el=>{const css=getComputedStyle(el);return css.backgroundImage==='none'&&css.backgroundColor==='rgb(40, 81, 62)';}),'private greeting inherits website green, not black gradient');
+    ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'greeting, mantra, feedback, toolkits and routines appear in approved order');
+    ok(await hub.locator('.hub-athlete-compact-intro').evaluate(el=>{const css=getComputedStyle(el);return css.backgroundImage==='none'&&css.backgroundColor==='rgb(255, 255, 255)';}),'private greeting uses approved ivory/white identity, not black gradient');
     ok(await hub.locator('.ph-weeks').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===4),'week navigation uses four columns');
     ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'complete dashboard fits viewport');
     ok(await hub.locator('.ph-weeks').locator('a,button').count()===6,'whole assigned duration appears in week roadmap');
     await hub.getByRole('button',{name:'W2 — unavailable'}).click();
     ok(await hub.locator('.ph-week-status').textContent().then(t=>t.includes('not available yet')),'unavailable week never opens another prescription');
-    ok(await hub.locator('.ph-panel + .ph-education').count()===1,'400m education is immediately below training');
-    ok(await education.getByRole('heading',{name:'Develop your 400m',exact:true}).isVisible(),'400m development heading');
+    ok(await hub.locator('.ph-coach-feedback + .ph-coach-education').count()===1,'assigned education follows reflection');
+    ok(await hub.locator('.hub-premium-routines').evaluate(el=>Boolean(el.compareDocumentPosition(el.parentElement.querySelector('.ph-panel'))&Node.DOCUMENT_POSITION_FOLLOWING)),'training follows routines');
+    ok(await education.getByRole('heading',{name:'400m',exact:true}).isVisible(),'400m development heading');
     assert.deepEqual(await education.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
     await page.screenshot({path:`/tmp/du-performance-hub-private-athlete-${width}.png`,fullPage:true,animations:'disabled'});
     for(const tile of await education.locator('.ph-grid button').all()){
@@ -69,9 +74,10 @@ const {chromium}=require('playwright');
       ok(await tile.evaluate(el=>el===document.activeElement),'assigned lesson returns focus to its tile');
     }
    }
-   ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(40, 81, 62)'),`${audience}: workout card uses the academy panel green`);
+   const privateHome=audience==='private-athlete';
+   ok(await day.evaluate((el,isPrivate)=>getComputedStyle(el).backgroundColor===(isPrivate?'rgb(20, 45, 36)':'rgb(40, 81, 62)'),privateHome),`${audience}: workout action uses role-specific academy green`);
    await day.hover();
-   ok(await day.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(49, 92, 71)'&&getComputedStyle(el).borderTopColor==='rgb(199, 162, 90)'),`${audience}: workout action uses academy green and gold on hover`);
+   ok(await day.evaluate((el,isPrivate)=>{const css=getComputedStyle(el);return css.backgroundColor===(isPrivate?'rgb(247, 246, 242)':'rgb(49, 92, 71)')&&css.borderTopColor===(isPrivate?'rgb(130, 107, 56)':'rgb(199, 162, 90)');},privateHome),`${audience}: workout action has approved hover treatment`);
   }
   await shortcut.click();
   await page.locator('.hub-main h1').filter({hasText:'Your Routines'}).waitFor();
