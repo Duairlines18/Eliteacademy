@@ -246,3 +246,14 @@
 }
 #hub-root .hub-shell[data-school-theme="institution"] .du-school-identity strong{color:var(--school-accent)}
 #hub-root .hub-shell[data-school-theme="institution"] .hub-topbar{background:var(--school-deep);color:var(--school-on-deep)}
+
+/* Configured institutions inherit their reviewed palette, never the reference school's red.
+   Leave Saints, private athletes and semantic warning colours untouched. */
+#hub-root .hub-shell[data-school-theme="institution"] .du-school-identity span{color:var(--school-accent)}
+#hub-root .hub-shell[data-school-theme="institution"] :is(.ducc .button:not(.secondary),.hub-button:not(.secondary):not(.ghost)){background:var(--school-accent);color:var(--school-on-accent);border-color:var(--school-accent)}
+#hub-root .hub-shell[data-school-theme="institution"] :is(.ducc .button:not(.secondary),.hub-button:not(.secondary):not(.ghost)):hover{background:var(--school-deep);color:var(--school-on-deep);border-color:var(--school-deep)}
+#hub-root .hub-shell[data-school-theme="institution"] :is(.ducc .button.secondary,.hub-button.secondary){background:var(--school-paper);color:var(--school-accent);border-color:var(--school-line)}
+#hub-root .hub-shell[data-school-theme="institution"] #du-school-technique-review :is(h3,h4){color:var(--school-accent)!important}
+#hub-root .hub-shell[data-school-theme="institution"] #du-school-technique-review :is(#school-filters button,#school-history button){color:var(--school-accent)!important;border-color:var(--school-line)!important}
+#hub-root .hub-shell[data-school-theme="institution"] #du-school-technique-review #school-send{background:var(--school-accent)!important;color:var(--school-on-accent)!important}
+#hub-root .hub-shell[data-school-theme="institution"] #du-school-technique-review :is(input,textarea){accent-color:var(--school-accent)}

@@ -222,3 +222,7 @@
 #hub-root .hub-shell[data-athlete-theme="private"] .ph-hub .hub-premium-standard:not([data-specialist-qa-entry]){background:transparent!important;border:0!important;border-block:1px solid #dedcd4!important;border-radius:0!important;padding:1rem 0!important}
 #hub-root .hub-shell[data-athlete-theme="private"] .ph-hub .ph-coach-education{padding:0;background:transparent}
 #hub-root .hub-shell[data-athlete-theme="private"] .ph-hub .ph-coach-feedback a{margin:0}
+
+/* Use reviewed foreground/background pairs for institutional week and day selectors. */
+#hub-root .hub-shell[data-school-theme="institution"] .ph-hub .ph-tabs button{background:var(--school-deep);color:var(--school-on-deep);border-color:var(--school-line)}
+#hub-root .hub-shell[data-school-theme="institution"] .ph-hub .ph-tabs :is(button[aria-pressed="true"],a[aria-current]){background:var(--school-accent);color:var(--school-on-accent);border-color:var(--school-accent)}

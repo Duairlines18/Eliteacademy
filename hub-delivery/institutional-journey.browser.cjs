@@ -32,12 +32,20 @@ const crest=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
        await page.locator('.du-school-identity strong').filter({hasText:name}).waitFor();
        assert.equal(await page.locator('.hub-shell').getAttribute('data-school-theme'),'institution');
        assert.equal(await page.locator('.hub-shell').evaluate(el=>el.style.getPropertyValue('--school-accent')),accent);
+       const rgb=hex=>'rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';
+       assert.equal(await page.locator('.du-school-identity span').evaluate(el=>getComputedStyle(el).color),rgb(accent));
+       const contrast=await hub.locator('.ph-tabs button').evaluateAll(els=>{
+        const l=s=>(s.match(/[\\d.]+/g)||[]).slice(0,3).map(Number).map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;}).reduce((v,c,i)=>v+c*[.2126,.7152,.0722][i],0);
+        return els.map(el=>{const s=getComputedStyle(el),a=l(s.color),b=l(s.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);});
+       });
+       assert.ok(contrast.length&&contrast.every(r=>r>=4.5),'institution week/day selector text contrast '+contrast.join(', '));
        assert.equal(await page.locator('.du-school-identity img').getAttribute('src'),'https://hiktwkdfvlujszczthdu.supabase.co/storage/v1/object/public/institutional-crests/'+key+'/crest.png');
        const expected=role==='athlete'?athleteEvents:role==='coach'?coachEvents:[];
        assert.deepEqual(await hub.locator('.ph-education').evaluateAll(els=>els.map(el=>el.dataset.event)),expected);
        if(role!=='director'){
         const dayButtons=hub.getByRole('group',{name:'Training days'}).getByRole('button');
         assert.equal(await dayButtons.count(),days);
+        assert.equal(await hub.locator('.ph-primary').evaluate(el=>getComputedStyle(el).backgroundColor),rgb(accent));
         assert.equal(await hub.locator('.ph-weeks').locator('a,button').count(),weeks);
         assert.equal(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .hub-premium-routines + .ph-coach-education + .ph-panel').count(),1);
         const event=expected[0],card=hub.locator('.ph-education[data-event="'+event+'"]');
@@ -56,6 +64,7 @@ const crest=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
         if(role==='athlete')assert.equal(await hub.getByRole('button',{name:/^Print/}).count(),0);
        }else{
         assert.equal(await hub.locator('a.ph-director-session').count(),days);
+        assert.equal(await hub.locator('a.ph-director-session').first().evaluate(el=>getComputedStyle(el).color),rgb(accent));
         assert.equal(await hub.getByRole('button',{name:/Copy|Print|Present/}).count(),0);
        }
        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),key+' '+role+' '+profile+' fits viewport');
