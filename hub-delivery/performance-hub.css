@@ -196,6 +196,7 @@
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-panel{background:#fff;margin:0}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-panel .ph-primary,
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-tabs :is([aria-current],[aria-pressed="true"]){background:#142d24;color:#fff;border-color:#142d24}
+#hub-root .hub-shell[data-private-athlete-home="true"] .ph-hub[data-athlete-layout="private"] .ph-panel .ph-primary:hover,#hub-root .hub-shell[data-private-athlete-home="true"] .ph-hub[data-athlete-layout="private"] .ph-panel .ph-primary:focus-visible{background:#204735;color:#fff;border-color:#826b38}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-copy button{color:#142d24;background:#fff;border-color:#dedcd4}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-education .ph-grid button{background:#f7f6f2;color:#202321}
 #hub-root .ph-hub[data-athlete-layout="private"] .ph-grid svg{stroke:#826b38}
