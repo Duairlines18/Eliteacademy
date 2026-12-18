@@ -43,6 +43,38 @@ const {chromium}=require('playwright');
    return {background:styles.backgroundColor,body:styles.fontFamily};
   });
   ok(brand.background==='rgb(32, 71, 53)'&&brand.body.includes('Inter'),`${audience}/${role}: inherits academy green and Inter`);
+  if(audience==='private-athlete'){
+   const assertPrivateShell=async(label)=>{
+    const shell=page.locator('#hub-root .hub-shell');
+    ok(await shell.evaluate(el=>el.dataset.athleteTheme==='private'&&getComputedStyle(el).backgroundColor==='rgb(247, 246, 242)'),label+': private ivory shell');
+    const menu=shell.getByRole('button',{name:'Menu',exact:true});
+    ok(await menu.evaluate(el=>{const s=getComputedStyle(el);return s.color==='rgb(255, 255, 255)'&&s.backgroundColor==='rgb(20, 45, 36)'&&(!s.webkitTextFillColor||s.webkitTextFillColor==='rgb(255, 255, 255)');}),label+': readable Menu');
+    await menu.click();
+    const nav=shell.getByRole('navigation',{name:'Performance Hub'});
+    const selected=nav.locator('a[aria-current="page"]');
+    if(await selected.count())ok(await selected.evaluate(el=>{const s=getComputedStyle(el);return s.color==='rgb(255, 255, 255)'&&s.backgroundColor==='rgb(20, 45, 36)';}),label+': selected navigation contrast');
+    ok(await nav.getByRole('button',{name:'Log Out'}).evaluate(el=>{const s=getComputedStyle(el);return s.color==='rgb(20, 45, 36)'&&s.backgroundColor==='rgb(255, 255, 255)';}),label+': readable Log Out');
+    await menu.click();
+   };
+   await assertPrivateShell('dashboard');
+   await page.getByRole('button',{name:'Menu',exact:true}).click();
+   await page.getByRole('navigation',{name:'Performance Hub'}).getByRole('link',{name:'Your Routines'}).click();
+   await page.getByRole('heading',{name:'Your Routines',exact:true}).waitFor();
+   await assertPrivateShell('routines after menu navigation');
+   ok(await page.locator('.hub-main .hub-card').first().evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'routine card white');
+   await page.getByRole('button',{name:'Menu',exact:true}).click();
+   await page.getByRole('navigation',{name:'Performance Hub'}).getByRole('link',{name:'My Week'}).click();
+   await page.locator('.ph-hub').waitFor();
+   await page.locator('.ph-hub a[href="#/hub/session/d1"]').click();
+   await page.locator('.hub-athlete-session-title h1').waitFor();
+   await assertPrivateShell('workout after dashboard navigation');
+   ok(await page.locator('.hub-workout-toolbar').evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'workout toolbar white');
+   await page.reload();
+   await page.locator('.hub-athlete-session-title h1').waitFor();
+   await assertPrivateShell('workout reload');
+   await page.goto(base+'/#/hub/athlete');
+   await page.locator('.ph-hub').waitFor();
+  }
   if(audience==='parent'||audience==='private-athlete'){
    const day=audience==='parent'?page.getByRole('navigation',{name:'Choose training day'}).locator('a[href="#/hub/session/d1"]'):page.locator('.ph-hub a[href="#/hub/session/d1"]');
    await day.waitFor();
