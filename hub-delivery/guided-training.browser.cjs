@@ -45,7 +45,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
     return route.fulfill({json:{checkins:{enabled:finalParentWorkout,held:false,requirements:due,due}}});
    }
    if(body.action==='profile')data={onboardingComplete:true,onboarding:{sportPathway:'Track',primaryGoals:['Core'],trainingEnvironment:'Home',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Approved\nCurrent pain / injury / restriction: Follow approved restrictions\nPrevious significant injuries: Coach aware'}};
-   if(body.action==='bootstrap')data={performanceHubPilot:true,contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
+   if(body.action==='bootstrap')data={performanceHubPilot:true,toolkits:parent?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
    if(body.action==='library')data={exercises};
    if(body.action==='list')data={completions:[...completions.values()]};
    if(body.action==='set'){
@@ -69,6 +69,11 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok(await hub.locator('.hub-premium-standard .ph-standard-word').count()===4,'four illustrated DU Standard values');
    ok(await hub.locator('.hub-premium-standard + .ph-coach-feedback').count()===1,'feedback directly follows DU standard');
    ok(await hub.getByRole('link',{name:/Athlete check-in/}).getAttribute('href')==='#/hub/feedback','feedback retains authorized route');
+   ok(await hub.locator('.ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'feedback, assigned toolkits, routines order');
+   assert.deepEqual(await hub.locator('.ph-education').evaluateAll(nodes=>nodes.map(n=>n.dataset.event)),['400','800'],'only individually supplied events appear');
+   ok(await hub.locator('.ph-panel').getByRole('button',{name:'Present workout'}).isVisible(),'present action retained');
+   ok(await hub.locator('.ph-panel').getByRole('button',{name:'Copy Workout'}).isVisible(),'copy action retained');
+   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'private dashboard fits viewport');
    const days=hub.getByRole('group',{name:'Training days'});
    ok(await days.getByRole('button').count()===sessions.length,'every prescribed private day has a selector');
    ok(await days.getByRole('button',{name:'Day 1',exact:true}).getAttribute('aria-pressed')==='true','first training day selected on entry');
