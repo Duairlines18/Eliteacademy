@@ -82,7 +82,7 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
     assert.equal(new URL(page.url()).hash,'#/hub/staff');assert.equal(await page.locator('.ducc .roster').count(),0);
     assert.equal(await hub.locator('#ph-attendance').count(),1);
     await hub.getByRole('link',{name:'Open Jumps Routines →',exact:true}).click();
-    await page.waitForURL('**/#/hub/routines');
+    await page.waitForURL(url=>url.hash==='#/hub/routines');
     await page.getByRole('heading',{name:'Jumps Routines',exact:true,level:1}).waitFor();
     const warmCard=page.locator('.hub-grid a.hub-card').filter({has:page.getByRole('heading',{name:'Mobility & Activation Warm-Up',exact:true,level:3})}).filter({hasText:'Day 2'});
     await warmCard.waitFor({state:'visible'});
