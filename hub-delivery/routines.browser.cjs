@@ -47,7 +47,7 @@ const {chromium}=require('playwright');
    await day.waitFor();
    if(audience==='private-athlete'){
     const hub=page.locator('.ph-hub'),education=hub.locator('.ph-education[data-event="400"]');
-    const toolkitDisclosure=hub.locator('.ph-coach-education details').filter({has:education});
+    const toolkitDisclosure=hub.locator('.ph-coach-education details').filter({has:page.locator('.ph-education[data-event="400"]')});
     await toolkitDisclosure.waitFor();
     ok(await toolkitDisclosure.evaluate(el=>!el.open),'assigned toolkit is collapsed on entry');
     await toolkitDisclosure.locator('summary').click();
@@ -77,7 +77,7 @@ const {chromium}=require('playwright');
    const privateHome=audience==='private-athlete';
    ok(await day.evaluate((el,isPrivate)=>getComputedStyle(el).backgroundColor===(isPrivate?'rgb(20, 45, 36)':'rgb(40, 81, 62)'),privateHome),`${audience}: workout action uses role-specific academy green`);
    await day.hover();
-   ok(await day.evaluate((el,isPrivate)=>{const css=getComputedStyle(el);return css.backgroundColor===(isPrivate?'rgb(247, 246, 242)':'rgb(49, 92, 71)')&&css.borderTopColor===(isPrivate?'rgb(130, 107, 56)':'rgb(199, 162, 90)');},privateHome),`${audience}: workout action has approved hover treatment`);
+   ok(await day.evaluate((el,isPrivate)=>{const css=getComputedStyle(el);return css.backgroundColor===(isPrivate?'rgb(32, 71, 53)':'rgb(49, 92, 71)')&&(!isPrivate||css.color==='rgb(255, 255, 255)')&&css.borderTopColor===(isPrivate?'rgb(130, 107, 56)':'rgb(199, 162, 90)');},privateHome),`${audience}: workout action has approved hover treatment`);
   }
   await shortcut.click();
   await page.locator('.hub-main h1').filter({hasText:'Your Routines'}).waitFor();
