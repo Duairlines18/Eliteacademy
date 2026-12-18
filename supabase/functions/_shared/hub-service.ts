@@ -127,7 +127,7 @@ export async function bootstrapHub(args: any) {
     historyWeeks: performanceHubPilot ? await repository.listPublishedWeeks?.(session.cohort_id) ?? [] : [],
     assignedCoaches: performanceHubPilot && staff?.access_profile==='sports_director' ? await repository.assignedCoaches?.(session.cohort_id) ?? null : null,
     toolkits: performanceHubPilot && bundle.week && staff?.access_profile!=='sports_director'
-      ? await repository.assignedToolkits?.(bundle.programme.id,'cohort_id',session.cohort_id,Boolean(staff),institution?.toolkits.filter((t: any)=>staff || !t.coachOnly).map((t: any)=>t.editionId)) ?? [] : [],
+      ? await repository.assignedToolkits?.(bundle.programme.id,'cohort_id',session.cohort_id,Boolean(staff),...(institution ? [institution.toolkits.filter((t: any)=>staff || !t.coachOnly).map((t: any)=>t.editionId)] : [])) ?? [] : [],
     completionSummary: staff?.access_profile==='sports_director' ? await repository.schoolCompletionSummary(session.cohort_id,bundle.programme.id,bundle.cohort.current_week) : null,
     accessMode: athlete || staff ? 'identified-school' : 'shared-school',
     athlete: athlete ? { id: athlete.id, displayName: athlete.display_name, formTier: athlete.form_tier || null,

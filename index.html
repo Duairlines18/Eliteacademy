@@ -5429,7 +5429,7 @@ document.addEventListener('click',function(e){
       .map(w=>({number:w.week_number,href:'#/hub/history/'+w.week_number}));
     weeks.push({number:current,current:true});
     const next=(HUB_STATE.programmeSchedule||[]).find(w=>w.week_number===current+1&&w.published_at&&w.verification_status==='verified'&&['live','completed'].includes(w.status));
-    if(next)weeks.push({number:next.week_number,href:'#/hub/programme-week/'+next.week_number});
+    if(next&&role!=='parent')weeks.push({number:next.week_number,href:'#/hub/programme-week/'+next.week_number});
     weeks.sort((a,b)=>a.number-b.number);
     const roster=HUB_STATE.roster,staff=HUB_STATE.assignedCoaches;
     const optional=sessions.filter(s=>s.sessionKind?s.sessionKind==='optional':/optional/i.test([s.requirement,s.title,s.day].join(' '))).length;
@@ -5438,7 +5438,7 @@ document.addEventListener('click',function(e){
     const reports=director?'<a class="hub-button secondary" href="#/hub/current-week">Detailed programme overview</a><details class="hub-field-note"><summary>Coach allocation</summary><p>'+escapeHtml(staff?.join(', ')||'Allocation unavailable.')+'</p></details><details class="hub-field-note"><summary>Weekly delivery report</summary><p>'+escapeHtml(p.weeklyObjective)+'</p><p>'+escapeHtml((HUB_STATE.completionSummary||[]).reduce((sum,a)=>sum+Number(a.recordedItems||0),0))+' exercise completions recorded.</p></details>':'';
     const workspace=coach?'<a href="#/hub/current-week">Coach workspace</a>':'';
     const links=director?'':routinesShortcut()+'<div class="hub-field-links"><a href="#/hub/'+(coach?'coach-feedback':'feedback')+'">'+(coach?'Weekly coach feedback':'Athlete check-in')+'</a><a href="#/hub/library">Movement library</a>'+workspace+'</div>';
-    const notes=director?'':weeklyFocus(p.weeklyObjective)+weeklyStandard()+(p.personalNote||p.coachGuidance?'<details class="hub-field-note"><summary>Coach guidance</summary><p>'+escapeHtml(p.personalNote||p.coachGuidance)+'</p></details>':'');
+    const notes=director?'':weeklyFocus(p.weeklyObjective)+weeklyStandard()+(p.personalNote||p.coachGuidance||(role==='parent'&&p.athleteEducation)?'<details class="hub-field-note"><summary>Coach guidance</summary><p>'+escapeHtml(p.personalNote||p.coachGuidance||p.athleteEducation)+'</p></details>':'');
     root.innerHTML=shell((!director?groupPicker():'')+'<div class="ph-hub"></div>'+attendance+reports+notes+links,'dashboard');
     const host=root.querySelector('.ph-hub');
     const view=s=>{location.hash='#/hub/session/'+encodeURIComponent(s.id);};
