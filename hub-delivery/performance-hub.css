@@ -152,3 +152,8 @@
 #hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson>button{align-self:flex-start;margin:.5rem .75rem;min-height:44px;color:var(--school-accent);border-color:var(--school-line);flex:none}
 #hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson iframe{flex:1;min-height:0;height:auto;width:100%;border-top:1px solid var(--school-line)}
 @media(max-width:600px){#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson{width:100%;height:100dvh;max-height:100dvh;max-width:100%;margin:0;border:0;border-radius:0}#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson>button{margin-top:max(.5rem,env(safe-area-inset-top))}}
+
+#hub-root .hub-shell[data-saints-coach-home="true"] .hub-topbar .hub-menu-button{border-color:#fff;color:#fff}
+#hub-root .hub-shell[data-saints-coach-home="true"] .hub-topbar{border-bottom-color:#fff}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-feedback a:focus-visible{outline:2px solid var(--school-accent);outline-offset:2px}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-education>details>summary:focus-visible{outline:2px solid var(--school-accent);outline-offset:2px}
