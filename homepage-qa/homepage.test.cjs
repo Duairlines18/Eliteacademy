@@ -53,6 +53,27 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Reverse only the founder-approved private journey shell, cache keys and QA card placement.
+const approvedPrivateJourneyHunks=[
+  [
+    "  function shell(content,active){const brand=activeSchoolBrand(),schoolAttributes=brand?' class=\"hub-shell hub-school-themed\" data-school-theme=\"saints\"'+(saintsCoachPilot()?' data-saints-coach-home=\"true\"':''):' class=\"hub-shell\"'+(HUB_STATE.audience==='private-athlete'&&session()?.role==='athlete'&&session()?.mode==='account'?' data-private-athlete-theme=\"true\"':'');return '<div'+schoolAttributes+'>'+nav(active)+'<main class=\"hub-main\"><div class=\"hub-wrap\">'+(brand?window.DuPremiumV2.schoolBanner(brand):'')+content+'</div></main></div>';}",
+    "  function shell(content,active){const brand=activeSchoolBrand(),schoolAttributes=brand?' class=\"hub-shell hub-school-themed\" data-school-theme=\"saints\"'+(saintsCoachPilot()?' data-saints-coach-home=\"true\"':''):' class=\"hub-shell\"';return '<div'+schoolAttributes+'>'+nav(active)+'<main class=\"hub-main\"><div class=\"hub-wrap\">'+(brand?window.DuPremiumV2.schoolBanner(brand):'')+content+'</div></main></div>';}"
+  ],
+  [
+    "<link rel=\"stylesheet\" href=\"/hub-delivery/performance-hub.css?v=20261217-private-journey\"><script src=\"/hub-delivery/performance-hub.js?v=20261217-private-journey\"></script>",
+    "<link rel=\"stylesheet\" href=\"/hub-delivery/performance-hub.css?v=20261217-private-hub\"><script src=\"/hub-delivery/performance-hub.js?v=20261217-private-hub\"></script>"
+  ],
+  [
+    "<link rel=\"stylesheet\" href=\"/hub-delivery/school.css?v=20261217-private-journey\">",
+    "<link rel=\"stylesheet\" href=\"/hub-delivery/school.css?v=20261217-saints-athlete-workout\">"
+  ],
+  [
+    "(main.querySelector('.ph-hub')||main).append(card);",
+    "main.querySelector('.hub-athlete-compact-intro').after(card);"
+  ]
+];
+for(const [approved,previous] of approvedPrivateJourneyHunks){assert.equal(currentHtml.split(approved).length,2,'exact approved private journey hunk occurs once');currentHtml=currentHtml.replace(approved,()=>previous);}
+
 // Reverse only the approved private sequential day and complete workout integration edits.
 const approvedPrivateDayHunks=[
   [
