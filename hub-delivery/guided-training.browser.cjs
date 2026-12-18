@@ -22,7 +22,12 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
   if(parent)day.preparation={routineIds:[mob.id,warm.id],replacedSectionOrders:[0]};
   const otherDays=[{...day,id:prefix+'day2',day:'Wednesday',title:'Second assigned workout'},{...day,id:prefix+'day3',day:'Friday',title:'Third assigned workout'}];
   if(!parent)otherDays[0].prescriptions=['MOB04','CORE01','WU01','WU06','WU05'].map(code=>rx(code,1));
-  const sessions=parent?[day,...otherDays,mob,warm]:[day,...otherDays];
+  const expandedPrivate=who==='private-demo';
+  const extraDays=expandedPrivate?[
+   {...day,id:prefix+'day4',day:'Saturday',title:'Fourth assigned workout',watch:'',prescriptions:[{...rx('WU01',0,'1 × 8'),sectionTitle:'Air Zim Warm-Up'},rx('CORE01',1,'2 × 6')]},
+   {...day,id:prefix+'day5',day:'Sunday',title:'Fifth assigned workout',watch:'',preparation:{routineIds:[mob.id,warm.id],replacedSectionOrders:[0]},prescriptions:[rx('WU01',0,'1 × 8'),rx('CORE01',1,'2 × 6')]}
+  ]:[];
+  const sessions=parent?[day,...otherDays,mob,warm]:expandedPrivate?[day,...otherDays,...extraDays,mob,warm]:[day,...otherDays];
   const context=await browser.newContext({viewport:{width,height:parent&&width<500?570:900},hasTouch:width<500,permissions:parent?[]:['clipboard-read','clipboard-write']}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await context.addInitScript(({audience,who})=>{localStorage.setItem('duAirlinesHubSessionV3',JSON.stringify({role:'athlete',mode:'account',audience}));window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:who}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};},{audience,who});
   let failSave=true,openedEndCheckin=false;
@@ -45,7 +50,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
     return route.fulfill({json:{checkins:{enabled:finalParentWorkout,held:false,requirements:due,due}}});
    }
    if(body.action==='profile')data={onboardingComplete:true,onboarding:{sportPathway:'Track',primaryGoals:['Core'],trainingEnvironment:'Home',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Approved\nCurrent pain / injury / restriction: Follow approved restrictions\nPrevious significant injuries: Coach aware'}};
-   if(body.action==='bootstrap')data={performanceHubPilot:true,toolkits:parent?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
+   if(body.action==='bootstrap')data={performanceHubPilot:true,toolkits:parent||expandedPrivate?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
    if(body.action==='library')data={exercises};
    if(body.action==='list')data={completions:[...completions.values()]};
    if(body.action==='set'){
@@ -70,14 +75,32 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok(await hub.locator('.hub-premium-standard + .ph-coach-feedback').count()===1,'feedback directly follows DU standard');
    ok(await hub.getByRole('link',{name:/Athlete check-in/}).getAttribute('href')==='#/hub/feedback','feedback retains authorized route');
    ok(await hub.locator('.ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'feedback, assigned toolkits, routines order');
-   assert.deepEqual(await hub.locator('.ph-education').evaluateAll(nodes=>nodes.map(n=>n.dataset.event)),['400','800'],'only individually supplied events appear');
+   assert.deepEqual(await hub.locator('.ph-education').evaluateAll(nodes=>nodes.map(n=>n.dataset.event)),expandedPrivate?[]:['400','800'],'only individually supplied events appear');
+   if(expandedPrivate)ok(await hub.getByText('Your specialist toolkits will appear here when assigned by Coach Du.').isVisible(),'unassigned athlete has same layout without unauthorized content');
    ok(await hub.locator('.ph-panel').getByRole('button',{name:'Present workout'}).isVisible(),'present action retained');
    ok(await hub.locator('.ph-panel').getByRole('button',{name:'Copy Workout'}).isVisible(),'copy action retained');
    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'private dashboard fits viewport');
    const days=hub.getByRole('group',{name:'Training days'});
-   ok(await days.getByRole('button').count()===sessions.length,'every prescribed private day has a selector');
+   assert.deepEqual(await days.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),Array.from({length:expandedPrivate?5:3},(_,i)=>'Day '+(i+1)),'only training sessions are sequentially numbered; standalone routines are excluded');
    ok(await days.getByRole('button',{name:'Day 1',exact:true}).getAttribute('aria-pressed')==='true','first training day selected on entry');
    ok(await main.locator('.hub-premium-standard').isVisible()&&await main.locator('.hub-parent-week-focus').isVisible(),'private athlete retains academy standard and weekly objective');
+   if(expandedPrivate){
+    for(const [number,title,preparationTitle] of [[4,'Fourth assigned workout','AIR ZIM WARM-UP'],[5,'Fifth assigned workout','ESTABLISHED STANDARD WARM-UP']]){
+     await days.getByRole('button',{name:'Day '+number,exact:true}).click();
+     await hub.getByRole('button',{name:'Copy Workout',exact:true}).click();
+     await hub.getByText('Copied.',{exact:true}).waitFor();
+     const complete=await page.evaluate(()=>navigator.clipboard.readText());
+     ok(complete.includes('Day '+number+' · '+title)&&complete.includes(preparationTitle)&&complete.includes('TODAY’S WORKOUT'),'complete copy includes assigned preparation and main work');
+     ok((complete.match(/TODAY’S WORKOUT/g)||[]).length===1,'complete copy does not duplicate main training');
+     await hub.getByRole('button',{name:'Present workout',exact:true}).click();
+     const full=page.getByRole('dialog',{name:'Present workout'});
+     await full.getByRole('heading',{name:'Ankle Rock',exact:true}).waitFor();
+     await full.getByRole('button',{name:'Close',exact:true}).click();
+     await main.getByRole('heading',{name:'Day '+number+' · '+title,exact:true}).waitFor();
+     await main.getByRole('link',{name:'← Back to Week',exact:true}).click();
+     await hub.getByRole('heading',{name:'My Training Week',exact:true}).waitFor();
+    }
+   }
   }
   ok(!(await main.innerText()).includes('Parent access:'),'training view uses athlete-first language');
   const trainingCards=main.locator('.hub-parent-session-card');
@@ -103,7 +126,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    await page.getByRole('button',{name:'Copy workout',exact:true}).click();
    await page.getByText('Copied!',{exact:true}).waitFor();
    const copied=await page.evaluate(()=>navigator.clipboard.readText());
-   ok(copied.includes('Week 2 · Monday · Core Foundation\n\nTODAY’S WORKOUT'),'private copy has a clear session title and section');
+   ok(copied.includes('Week 2 · Day 1 · Core Foundation\n\nTODAY’S WORKOUT'),'private copy has a clear session title and section');
    ok(copied.includes('1. Diaphragmatic Breathing — 2 × 5 breaths · Rest: 45–60 seconds\n   Demo: https://youtu.be/abcdefghijk'),'private copy retains dosage, rest and matching demo');
    ok(!/No jumping|Only if comfortable|How to do it:|Watch for:/.test(copied),'private copy leaves coaching notes in the portal');
    const options=main.getByRole('group',{name:'Workout views'});
