@@ -55,10 +55,33 @@
   function mount(host, model, actions) {
     const {programme:p, sessions, role}=model;
     const coach=role==='coach', director=role==='director';
+    const saintsCoach=coach&&Boolean(host.closest('[data-school-theme="saints"]'));
+    if(saintsCoach)host.dataset.coachLayout='saints';
     host.dataset.role=role;
     const intro=element('header',null,'hub-athlete-compact-intro');
-    intro.append(element('h1',director?'Programme Overview':coach&&model.greeting!=='Your coaching plan'&&!/^Hi, /i.test(model.greeting)?'Hi, '+model.greeting:model.greeting),element('h2',p.title),element('p',p.sport));
+    intro.append(element('h1',director?'Programme Overview':coach&&model.greeting!=='Your coaching plan'&&!/^Hi, /i.test(model.greeting)?'Hi, '+model.greeting:model.greeting),element('h2',saintsCoach&&/four-week plyometric skills pilot/i.test(p.title)?'Four-week Horizontal Plyometric Skills Pilot':p.title),element('p',saintsCoach?'Coaching Command Centre':p.sport));
     host.replaceChildren(intro);
+    if(saintsCoach){
+      const routines=host.closest('.hub-shell')?.querySelector('.hub-premium-routines');
+      if(routines){const heading=routines.querySelector('h2'),link=routines.querySelector('a');if(heading)heading.textContent='Jumps Routines';if(link)link.textContent='Open Jumps Routines →';routines.setAttribute('aria-label','Jumps routines');}
+    }
+    const renderEducation=()=>{
+      const items=model.toolkits||[];
+      if(!saintsCoach){for(const item of items)host.append(toolkit(item,actions.lesson,role));return;}
+      if(!items.length)return;
+      const section=element('section',null,'ph-coach-education');
+      section.append(element('h2','Digital Coaching Toolkits'),element('p','Understand the movement. Coach with purpose.'));
+      const jumps=items.filter(item=>['LJ','TJ'].includes(item.id));
+      if(jumps.length){
+        const body=element('div',null,'ph-plyo-body');
+        body.append(element('p','Control. React. Connect. Explore mechanics, movement and practice in your assigned jump lessons.'));
+        for(const item of jumps){const group=element('section');group.append(element('h3',item.id==='LJ'?'Long Jump':'Triple Jump'));const grid=element('div',null,'ph-grid');
+          for(const i of [0,1,2]){if(Array.isArray(item.navigation)&&!item.navigation.some(n=>n[0]===['understand','visualise','apply'][i]))continue;const b=button(titles[i],()=>actions.lesson(item,i,b));grid.append(b);}group.append(grid);body.append(group);}
+        section.append(disclosure('Plyometrics & Explosive Power',body));
+      }
+      for(const item of items){const card=toolkit(item,actions.lesson,role);const name=({LJ:'Long Jump',TJ:'Triple Jump'})[item.id]||item.title;card.querySelector('h2').textContent=name;card.querySelector('.ph-event-title').textContent='Specialist Coaching Toolkit';section.append(disclosure(name+' · Specialist Coaching Toolkit',card));}
+      host.append(section);
+    };
     const panel=element('section',null,'ph-panel');
     if(p.phase)panel.append(element('small',p.phase,'ph-kicker'));
     panel.append(element('h2',director?'Weekly programme':coach?'Your Coaching Plan':'Your Training'));
@@ -77,7 +100,7 @@
     for(let number=1;number<=count;number++){
       const week=available.get(number);
       if(week?.current||week?.href){const a=element('a','W'+number);if(week.current)a.setAttribute('aria-current','page');else a.href=week.href;weeks.append(a);}
-      else {const b=button('W'+number,()=>{weekStatus.textContent='Week '+number+' is not available yet. Only published, assigned training can be opened.';});b.className='ph-week-unavailable';b.setAttribute('aria-label','W'+number+' — unavailable');weeks.append(b);}
+      else {const b=button('W'+number,()=>{weekStatus.textContent='Week '+number+' is not available yet. Only published, assigned training can be opened.';});b.className='ph-week-unavailable';b.setAttribute('aria-label','W'+number+' — unavailable');if(saintsCoach){const lock=element('span','', 'ph-lock');lock.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';b.append(lock);}weeks.append(b);}
     }
     panel.append(weeks,weekStatus);
     if(sessions.length)panel.append(element('small',sessions.length+' prescribed '+(sessions.length===1?'session':'sessions'),'ph-count'));
@@ -95,7 +118,7 @@
       }
       return;
     }
-    if(!sessions.length){panel.append(element('p','No published training days.'));for(const item of model.toolkits||[])host.append(toolkit(item,actions.lesson,role));return;}
+    if(!sessions.length){panel.append(element('p','No published training days.'));renderEducation();return;}
     const days=element('div',null,'ph-tabs ph-days');days.setAttribute('role','group');days.setAttribute('aria-label','Training days');
     const detail=element('section'),status=element('p');status.setAttribute('role','status');
     const buttons=sessions.map((s,i)=>{const b=button('',()=>select(i));b.setAttribute('aria-label','Day '+(i+1));b.append(element('small','Day'),element('strong',i+1));return b;});
@@ -117,21 +140,24 @@
       const s=sessions[i];
       buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
       status.replaceChildren();detail.replaceChildren(element('h3',s.title||'Training session'));
-      if(role==='school'||coach)detail.append(element('p',/\b(optional|extra)\b/i.test([s.requirement,s.title,s.day].join(' '))?'Optional home day':'Coached session','ph-session-kind'));
-      [s.duration,s.focus,s.requirement].filter(Boolean).forEach(t=>detail.append(element('p',t)));
+      if(role==='school'||(coach&&!saintsCoach))detail.append(element('p',/\b(optional|extra)\b/i.test([s.requirement,s.title,s.day].join(' '))?'Optional home day':'Coached session','ph-session-kind'));
+      if(!saintsCoach)[s.duration,s.focus,s.requirement].filter(Boolean).forEach(t=>detail.append(element('p',t)));
       const view=element('a',coach?'View coaching session →':'View workout →','hub-button ph-primary');
       view.href='#/hub/session/'+encodeURIComponent(s.id);
-      const copies=element('div',null,'ph-grid ph-copy');
+      const copies=element('div',null,'ph-grid ph-copy'+(saintsCoach?' ph-coach-actions':''));
       copies.append(button('Copy day',()=>copy([s])),button('Copy week',()=>copy(sessions)));
       detail.append(view);
-      if(model.canCopy)detail.append(copies);
-      detail.append(button('Present workout',()=>actions.present(s)));
-      if(coach && actions.print)detail.append(button('Print workout',()=>actions.print(s)));
-      if(coach&&actions.attendance)detail.append(button('Attendance register',actions.attendance));
+      if(!model.canCopy)copies.replaceChildren();
+      const actionHost=saintsCoach?copies:detail;
+      if(model.canCopy||saintsCoach)detail.append(copies);
+      actionHost.append(button('Present workout',()=>actions.present(s)));
+      if(coach && actions.print)actionHost.append(button('Print workout',()=>actions.print(s)));
+      if(coach&&actions.attendance)actionHost.append(button('Attendance register',actions.attendance));
+      if(saintsCoach&&actions.printWeek)actionHost.append(button('Print week',actions.printWeek));
     }
     select(0);
-    if(coach && actions.printWeek)panel.append(button('Print week',actions.printWeek));
-    for(const item of model.toolkits||[])host.append(toolkit(item,actions.lesson,role));
+    if(coach&&!saintsCoach && actions.printWeek)panel.append(button('Print week',actions.printWeek));
+    renderEducation();
     if(coach&&Array.isArray(model.roster)){
       const roster=element('ul');model.roster.forEach(person=>roster.append(element('li',person.display_name||person.displayName||'Athlete')));
       host.append(disclosure('Athlete roster',roster));
