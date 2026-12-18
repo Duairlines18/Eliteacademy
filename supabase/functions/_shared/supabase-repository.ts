@@ -277,8 +277,8 @@ export class SupabaseHubRepository {
       .select('edition:hub_toolkit_editions!inner('+field+',published_at)')
       .eq('programme_id',programmeId).eq(subject,id)
       .lte('edition.published_at',new Date().toISOString());
-    // Coach-only cohort editions must never be projected to an athlete.
-    if (subject === 'cohort_id' && !coach) query = query.eq('coach_only',false);
+    // Coach-only editions must never be projected to any athlete.
+    if (!coach) query = query.eq('coach_only',false);
     const rows = assertResult(await query, 'Toolkit lookup failed');
     return (rows || []).map((row:any)=>row.edition[field]);
   }
