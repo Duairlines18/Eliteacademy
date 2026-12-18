@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process'),{chromium,webkit,firefox,devices}=require('playwright');
 (async()=>{
- const server=spawn(process.execPath,['supabase/qa/school-browser-fixture.mjs'],{stdio:['ignore','pipe','inherit']});
+ const server=spawn(process.execPath,['supabase/qa/school-browser-fixture.mjs'],{stdio:['ignore','pipe','inherit'],env:{...process.env,SAINTS_QA_BOTH_TOOLKITS:'1'}});
  await new Promise((resolve,reject)=>{server.stdout.once('data',resolve);server.once('exit',code=>reject(Error('Fixture exited '+code)));});
  const profiles=[
   ['android-chrome',chromium,{...devices['Pixel 7']}],
@@ -107,11 +107,11 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
      assert.equal(await ah.getAttribute('data-athlete-layout'),'saints');
      assert.equal(await ah.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .hub-premium-routines + .ph-coach-education + .ph-panel').count(),1);
      assert.equal(await ah.getByRole('link',{name:/Athlete check-in/}).getAttribute('href'),'#/hub/feedback');
-     assert.equal(await ah.locator('.ph-education[data-event="LJ"]').count(),0,'athlete has only assigned events');
+     assert.deepEqual(await ah.locator('.ph-coach-education .ph-education').evaluateAll(els=>els.map(el=>el.dataset.event)),['PLYO','LJ','TJ'],'both assigned jump athlete editions and companion plyometrics appear');
      assert.equal(await ah.getByRole('button',{name:/^Print/}).count(),0);
      assert.equal(await ah.locator('#ph-attendance,.ducc .roster').count(),0);
      assert.ok(await afits(),profile+' athlete dashboard fits');
-     for(const [id,label] of [['PLYO','Plyometrics & Explosive Power'],['TJ','Triple Jump · Specialist Athlete Toolkit']]){
+     for(const [id,label] of [['PLYO','Plyometrics & Explosive Power'],['LJ','Long Jump · Specialist Athlete Toolkit'],['TJ','Triple Jump · Specialist Athlete Toolkit']]){
       await ah.getByText(label,{exact:true}).click();
       const card=ah.locator('.ph-education[data-event="'+id+'"]');
       assert.deepEqual(await card.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
@@ -129,10 +129,34 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
      await ap.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>window.__copied=t}}));
      await ah.getByRole('button',{name:'Day 2',exact:true}).click();
      await ah.getByRole('button',{name:'Copy Workout',exact:true}).click();
-     assert.match(await ap.evaluate(()=>window.__copied),/Snap Down — 3 × 3 · Rest: 60 seconds/);
+     const combined=await ap.evaluate(()=>window.__copied);
+     assert.match(combined,/A-March — 2 × 8 · Rest: 30 seconds/);
+     assert.match(combined,/Snap Down — 3 × 3 · Rest: 60 seconds/);
+     assert.ok(combined.indexOf('A-March')<combined.indexOf('Snap Down'),'warm-up before skills in combined copy');
      await ah.getByRole('link',{name:'View workout →',exact:true}).click();
      await ap.getByRole('heading',{name:'Day 2 · Capacity and control',exact:true}).waitFor();
      assert.equal(await ap.locator('[data-completion-toggle],#du-coach-command-root').count(),0);
+     const warmup=ap.locator('.hub-school-workout .hub-athlete-warmup');
+     assert.equal(await warmup.count(),1,'distinct warm-up in assigned workout');
+     assert.ok(await warmup.getByText('A-March',{exact:true}).isVisible());
+     await warmup.locator('summary').first().click();
+     assert.ok(!await warmup.getByText('A-March',{exact:true}).isVisible(),'warm-up collapses independently');
+     assert.ok(await ap.getByText('Snap Down',{exact:true}).isVisible(),'main skills remain visible');
+     await ap.locator('[data-athlete-copy]').click();
+     const sheetCopy=await ap.evaluate(()=>window.__copied);
+     assert.match(sheetCopy,/A-March — 2 × 8 · Rest: 30 seconds/);
+     assert.match(sheetCopy,/Snap Down — 3 × 3 · Rest: 60 seconds/);
+     assert.ok(sheetCopy.indexOf('A-March')<sheetCopy.indexOf('Snap Down'));
+     const scarlet=async locator=>assert.equal(await locator.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(144, 26, 45)');
+     await scarlet(ap.locator('.hub-topbar'));
+     await scarlet(ap.locator('.hub-private-view-options [aria-pressed="true"]'));
+     await scarlet(ap.locator('[data-athlete-copy]'));
+     await ap.getByRole('button',{name:'Full-screen demos',exact:true}).click();
+     const demos=ap.getByRole('dialog',{name:'Exercise demos'});
+     await scarlet(demos.getByRole('button',{name:'Close',exact:true}));
+     await scarlet(demos.getByRole('button',{name:'Next',exact:true}));
+     await demos.getByRole('button',{name:'Close',exact:true}).click();
+     await demos.waitFor({state:'detached'});
      await ap.getByRole('link',{name:'← Back to Week'}).click();
      await ah.getByRole('heading',{name:'My Toolkits',exact:true}).waitFor();
      await ah.getByRole('link',{name:'Open My Routines →',exact:true}).click();
