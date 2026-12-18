@@ -92,6 +92,8 @@ jobs:
         run: node hub-delivery/plain-language.browser.cjs
       - name: Verify six identified school athletes and named staff on mobile and desktop
         run: node hub-delivery/school-identity.browser.cjs
+      - name: Verify two independently configured schools on shared Hub
+        run: node hub-delivery/institutional-journey.browser.cjs
       - name: Verify coach dashboard, current week and saved workout links across screen sizes
         run: node coach-command/route-parity.browser.cjs
       - uses: actions/upload-artifact@v4

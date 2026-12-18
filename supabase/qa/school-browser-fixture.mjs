@@ -33,8 +33,36 @@ for(const [sort_order,title,prescriptions] of [
  [3,'Mobility',[{exerciseCode:'WU01',dosage:'1 × 8 per side',cues:'Keep the heel down.'}]],
  [4,'Recovery',[{instruction:'Walk easily for 2 minutes.'}]],
 ])bundle.blocks.push({training_day_id:'fixture-day-3',title,sort_order,content:{prescriptions,requirement:'Optional'}});
+// Opt-in configuration-only fixtures for two new schools. Existing Saints tests are unchanged.
+const institutionKey=process.env.DU_INSTITUTION_QA||'';
+let institution=null,fixtureEditions=[];
+if(institutionKey){
+ if(!['blue','plum'].includes(institutionKey))throw Error('Unknown institutional fixture');
+ const blue=institutionKey==='blue',prefix=blue?1000:2000;
+ const uuid=n=>'00000000-0000-4000-8000-'+String(prefix+n).padStart(12,'0');
+ const name=blue?'Synthetic Blue School':'Synthetic Plum School';
+ Object.assign(cohort,{id:uuid(1),organization_id:uuid(2),programme_id:uuid(3),name,expected_sessions_per_week:blue?2:3});
+ for(const [i,a] of athletes.entries())Object.assign(a,{id:uuid(100+i),display_name:name+' Athlete '+(i+1),organization_id:cohort.organization_id,cohort_id:cohort.id,programme_id:cohort.programme_id});
+ Object.assign(staff,{id:uuid(200),display_name:name+' Coach'});Object.assign(director,{id:uuid(201),display_name:name+' Director'});
+ Object.assign(bundle.programme,{id:cohort.programme_id,name:'Synthetic '+institutionKey+' programme',duration_weeks:blue?4:6});
+ if(blue){bundle.trainingDays=bundle.trainingDays.filter(d=>d.id!=='fixture-day-3');bundle.blocks=bundle.blocks.filter(b=>b.training_day_id!=='fixture-day-3');}
+ else{bundle.trainingDays.push({id:'fixture-day-4',day_key:'Day 4',title:'Additional coached movement',sort_order:4});bundle.blocks.push({training_day_id:'fixture-day-4',title:'Movement',content:{prescriptions:[{exerciseCode:'SPR01',dosage:'2 × 20 m',rest:'Walk-back recovery'}]}});}
+ const days=bundle.trainingDays.map((d,i)=>({trainingDayId:uuid(300+i),kind:d.id==='fixture-routine'?'routine':d.id==='fixture-day-3'?'optional':'coached',old:d.id}));
+ for(const d of bundle.trainingDays)d.id=days.find(x=>x.old===d.id).trainingDayId;
+ for(const b of bundle.blocks)b.training_day_id=days.find(x=>x.old===b.training_day_id).trainingDayId;
+ fixtureEditions=(blue?['400']:['100','200']).map((event,i)=>({event,editionId:uuid(400+i),coachOnly:!blue&&i===1}));
+ const palette=blue?{accent:'#174078',onAccent:'#ffffff',paper:'#ffffff',ink:'#162434',deep:'#10274b',onDeep:'#ffffff',soft:'#e1ebff',line:'#a1b2c7'}:{accent:'#702650',onAccent:'#ffffff',paper:'#fff8f9',ink:'#301726',deep:'#3d1930',onDeep:'#ffffff',soft:'#f5d6e8',line:'#bc9ba8'};
+ institution={enabled:true,organization_id:cohort.organization_id,programme_id:cohort.programme_id,manifest:{version:1,organizationId:cohort.organization_id,cohortId:cohort.id,programmeId:cohort.programme_id,branding:{version:1,name,motto:'Synthetic purpose',secondaryMotto:'Build with intent',crestKey:institutionKey+'/crest.png',palette},durationWeeks:bundle.programme.duration_weeks,startDate:'2026-10-24',endDate:'2026-12-31',expectedCoachedSessionsPerWeek:cohort.expected_sessions_per_week,weeks:[{number:1,phase:'Foundation',days:days.map(({trainingDayId,kind})=>({trainingDayId,kind}))}],toolkits:fixtureEditions.map(({editionId,coachOnly})=>({editionId,coachOnly}))}};
+}
 const repo={findAccessCode:async h=>codes.get(h),findAccessCodeById:async id=>[...codes.values()].find(c=>c.id===id),findCohort:async()=>cohort,findSchoolAthlete:async id=>athletes.find(a=>a.id===id),findSchoolStaff:async id=>id===director.id?director:staff,schoolCompletionSummary:async()=>athletes.map(a=>({athleteId:a.id,recordedItems:(completions.get(`athlete_${a.id}`)||new Map()).size})),isStaffAssigned:async()=>true,listSchoolRoster:async()=>athletes,findSession:async h=>sessions.get(h),createSession:async row=>sessions.set(row.token_hash,{...row,id:row.token_hash}),touchSession:async()=>{},touchCode:async()=>{},revokeSession:async(id,at)=>{sessions.get(id).revoked_at=at;},loadCurrentProgramme:async()=>bundle};
 repo.assignedToolkits=async(programmeId,subject,id,coach)=>programmeId===cohort.programme_id&&subject==='cohort_id'&&id===cohort.id?(coach?[demoToolkit('LJ','coach'),demoToolkit('TJ','coach')]:(process.env.SAINTS_QA_BOTH_TOOLKITS==='1'?[demoToolkit('LJ','athlete'),demoToolkit('TJ','athlete')]:[demoToolkit('TJ','athlete')])):[];
+if(institution){
+ repo.findCohort=async id=>id===cohort.id?cohort:null;
+ repo.findSchoolStaff=async id=>[director,staff].find(x=>x.id===id);
+ repo.isStaffAssigned=async(id,key)=>key===cohort.id&&[director.id,staff.id].includes(id);
+ repo.institutionalRevision=async id=>id===cohort.id?institution:null;
+ repo.assignedToolkits=async(programmeId,subject,key,coach,ids)=>programmeId===cohort.programme_id&&subject==='cohort_id'&&key===cohort.id&&Array.isArray(ids)?fixtureEditions.filter(e=>ids.includes(e.editionId)&&(coach||!e.coachOnly)).map(e=>({...demoToolkit(e.event,coach?'coach':'athlete'),title:e.event==='400'?'Master the Art of the 400m':'Synthetic '+e.event+'m'})):[];
+}
 repo.attendanceProgramme=async()=>bundle.programme;
 repo.readSchoolAttendance=async(c,p,w)=>[...attendance.values()].filter(e=>e.cohort_id===c&&e.programme_id===p&&e.week_number===w);
 repo.saveSchoolAttendance=async rows=>{for(const e of rows)attendance.set([e.week_number,e.athlete_id,e.session_number].join('|'),e);};
