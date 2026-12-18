@@ -219,6 +219,10 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   ok(await coachHub.locator('#ph-attendance').count()===1,'one attendance register');
   ok(await coachHub.getByText('Team & Attendance',{exact:true}).isVisible(),'unified team register');
   ok(await coachHub.getByText('Athlete roster',{exact:true}).count()===0,'no duplicate roster');
+  await coachHub.getByText('Team & Attendance',{exact:true}).click();
+  await coachHub.locator('#schoolAttendanceRoot .att-compact-row').first().waitFor();
+  ok(await coachHub.locator('#schoolAttendanceRoot .att-day-panel:not([hidden]) .att-compact-row').count()===6,'unified register retains all six synthetic athletes');
+  await coachHub.getByText('Team & Attendance',{exact:true}).click();
   ok(await page.locator('.hub-topbar').evaluate(el=>getComputedStyle(el).backgroundColor)==='rgb(144, 26, 45)','Saints coach home header is scarlet');
   ok(await coachHub.getByRole('heading',{name:'Jumps Routines',exact:true}).isVisible(),'coach-specific routines');
   ok(await coachHub.locator('.ph-week-unavailable .ph-lock svg').count()===3,'unpublished weeks show locks');
@@ -236,6 +240,14 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await educationGroup.getByText('Plyometrics & Explosive Power',{exact:true}).click();
   await educationGroup.getByText('Long Jump · Specialist Coaching Toolkit',{exact:true}).click();
   ok(await educationGroup.locator('.ph-education[data-event="LJ"]').isVisible(),'long jump toolkit expands');
+  if(width===390){
+   await educationGroup.locator('.ph-education[data-event="LJ"]').getByRole('button',{name:/^Understand/}).click();
+   const ljLesson=coachHub.locator('.ph-lesson');
+   await ljLesson.frameLocator('iframe').locator('.event-title').waitFor();
+   ok(await ljLesson.frameLocator('iframe').locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)==='rgb(255, 255, 255)','long jump lesson inherits white theme');
+   await ljLesson.getByRole('button',{name:'Close lesson'}).click();
+   await ljLesson.waitFor({state:'detached'});
+  }
   await educationGroup.getByText('Long Jump · Specialist Coaching Toolkit',{exact:true}).click();
   await educationGroup.getByText('Triple Jump · Specialist Coaching Toolkit',{exact:true}).click();
   assert.deepEqual(await coachEducation.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
