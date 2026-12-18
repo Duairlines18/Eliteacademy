@@ -48,10 +48,25 @@ test('private toolkit selection follows authenticated athlete and published dire
  const other=await bootstrapPrivateAthlete({user:{id:'user-b',athleteId:a.id},repository:r});
  assert.equal(own.performanceHubPilot,true);assert.equal(other.performanceHubPilot,false);
  assert.deepEqual(own.toolkits,[{id:'400',title:'Assigned 400m'}]);assert.deepEqual(other.toolkits,[]);
- assert.deepEqual(calls,[['assigned','athlete_id',a.id,false]]);
- const parent=await bootstrapParentAthlete({user:{id:'parent-user'},repository:r});assert.equal(parent.toolkits,undefined);assert.equal(calls.length,1);
+ assert.deepEqual(calls,[['assigned','athlete_id',a.id,false],['assigned','athlete_id',b.id,false]]);
+ const parent=await bootstrapParentAthlete({user:{id:'parent-user'},repository:r});assert.equal(parent.toolkits,undefined);assert.equal(calls.length,2);
  r.loadAssignedProgramme=async()=>({...bundle,week:{...bundle.week,published_at:null}});
- const pending=await bootstrapPrivateAthlete({user:{id:'user-a'},repository:r});assert.equal(pending.contentStatus,'preparing');assert.deepEqual(pending.toolkits,[]);assert.equal(calls.length,1);
+ const pending=await bootstrapPrivateAthlete({user:{id:'user-a'},repository:r});assert.equal(pending.contentStatus,'preparing');assert.deepEqual(pending.toolkits,[]);assert.equal(calls.length,2);
 });
 
 test('private pilot requires exact authenticated subject, not a supplied identity or display name',()=>{const demo={id:PERFORMANCE_HUB_PRIVATE_PILOT_ATHLETE,athlete_user_id:'qa-user'};assert.equal(privatePerformanceHubPilot(demo,{id:'qa-user'}),true);assert.equal(privatePerformanceHubPilot(demo,{id:'other-user'}),false);assert.equal(privatePerformanceHubPilot({...demo,id:'other-athlete'},{id:'qa-user'}),false);assert.equal(privatePerformanceHubPilot(demo,{}),false);});
+
+test('a published individual grant enables the real private athlete layout without exposing it to another athlete',async()=>{
+ const a={...athlete,id:'real-athlete-a',athlete_user_id:'user-a',parent_user_id:null},b={...athlete,id:'real-athlete-b',athlete_user_id:'user-b',parent_user_id:null};
+ const r=repository(a);r.findPrivateAthlete=async id=>id==='user-a'?a:b;
+ r.assignedToolkits=async(programme,subject,id,coach)=>{assert.equal(programme,'assigned');assert.equal(subject,'athlete_id');assert.equal(coach,false);return id===a.id?[{id:'TJ',title:'Assigned triple jump'}]:[];};
+ const own=await bootstrapPrivateAthlete({user:{id:'user-a',athleteId:b.id},repository:r});
+ const other=await bootstrapPrivateAthlete({user:{id:'user-b',athleteId:a.id},repository:r});
+ assert.equal(own.performanceHubPilot,true);assert.deepEqual(own.toolkits,[{id:'TJ',title:'Assigned triple jump'}]);
+ assert.equal(other.performanceHubPilot,false);assert.deepEqual(other.toolkits,[]);
+ r.findPrivateAthlete=async()=>({...a,access_status:'paused'});
+ await assert.rejects(bootstrapPrivateAthlete({user:{id:'user-a'},repository:r}),e=>e.code==='ACCESS_PAUSED');
+ r.findPrivateAthlete=async()=>a;r.assignedToolkits=async()=>{throw Error('catalogue unavailable');};
+ const fallback=await bootstrapPrivateAthlete({user:{id:'user-a'},repository:r});
+ assert.equal(fallback.performanceHubPilot,false);assert.deepEqual(fallback.toolkits,[]);assert.equal(fallback.programme.id,'assigned');
+});
