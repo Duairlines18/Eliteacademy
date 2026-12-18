@@ -95,3 +95,77 @@ test('existing real identity authorizer rejects organization and programme misma
   record.organization_id=c.organization_id;record.programme_id=schools[1].programme_id;
   await assert.rejects(authorizeSchoolIdentity(repository,code,c,'athlete'));
 });
+
+
+ // Exercise actual delivery services with synthetic server-owned repository records.
+import {bootstrapHub,schoolHistoryWeek,saveSharedHubFeedback,exchangeAccessCode} from '../supabase/functions/_shared/hub-service.ts';
+function deliveryFixture(index,role){
+ const {schools,athletes,staff,repository}=identityFixtures();
+ const manifest=[a(),b()][index],cohort={...schools[index],name:manifest.branding.name,current_week:2};
+ manifest.weeks.push({...manifest.weeks[0],number:2,days:manifest.weeks[0].days.map((d,i)=>({...d,trainingDayId:id(800+index*20+i)}))});
+ const person=staff[index];person.access_profile=role==='director'?'sports_director':'coach';
+ const view=role==='athlete'?'athlete':'staff';
+ const code={id:id(900+index),code_type:view==='athlete'?'cohort':'staff',status:'active',cohort_id:cohort.id,athlete_id:view==='athlete'?athletes[index].id:null,staff_id:view==='staff'?person.id:null};
+ const session={id:id(910+index),role:view,cohort_id:cohort.id,access_code_id:code.id,athlete_id:code.athlete_id,staff_id:code.staff_id,expires_at:'2027-01-20T00:00:00Z'};
+ const now=new Date('2027-01-12T00:00:00Z');
+ const revision={enabled:true,organization_id:cohort.organization_id,programme_id:cohort.programme_id,manifest};
+ const calls={current:[],history:[],toolkits:[],writes:[]};
+ const bundle=week=>({cohort,programme:{id:cohort.programme_id,name:'Synthetic programme',duration_weeks:manifest.durationWeeks},
+  week:{week_number:week,phase:'Foundation',status:'live',verification_status:'verified',published_at:'2027-01-01T00:00:00Z'},
+  trainingDays:manifest.weeks.find(w=>w.number===week).days.map((d,i)=>({id:d.trainingDayId,day_key:'Day '+(i+1),title:'Synthetic '+i,sort_order:i})),
+  blocks:manifest.weeks.find(w=>w.number===week).days.map(d=>({training_day_id:d.trainingDayId,title:'Movement',content:{items:['Synthetic prescribed instruction']},staff_note:'Staff-only synthetic note'})),exercises:[]});
+ Object.assign(repository,{findSession:async()=>session,findAccessCode:async()=>code,findAccessCodeById:async()=>code,findCohort:async()=>cohort,
+  institutionalRevision:async()=>revision,touchSession:async()=>{},touchCode:async()=>{},createSession:async row=>calls.writes.push(row),
+  loadCurrentProgramme:async key=>{calls.current.push(key);return bundle(2);},
+  loadProgrammeWeek:async(key,week)=>{calls.history.push([key,week]);return week===1?bundle(1):null;},
+  listPublishedWeeks:async()=>[{week_number:1}],listSchoolRoster:async()=>athletes,schoolCompletionSummary:async()=>[],assignedCoaches:async()=>[],
+  assignedToolkits:async(...args)=>{calls.toolkits.push(args);return args[4].map(id=>({id}));}});
+ const args={token:'synthetic-institution-session',repository,now,cryptoPort:{sha256:async x=>'hash:'+x,randomToken:()=> 'synthetic-institution-session'}};
+ return {args,repository,manifest,cohort,session,code,revision,calls,bundle};
+}
+test('actual institutional bootstrap and history preserve two brands, session kinds and role-scoped editions',async()=>{
+ for(const index of [0,1])for(const role of ['athlete','coach','director']){
+  const f=deliveryFixture(index,role),{manifest,cohort,calls,args}=f;
+  const result=await bootstrapHub(args);
+  assert.equal(result.performanceHubPilot,true);
+  assert.deepEqual(result.institutionalBrand,validateInstitutionalDraft(manifest).branding);
+  assert.equal(result.contentStatus,'published');
+  assert.deepEqual(result.programme.sessions.map(s=>s.sessionKind),manifest.weeks[1].days.map(d=>d.kind));
+  assert.deepEqual(calls.current,[cohort.id]);
+  const editions=role==='director'?[]:manifest.toolkits.filter(t=>role==='coach'||!t.coachOnly).map(t=>t.editionId);
+  assert.deepEqual(result.toolkits.map(t=>t.id),editions);
+  assert.deepEqual(calls.toolkits,role==='director'?[]:[[cohort.programme_id,'cohort_id',cohort.id,role==='coach',editions]]);
+  if(role==='athlete'){assert.equal(result.roster,null);assert.doesNotMatch(JSON.stringify(result),/Staff-only synthetic note/);}
+  else assert.ok(result.roster.every(a=>a.cohort_id===cohort.id));
+  const history=await schoolHistoryWeek({...args,weekNumber:1});
+  assert.deepEqual(history.programme.sessions.map(s=>s.sessionKind),manifest.weeks[0].days.map(d=>d.kind));
+  assert.deepEqual(calls.history,[[cohort.id,1]]);
+  await assert.rejects(schoolHistoryWeek({...args,weekNumber:3}));
+  if(role==='director')await assert.rejects(saveSharedHubFeedback({...args,input:{}}),/read.only/i);
+ }
+});
+test('institutional delivery fails closed on disabled, mismatched or shared identity before programme access',async()=>{
+ for(const mutate of [
+  f=>f.revision.enabled=false,
+  f=>f.revision.organization_id=id(999),
+  f=>f.revision.programme_id=id(999),
+  f=>f.revision.manifest.cohortId=id(999),
+  f=>{f.code.athlete_id=null;f.session.athlete_id=null;},
+ ]){
+  const f=deliveryFixture(0,'athlete');mutate(f);
+  await assert.rejects(bootstrapHub(f.args));
+  await assert.rejects(exchangeAccessCode({...f.args,code:'synthetic-institution-code',view:'athlete'}));
+  assert.deepEqual(f.calls.current,[]);assert.deepEqual(f.calls.writes,[]);
+ }
+});
+test('institutional delivery hides unpublished content and rejects missing classifications',async()=>{
+ const f=deliveryFixture(0,'athlete');
+ f.repository.loadCurrentProgramme=async()=>{const b=f.bundle(2);b.week.status='draft';return b;};
+ const pending=await bootstrapHub(f.args);
+ assert.equal(pending.contentStatus,'preparing');
+ assert.doesNotMatch(JSON.stringify(pending),/Synthetic prescribed instruction/);
+ assert.deepEqual(pending.toolkits,[]);assert.deepEqual(f.calls.toolkits,[]);
+ f.repository.loadCurrentProgramme=async()=>{const b=f.bundle(2);b.trainingDays[0].id=id(999);return b;};
+ await assert.rejects(bootstrapHub(f.args));
+ assert.deepEqual(f.calls.toolkits,[]);
+});
