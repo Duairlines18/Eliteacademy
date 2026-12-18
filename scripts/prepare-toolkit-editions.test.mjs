@@ -18,3 +18,12 @@ test('unresolved resources and unexpected private fields rejected',()=>{
  assert.throws(()=>prepareEditions(bad,'1.0.0',['100']),/Unresolved/);
  bad.coach[0].privateData='not allowed';assert.throws(()=>prepareEditions(bad,'1.0.0',['100']),/Unexpected/);
 });
+
+test('SQL assertion delimiter cannot collide with lesson content',()=>{
+ const rows=prepareEditions(input,'1.0.0',['100']);
+ rows[0].athlete_content.cue="Coach's $edition_check$ and $edition_check_$ cue";
+ const sql=draftSql(rows);
+ assert.match(sql,/DO \$edition_check__\$ BEGIN/);
+ assert.match(sql,/END \$edition_check__\$;/);
+ assert.match(sql,/Coach''s \$edition_check\$ and \$edition_check_\$ cue/);
+});

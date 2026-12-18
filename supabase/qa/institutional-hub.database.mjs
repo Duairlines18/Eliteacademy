@@ -102,3 +102,51 @@ test('independent toolkit drafts are idempotent and never overwrite published ed
   assert.equal((await db.query('select count(*)::int as n from hub_toolkit_editions where published_at is not null')).rows[0].n,1);
  }finally{await db.close();}
 });
+
+test('all four independent synthetic drafts round-trip exact content and reject partial batches',async()=>{
+ const {prepareEditions,draftSql}=await import('../../scripts/prepare-toolkit-editions.mjs');
+ const db=new PGlite();
+ try{
+  // Mirror the live catalogue's event/version and explicit JSON ID checks.
+  await db.exec(`create table public.hub_toolkit_editions(
+   id uuid primary key default gen_random_uuid(),event_key text not null,version text not null,
+   athlete_content jsonb not null,coach_content jsonb not null,published_at timestamptz,
+   unique(event_key,version),
+   check(athlete_content ? 'id' and athlete_content->>'id'=event_key),
+   check(coach_content ? 'id' and coach_content->>'id'=event_key));
+   create table public.hub_toolkit_assignments(id uuid primary key,edition_id uuid references public.hub_toolkit_editions(id));
+  `);
+  const fixture=(id,role)=>({id,role,title:'Synthetic '+id,cue:"Coach's $edition_check$ and $edition_check_$ cue",
+   navigation:['understand','apply','competition','plan','reflect'].map(k=>[k]),
+   lesson:{cue:'Synthetic',parts:[['a','b']],quiz:['q','a']},
+   weeks:Array.from({length:4},(_,i)=>({title:'Week '+(i+1),resources:[{pathwayId:'x'}]})),
+   paths:[{id:'x'}],modules:[],race:[],flights:[],competition:['Synthetic'],benchmarks:[]});
+  const input=Object.fromEntries(['coach','athlete'].map(role=>[role,['100','200','800'].map(id=>fixture(id,role))]));
+  const rows=prepareEditions(input,'2.1.0');
+  await db.query("insert into public.hub_toolkit_editions(event_key,version,athlete_content,coach_content,published_at) values ('400','1.0.0',$1,$2,now())",[{id:'400',role:'athlete'},{id:'400',role:'coach'}]);
+  await db.exec("insert into public.hub_toolkit_assignments select gen_random_uuid(),id from public.hub_toolkit_editions where event_key='400'");
+  const existing=(await db.query("select * from public.hub_toolkit_editions where event_key='400'")).rows;
+  const assignments=(await db.query("select * from public.hub_toolkit_assignments")).rows;
+  const read=async()=>(await db.query("select * from public.hub_toolkit_editions order by event_key,version")).rows;
+  await db.exec(draftSql(rows));
+  const first=await read();
+  await db.exec(draftSql(rows));
+  assert.deepEqual(await read(),first,'retry must preserve row IDs and content');
+  for(const row of rows){
+   const actual=first.find(x=>x.event_key===row.event_key&&x.version===row.version);
+   assert.ok(actual);assert.equal(actual.published_at,null);
+   assert.deepEqual(actual.athlete_content,row.athlete_content);
+   assert.deepEqual(actual.coach_content,row.coach_content);
+  }
+  const changed=structuredClone(rows[1]);changed.coach_content.title='Conflicting review';
+  const fresh=structuredClone(rows[0]);fresh.version='2.1.1';
+  await assert.rejects(db.exec(draftSql([fresh,changed])),/Edition conflict/);
+  await db.exec('rollback');assert.deepEqual(await read(),first,'conflict rolls back new draft in same batch');
+  await db.exec("update public.hub_toolkit_editions set published_at=now() where event_key='200'");
+  const published=await read();
+  await assert.rejects(db.exec(draftSql([fresh,rows[1]])),/Edition conflict/);
+  await db.exec('rollback');assert.deepEqual(await read(),published,'published edition cannot be reused as draft');
+  assert.deepEqual((await db.query("select * from public.hub_toolkit_editions where event_key='400'")).rows,existing);
+  assert.deepEqual((await db.query("select * from public.hub_toolkit_assignments")).rows,assignments);
+ }finally{await db.close();}
+});
