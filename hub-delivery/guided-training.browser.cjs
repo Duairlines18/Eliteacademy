@@ -75,9 +75,9 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok(await shell.getAttribute('data-athlete-theme')==='private','private shell owns persistent theme');
    const menu=page.getByRole('button',{name:'Menu',exact:true});
    if(await menu.isVisible()){
-    ok(await menu.evaluate(el=>{const c=getComputedStyle(el);return c.color==='rgb(255, 255, 255)'&&c.backgroundColor==='rgba(0, 0, 0, 0)';}),'menu is visible on dark header');
+    ok(await menu.evaluate(el=>{const c=getComputedStyle(el);return c.color==='rgb(255, 255, 255)'&&c.backgroundColor==='rgb(20, 45, 36)'&&(!c.webkitTextFillColor||c.webkitTextFillColor==='rgb(255, 255, 255)');}),'menu is visible on approved solid dark header');
     await menu.click();
-    ok(await page.locator('#hubNav a[aria-current="page"]').evaluate(el=>{const c=getComputedStyle(el);return c.color!==c.backgroundColor&&c.color==='rgb(255, 255, 255)';}),'active menu link remains readable');
+    ok(await page.locator('#hubNav a[aria-current="page"]').evaluate(el=>{const c=getComputedStyle(el);return c.color==='rgb(255, 255, 255)'&&c.backgroundColor==='rgb(20, 45, 36)'&&(!c.webkitTextFillColor||c.webkitTextFillColor==='rgb(255, 255, 255)');}),'active menu link retains approved contrast');
     await menu.click();
    }
    ok(await main.locator('.hub-parent-week-focus p').evaluate(el=>getComputedStyle(el).color==='rgb(83, 92, 85)'),'week focus is readable');
