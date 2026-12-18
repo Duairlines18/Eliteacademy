@@ -26,6 +26,8 @@
     if (event === '400') {
       box.innerHTML = '<svg viewBox="0 0 320 125" aria-hidden="true"><rect class="ph-track-outer" x="39" y="14" width="242" height="97" rx="48"/>'+[0,1,2,3].map(n=>'<rect class="ph-track-lane" x="'+(44+n*5)+'" y="'+(19+n*5)+'" width="'+(232-10*n)+'" height="'+(87-10*n)+'" rx="'+(43-5*n)+'"/>').join('')+'<rect class="ph-track-infield" x="64" y="39" width="192" height="47" rx="23"/><path d="M160 106H232 M224 101L232 106L224 111"/></svg>';
       box.append(element('b',event+'m'));
+    } else if (event === 'PLYO') {
+      box.innerHTML='<svg viewBox="0 0 320 100" aria-hidden="true"><path d="M8 83H312"/><path stroke-dasharray="5 4" d="M42 81Q120 0 194 81"/><g stroke-linecap="round" stroke-linejoin="round"><circle cx="42" cy="24" r="6"/><path d="M42 31l-6 20 16 11 8 20 M36 51l-15 15 5 15 M40 35l-17 10 M40 35l17 9"/><circle cx="121" cy="13" r="6"/><path d="M121 20l-5 22 17 8 10-9 M116 42l-14 13-12-6 M119 26l-16-8 M119 26l17-7"/><circle cx="194" cy="25" r="6"/><path d="M194 32l-8 20 16 11 11 18 M186 52l-15 13 5 16 M192 36l-17 9 M192 36l18 10"/><circle cx="270" cy="24" r="6"/><path d="M270 31v28l-10 22 M270 59l10 22 M270 36l-12 18 M270 36l12 18"/></g></svg>';
     } else if (event === 'TJ') {
       box.innerHTML='<svg viewBox="0 0 320 115" aria-hidden="true"><path class="ph-ground" d="M8 91H312"/><path d="M16 89Q57 8 99 89 M114 89Q155 3 197 89"/><path stroke-dasharray="6 4" d="M212 89Q255 0 297 89"/>'+[16,114,212].map(x=>'<circle class="ph-contact" cx="'+x+'" cy="89" r="4"/>').join('')+'</svg>';
     } else {
@@ -75,15 +77,13 @@
       section.append(element('h2','My Toolkits'),element('p','Understand the movement. Coach with purpose.'));
       const jumps=items.filter(item=>['LJ','TJ'].includes(item.id));
       if(jumps.length){
-        const body=element('div',null,'ph-plyo-body');
-        body.append(element('p','Control. React. Connect. Explore mechanics, movement and practice in your assigned jump lessons.'));
-        const focus=element('section',null,'ph-plyo-focus');focus.append(element('h3','This pilot’s coaching focus'),element('p',p.weeklyObjective||'Follow the published coaching plan.'));
-        const names=[...new Set(jumps.flatMap(item=>(item.paths||[]).flatMap(path=>(path.exercises||[]).map(ex=>ex.name))))].filter(name=>/snap down|hop.*stick|broad jump.*stick|hip.lock/i.test(name||''));
-        if(names.length){const list=element('ul');for(const name of names)list.append(element('li',name));focus.append(element('h3','Movement examples in your toolkits'),list);}
-        const library=element('a','Open movement library →','hub-button secondary');library.href='#/hub/library';focus.append(library);body.append(focus);
-        for(const item of jumps){const group=element('section');group.append(element('h3',item.id==='LJ'?'Long Jump':'Triple Jump'));const grid=element('div',null,'ph-grid');
-          for(const i of [0,1,2]){if(Array.isArray(item.navigation)&&!item.navigation.some(n=>n[0]===['understand','visualise','apply'][i]))continue;const b=button(titles[i],()=>actions.lesson(item,i,b));grid.append(b);}group.append(grid);body.append(group);}
-        section.append(disclosure('Plyometrics & Explosive Power',body));
+        // Companion derived exclusively from the authorized jumps and published coaching plan.
+        const plyo={id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(key=>[key]),focus:p.weeklyObjective||'',week:p.week,movements:model.plyometricMovements||[]};
+        const card=toolkit(plyo,actions.lesson,role);
+        card.classList.add('ph-plyo-body');
+        card.querySelector('h2').textContent='Horizontal jumps';
+        card.querySelector('.ph-event-title').textContent='Specialist Coaching Toolkit';
+        section.append(disclosure('Plyometrics & Explosive Power',card));
       }
       for(const item of items){const card=toolkit(item,actions.lesson,role);const name=({LJ:'Long Jump',TJ:'Triple Jump'})[item.id]||item.title;card.querySelector('h2').textContent=name;card.querySelector('.ph-event-title').textContent='Specialist Coaching Toolkit';section.append(disclosure(name+' · Specialist Coaching Toolkit',card));}
       host.append(section);
@@ -189,5 +189,40 @@
     if(attendance){const summary=attendance.querySelector('summary');if(summary)summary.textContent='Team & Attendance';host.append(attendance);}
     if(links)host.append(links);
   }
-  global.DuPerformanceHub={mount,titles,finishSaintsCoach};
+  function openAssignedLesson(host,event,role,index,trigger){
+    const pages=['understand','visualise','apply','competition','plan','reflect'];
+    if(!pages[index]||!event?.navigation?.some(n=>n[0]===pages[index]))return;
+    const dialog=element('dialog',null,'ph-lesson'),toolbar=element('div',null,'ph-lesson-toolbar');
+    const status=element('span','Loading lesson…','ph-lesson-status');status.setAttribute('role','status');
+    const close=button('Close lesson',()=>dialog.close()),retry=button('Retry lesson',()=>load(true));retry.hidden=true;
+    toolbar.append(close,status,retry);dialog.append(toolbar);host.append(dialog);
+    let frame,timer,attempt=0,closed=false,rendered=false;
+    const stop=()=>{if(timer!=null){clearInterval(timer);timer=null;}};
+    function failure(id){if(closed||id!==attempt)return;stop();status.textContent='Lesson could not load. Please retry.';retry.hidden=false;frame.hidden=true;}
+    function load(reload=false){
+      stop();const id=++attempt;rendered=false;status.textContent='Loading lesson…';retry.hidden=true;
+      frame?.remove();frame=element('iframe');frame.title=event.title;dialog.append(frame);
+      const currentFrame=frame,deadline=Date.now()+12000;
+      function ready(){
+        if(closed||id!==attempt||rendered)return;
+        try{
+          const child=currentFrame.contentWindow,doc=currentFrame.contentDocument;
+          if(doc?.body?.hasAttribute('data-assigned-toolkit')&&typeof child?.renderAssignedLesson==='function'){
+            if(host.dataset.coachLayout==='saints')doc.body.dataset.schoolTheme='saints';
+            child.renderAssignedLesson(child.JSON.parse(JSON.stringify(event)),role,pages[index]);
+            if(!doc.querySelector('#specialist-app .event-title'))throw Error('Lesson did not render');
+            rendered=true;stop();status.textContent='';return;
+          }
+        }catch{failure(id);return;}
+        if(Date.now()>=deadline)failure(id);
+      }
+      currentFrame.addEventListener('load',ready);
+      currentFrame.addEventListener('error',()=>failure(id),{once:true});
+      currentFrame.src='/hub/specialist-toolkits/assigned.html?v=20261217-saints-journey'+(reload?'&retry='+id:'');
+      timer=setInterval(ready,120);
+    }
+    dialog.addEventListener('close',()=>{closed=true;stop();dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
+    dialog.showModal();load();
+  }
+  global.DuPerformanceHub={mount,titles,finishSaintsCoach,openAssignedLesson};
 })(globalThis);

@@ -148,12 +148,25 @@
 #hub-root .ph-hub[data-coach-layout="saints"] .hub-field-links{display:flex;flex-wrap:wrap;gap:.65rem;padding:0;margin:0 0 1rem}
 #hub-root .ph-hub[data-coach-layout="saints"] .hub-field-links a{display:inline-flex;align-items:center;min-height:44px;padding:.5rem .8rem;border:1px solid var(--school-line);border-radius:10px;font-size:.88rem;text-decoration:none}
 #hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson{width:min(100%,58rem);max-width:100%;height:95dvh;max-height:95dvh;padding:0;border:1px solid var(--school-line);border-radius:14px;overflow:hidden;background:#fff;color:var(--hub-text)}
-#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson[open]{display:flex;flex-direction:column}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 #hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson>button{align-self:flex-start;margin:.5rem .75rem;min-height:44px;color:var(--school-accent);border-color:var(--school-line);flex:none}
-#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson iframe{flex:1;min-height:0;height:auto;width:100%;border-top:1px solid var(--school-line)}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson iframe{display:block;min-height:0;height:100%;width:100%;border-top:1px solid var(--school-line)}
 @media(max-width:600px){#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson{width:100%;height:100dvh;max-height:100dvh;max-width:100%;margin:0;border:0;border-radius:0}#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson>button{margin-top:max(.5rem,env(safe-area-inset-top))}}
 
 #hub-root .hub-shell[data-school-theme="saints"][data-saints-coach-home="true"] .hub-topbar .hub-menu-button{border-color:#fff;color:#fff}
 #hub-root .hub-shell[data-school-theme="saints"][data-saints-coach-home="true"] .hub-topbar{border-bottom-color:#fff}
 #hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-feedback a:focus-visible{outline:2px solid var(--school-accent);outline-offset:2px}
 #hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-education>details>summary:focus-visible{outline:2px solid var(--school-accent);outline-offset:2px}
+
+.ph-lesson[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.ph-lesson-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.45rem .6rem}
+.ph-lesson-toolbar button{min-height:44px}
+.ph-lesson-toolbar [hidden],.ph-lesson iframe[hidden]{display:none!important}
+.ph-lesson-status{font-size:.85rem}
+.ph-lesson iframe{display:block;height:100%;min-height:0;width:100%;border:0}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson-toolbar button{color:var(--school-accent);border-color:var(--school-line)}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-lesson-toolbar{padding-top:max(.5rem,env(safe-area-inset-top))}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-education .ph-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-education .ph-grid button{align-items:center;justify-content:center;text-align:center;min-height:90px;padding:.45rem .2rem;gap:.35rem}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-education .ph-grid strong{font-size:clamp(.7rem,2.8vw,.95rem);overflow-wrap:normal}
+#hub-root .ph-hub[data-coach-layout="saints"] .ph-coach-education .ph-grid small{display:none}
