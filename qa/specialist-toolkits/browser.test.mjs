@@ -64,7 +64,7 @@ try{
      tj.paths[6].video={verified:true,src:'/assets/synthetic-qa.mp4',durationSeconds:45};
      return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:projected}),headers:{'access-control-allow-origin':'*'}});
    }
-   const map={'/hub/specialist-toolkits/assigned.html':'hub/specialist-toolkits/assigned.html','/hub/specialist-toolkits/':'hub/specialist-toolkits/index.html','/hub/specialist-toolkits/preview.css':'hub/specialist-toolkits/preview.css','/hub/specialist-toolkits/preview.mjs':'hub/specialist-toolkits/preview.mjs','/qa/specialist-toolkits/core.mjs':'qa/specialist-toolkits/core.mjs'};
+   const map={'/hub/specialist-toolkits/assigned.html':'hub/specialist-toolkits/assigned.html','/hub/specialist-toolkits/':'hub/specialist-toolkits/index.html','/hub/specialist-toolkits/preview.css':'hub/specialist-toolkits/preview.css','/hub/specialist-toolkits/preview.mjs':'hub/specialist-toolkits/preview.mjs','/hub/specialist-toolkits/lesson-core.mjs':'hub/specialist-toolkits/lesson-core.mjs','/qa/specialist-toolkits/core.mjs':'qa/specialist-toolkits/core.mjs'};
    const path=map[url.pathname];
    if(path)return request.fulfill({contentType:path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript',body:readFileSync(path,'utf8')});
    return request.abort();
