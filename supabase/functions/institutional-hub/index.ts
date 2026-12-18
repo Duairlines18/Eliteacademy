@@ -14,9 +14,9 @@ Deno.serve(async request => {
   if (admin.error || !admin.data) return reply(403, { error: 'Administrator access required' });
   try {
     const body = await request.json();
-    if (!['preview','activate','disable'].includes(body.action)) return reply(400,{error:'Unknown operation'});
+    if (!['preview','preview_disable','activate','disable'].includes(body.action)) return reply(400,{error:'Unknown operation'});
     const manifest = validateInstitutionalDraft(body.manifest);
-    if (body.action !== 'preview' && (!Number.isInteger(body.revision) || body.revision < 0)) {
+    if (!['preview','preview_disable'].includes(body.action) && (!Number.isInteger(body.revision) || body.revision < 0)) {
       return reply(400,{error:'Preview the current revision first'});
     }
     const result = await db.rpc('review_institutional_hub', {p_actor:user.id,p_action:body.action,

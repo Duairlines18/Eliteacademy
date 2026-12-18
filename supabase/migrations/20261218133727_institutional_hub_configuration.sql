@@ -33,16 +33,19 @@ declare
   current_revision integer;
 begin
   if not exists (select 1 from public.admin_profiles where user_id=p_actor)
-     or p_action is null or p_action not in ('preview','activate','disable') then
+     or p_action is null or p_action not in ('preview','preview_disable','activate','disable') then
     raise exception 'Administrator authorization required';
   end if;
   select * into strict c from public.cohorts where id=(p_manifest->>'cohortId')::uuid for update;
   select * into previous from public.institutional_hub_revisions
     where cohort_id=c.id order by revision desc limit 1;
   current_revision := coalesce(previous.revision,0);
-  if p_action='disable' then
+  if p_action in ('preview_disable','disable') then
     if previous.revision is null then raise exception 'Enrollment does not exist'; end if;
     if previous.manifest is distinct from p_manifest then raise exception 'Enrollment has changed'; end if;
+    -- Disable remains available when previously valid references become stale.
+    -- The exact immutable snapshot and revision still constrain the operation.
+    if p_action='preview_disable' then return current_revision; end if;
   else
     if c.organization_id is distinct from (p_manifest->>'organizationId')::uuid
        or c.programme_id is distinct from (p_manifest->>'programmeId')::uuid

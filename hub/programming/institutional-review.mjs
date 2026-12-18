@@ -31,9 +31,10 @@ export function mountInstitutionalReview(request){
    if(input.value.length>180000)throw Error('Configuration is too large.');
    const raw=input.value,operation=action.value,manifest=JSON.parse(raw);
    if(!['activate','disable'].includes(operation))throw Error('Choose an enrollment operation.');
-   const result=await request({action:'preview',manifest});
+   const reviewAction=operation==='disable'?'preview_disable':'preview';
+   const result=await request({action:reviewAction,manifest});
    if(g!==generation)return;
-   if(result.action!=='preview'||!Number.isSafeInteger(result.revision)||result.revision<0||
+   if(result.action!==reviewAction||!Number.isSafeInteger(result.revision)||result.revision<0||
       !result.summary||result.summary.schoolName!==manifest.branding.name.trim()||
       !Array.isArray(result.summary.weeks)||!result.summary.toolkitCounts)throw Error('Invalid configuration review response.');
    if(operation==='disable'&&result.revision===0)throw Error('No existing enrollment to disable.');

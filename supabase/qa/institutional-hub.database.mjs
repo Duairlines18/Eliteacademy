@@ -77,7 +77,23 @@ test('two institutions share an isolated database, revision workflow and publica
   await assert.rejects(op('activate',{...b,toolkits:[{editionId:id(999),coachOnly:false}]},1),/Toolkit edition/);
   await assert.rejects(op('preview',{...a,branding:b.branding},1),/crest/);
   await assert.rejects(op('activate',{...a,organizationId:b.organizationId},1),/do not match/);
+  // An unavailable crest cannot block the read-only rollback review of the exact snapshot.
+  await db.exec('reset role');
+  await db.query("delete from storage.objects where name=$1",[a.branding.crestKey]);
+  await db.exec('set role service_role');
+  await assert.rejects(op('preview',a,null),/crest/);
+  await assert.rejects(op('preview_disable',a,null,id(99)),/Administrator authorization/);
+  await assert.rejects(op('preview_disable',{...a,branding:{...a.branding,name:'Changed'}},null),/Enrollment has changed/);
+  const countBeforeDisable=(await db.query('select count(*)::int as n from institutional_hub_revisions')).rows[0].n;
+  assert.equal(await op('preview_disable',a,null),1);
+  assert.equal((await db.query('select count(*)::int as n from institutional_hub_revisions')).rows[0].n,countBeforeDisable);
+  await assert.rejects(op('disable',a,0),/latest revision/);
   assert.equal(await op('disable',a,1),2);
+  assert.equal(await op('disable',a,1),2);
+  await assert.rejects(op('activate',a,2),/crest/);
+  await db.exec('reset role');
+  await db.query("insert into storage.objects values('institutional-crests',$1,$2)",[a.branding.crestKey,{mimetype:'image/png'}]);
+  await db.exec('set role service_role');
   await assert.rejects(op('activate',a,0),/latest revision/);
   assert.equal(await op('activate',a,2),3);
   assert.deepEqual((await db.query('select * from training_days order by id')).rows,before);
