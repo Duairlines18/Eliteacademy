@@ -6,4 +6,4 @@ const c={compactRevision:{raceExamples:id==='200'?[{name:'Synthetic',meet:'Synth
 return {c,e};}
 export const events=Object.fromEntries(['coach','athlete'].map(role=>[role,ids.map(id=>{const {c,e}=fixture(id);return project(c,e,role)})]));
 
-export function demoToolkit(id,role){const e=structuredClone(events[role].find(x=>x.id===id));e.title=id==='400'?'Master the Art of the 400m':'Triple Jump';e.cue=id==='400'?'Build. Establish. Commit. Finish.':'Run through. Stay active. Connect.';return e;}
+export function demoToolkit(id,role){const e=structuredClone(events[role].find(x=>x.id===id));e.title=id==='400'?'Master the Art of the 400m':id==='LJ'?'Long Jump':'Triple Jump';e.cue=id==='400'?'Build. Establish. Commit. Finish.':'Run through. Stay active. Connect.';return e;}
