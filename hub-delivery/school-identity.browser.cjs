@@ -209,15 +209,27 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await page.goto('http://127.0.0.1:4173/qa/staff#/hub/staff');await page.getByRole('heading',{name:'Hi, Coach Dube',exact:true}).waitFor();checks++;
   const coachHub=page.locator('.ph-hub');
   const coachEducation=coachHub.locator('.ph-education[data-event="TJ"]');
-  ok(await coachHub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .hub-premium-routines + .ph-panel').count()===1,'coach follows approved intro and training order');
+  ok(await coachHub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .hub-premium-routines + .ph-coach-education + .ph-panel').count()===1,'coach follows approved intro, feedback, routines, toolkits and training order');
   await readable(coachHub.locator('.hub-athlete-compact-intro h2'),'coach programme title');
   await readable(coachHub.locator('.hub-premium-standard h2'),'coach mantra');
-  ok(await coachHub.locator('.ph-panel + .ph-coach-education').count()===1,'coach education directly follows coaching plan');
+  ok(await coachHub.locator('.ph-coach-education + .ph-panel').count()===1,'My Toolkits precedes coaching plan');
+  ok(await coachHub.getByRole('heading',{name:'My Toolkits',exact:true}).isVisible(),'short toolkit heading');
+  ok(await coachHub.locator('.ph-standard-word').count()===4,'all four standards have aligned icons');
+  ok(await coachHub.locator('a[href="#/hub/coach-feedback"]').count()===1,'one near-top feedback shortcut');
+  ok(await coachHub.locator('#ph-attendance').count()===1,'one attendance register');
+  ok(await coachHub.getByText('Team & Attendance',{exact:true}).isVisible(),'unified team register');
+  ok(await coachHub.getByText('Athlete roster',{exact:true}).count()===0,'no duplicate roster');
+  await coachHub.getByText('Team & Attendance',{exact:true}).click();
+  await coachHub.locator('#schoolAttendanceRoot .att-compact-row').first().waitFor();
+  ok(await coachHub.locator('#schoolAttendanceRoot .att-day-panel:not([hidden]) .att-compact-row').count()===6,'unified register retains all six synthetic athletes');
+  await coachHub.getByText('Team & Attendance',{exact:true}).click();
+  ok(await page.locator('.hub-topbar').evaluate(el=>getComputedStyle(el).backgroundColor)==='rgb(144, 26, 45)','Saints coach home header is scarlet');
   ok(await coachHub.getByRole('heading',{name:'Jumps Routines',exact:true}).isVisible(),'coach-specific routines');
   ok(await coachHub.locator('.ph-week-unavailable .ph-lock svg').count()===3,'unpublished weeks show locks');
   await coachHub.getByRole('button',{name:'W2 — unavailable'}).click();
   ok((await coachHub.locator('.ph-week-status').textContent()).includes('not available'),'locked week explains unavailable status');
-  ok(await coachHub.locator('.ph-coach-actions button').count()===6,'six compact coach actions');
+  ok(await coachHub.locator('.ph-coach-actions button').count()===4,'four compact session actions');
+  ok(await coachHub.locator('.ph-print-week').count()===1,'whole-week printing remains separate');
   ok(await coachHub.locator('.ph-coach-actions').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===2),'coach actions use two columns');
   ok(await coachHub.locator('.ph-panel .ph-session-kind').count()===0,'coach summary removes redundant session kind');
   ok(await coachHub.locator('.ph-panel section > p').count()===0,'coach summary excludes duration and focus prose');
@@ -228,6 +240,14 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
   await educationGroup.getByText('Plyometrics & Explosive Power',{exact:true}).click();
   await educationGroup.getByText('Long Jump · Specialist Coaching Toolkit',{exact:true}).click();
   ok(await educationGroup.locator('.ph-education[data-event="LJ"]').isVisible(),'long jump toolkit expands');
+  if(width===390){
+   await educationGroup.locator('.ph-education[data-event="LJ"]').getByRole('button',{name:/^Understand/}).click();
+   const ljLesson=coachHub.locator('.ph-lesson');
+   await ljLesson.frameLocator('iframe').locator('.event-title').waitFor();
+   ok(await ljLesson.frameLocator('iframe').locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)==='rgb(255, 255, 255)','long jump lesson inherits white theme');
+   await ljLesson.getByRole('button',{name:'Close lesson'}).click();
+   await ljLesson.waitFor({state:'detached'});
+  }
   await educationGroup.getByText('Long Jump · Specialist Coaching Toolkit',{exact:true}).click();
   await educationGroup.getByText('Triple Jump · Specialist Coaching Toolkit',{exact:true}).click();
   assert.deepEqual(await coachEducation.locator('.ph-grid strong').allTextContents(),['Understand','Visualise','Apply','Competition','Develop','Reflect']);
@@ -235,6 +255,10 @@ const assert=require('node:assert/strict'),{spawn}=require('node:child_process')
    await coachEducation.getByRole('button',{name:/^Apply/}).click();
    const lesson=coachHub.locator('.ph-lesson');
    await lesson.frameLocator('iframe').locator('#specialist-app .event-title').waitFor();
+   const themedBody=lesson.frameLocator('iframe').locator('body');
+   ok(await themedBody.getAttribute('data-school-theme')==='saints','assigned coach lesson receives school theme');
+   ok(await themedBody.evaluate(el=>getComputedStyle(el).backgroundColor)==='rgb(255, 255, 255)','coach lesson background is white');
+   ok(await lesson.frameLocator('iframe').locator('.event-title').evaluate(el=>getComputedStyle(el).color)==='rgb(144, 26, 45)','coach lesson heading is scarlet');
    const coachObservation=lesson.frameLocator('iframe').getByText('Observation and intervention',{exact:true});
    await coachObservation.waitFor();
    await coachObservation.click();

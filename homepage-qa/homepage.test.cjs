@@ -53,6 +53,29 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Reverse only the four exact founder-approved Saints final-polish integration changes.
+const approvedSaintsFinalPolishHunks=[
+  [
+    "<link rel=\"stylesheet\" href=\"/hub-delivery/performance-hub.css?v=20261217-saints-polish\"><script src=\"/hub-delivery/performance-hub.js?v=20261217-saints-polish\"></script>",
+    "<link rel=\"stylesheet\" href=\"/hub-delivery/performance-hub.css\"><script src=\"/hub-delivery/performance-hub.js\"></script>"
+  ],
+  [
+    "        frame.onload=()=>{if(host.dataset.coachLayout==='saints')frame.contentDocument.body.dataset.schoolTheme='saints';frame.contentWindow.renderAssignedLesson(event,coach?'coach':'athlete',['understand','visualise','apply','competition','plan','reflect'][i]);};",
+    "        frame.onload=()=>frame.contentWindow.renderAssignedLesson(event,coach?'coach':'athlete',['understand','visualise','apply','competition','plan','reflect'][i]);"
+  ],
+  [
+    "        frame.src='/hub/specialist-toolkits/assigned.html'+(host.dataset.coachLayout==='saints'?'?v=20261217-saints-polish':'');dialog.className='ph-lesson';",
+    "        frame.src='/hub/specialist-toolkits/assigned.html';dialog.className='ph-lesson';"
+  ],
+  [
+    "    DuPerformanceHub.finishSaintsCoach(host);\n    if(HUB_STATE.staff)mountSchoolAttendance();\n    if(privateAthlete)void mountSpecialistQaEntry();",
+    "    if(HUB_STATE.staff)mountSchoolAttendance();\n    if(privateAthlete)void mountSpecialistQaEntry();"
+  ]
+];
+for(const [approved,previous] of approvedSaintsFinalPolishHunks){
+ assert.equal(currentHtml.split(approved).length,2,'exact approved Saints final polish hunk occurs once');
+ currentHtml=currentHtml.replace(approved,()=>previous);
+}
 for(const [approved,previous] of approvedPerformanceHubHunks){
  assert.equal(currentHtml.split(approved).length,2,'exact approved Performance Hub integration hunk occurs once');
  currentHtml=currentHtml.replace(approved,previous);
