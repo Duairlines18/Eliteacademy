@@ -2112,7 +2112,7 @@ footer,
 <script src="/hub-delivery/visits.js?v=20261122"></script>
 <link rel="stylesheet" href="/hub-delivery/performance-hub.css?v=20261218-private-route-contrast"><script src="/hub-delivery/performance-hub.js?v=20261218-private-route-contrast"></script>
 <script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
-<script src="/hub-delivery/founder-parent-400m-preview.js?v=20261214-standalone"></script>
+<script src="/hub-delivery/founder-parent-400m-preview.js?v=20261218-shared-founder"></script>
 <link rel="stylesheet" href="/hub-delivery/delivery.css?v=20261122-compact-athlete-demo">
 <link rel="stylesheet" href="/parent-qa/session-card-polish.css">
 <script defer src="/parent-qa/session-card-polish.js"></script>
@@ -5772,7 +5772,7 @@ document.addEventListener('click',function(e){
     const active=session(),stamp=sessionStamp(),main=root.querySelector('.hub-main .hub-wrap');
     if(active?.mode==='account'&&HUB_STATE.audience==='parent'&&window.Du400Preview){
       const isCurrent=()=>stamp===sessionStamp()&&HUB_STATE.audience==='parent'&&!!main?.isConnected&&['#/hub','#/hub/','#/hub/athlete','#/hub/staff'].includes(location.hash);
-      void window.Du400Preview.mount({main,isCurrent,load:action=>authEdgePost('founder-parent-400m-preview',{action},stamp)}).catch(()=>{});
+      void window.Du400Preview.mountShared({main,isCurrent,load:action=>authEdgePost('founder-parent-400m-preview',{action},stamp),normalize:normalizeWorkoutSession,standardHtml:weeklyStandard(),routinesHtml:routinesShortcut(),focusHtml:weeklyFocus,trainingSessions,assignedRoutines}).catch(()=>{});
     }
     return result;
   }

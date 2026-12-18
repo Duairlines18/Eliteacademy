@@ -1,6 +1,6 @@
 // Read-only founder preview: no programme writes and no client-controlled identity.
 const origins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
-export function makePreviewApi({verify,payload}){
+export function makePreviewApi({verify,payload,loadDashboard}){
  return async request=>{
   const origin=request.headers.get('origin')||'';
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -15,6 +15,12 @@ export function makePreviewApi({verify,payload}){
    if(!await verify(token))return reply(403,{error:'Preview access required'});
    let body;try{body=await request.json()}catch{return reply(400,{error:'Invalid request'})}
    if(body?.action==='eligibility')return reply(200,{eligible:true});
+   if(body?.action==='dashboard'){
+    if(Object.keys(body).some(key=>key!=='action')||typeof loadDashboard!=='function')return reply(400,{error:'Unsupported request'});
+    const dashboard=await loadDashboard();
+    if(!dashboard)return reply(503,{error:'Preview unavailable'});
+    return reply(200,dashboard);
+   }
    if(body?.action!=='preview')return reply(400,{error:'Unsupported action'});
    return reply(200,payload);
   }catch{return reply(503,{error:'Preview unavailable'})}
