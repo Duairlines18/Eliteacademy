@@ -70,6 +70,7 @@ test('draft catalogue reads only after authorization, uses exact role-specific d
   for(const id of ['400','LJ','TJ'])assert.deepEqual(p.events.find(e=>e.id===id),events[role].find(e=>e.id===id));
   assert.equal(JSON.stringify(p).includes('coach-only'),role==='coach');
  }
- drafts[0].published_at='2026-12-18';assert.equal((await handler(req('POST','qa',{action:'draft_catalogue',role:'coach'}))).status,503);
+ drafts[0].published_at='2026-01-01T00:00:00Z';assert.equal((await handler(req('POST','qa',{action:'draft_catalogue',role:'coach'}))).status,200);
+ drafts[0].published_at='2999-01-01T00:00:00Z';assert.equal((await handler(req('POST','qa',{action:'draft_catalogue',role:'coach'}))).status,503);
  drafts[0].published_at=null;drafts[0].athlete_content.role='coach';assert.equal((await handler(req('POST','qa',{action:'draft_catalogue',role:'athlete'}))).status,503);
 });

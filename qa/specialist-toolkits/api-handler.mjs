@@ -29,7 +29,7 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts}){
     if(typeof loadDrafts!=='function')return reply(503,{error:'Preview unavailable.'});
     const rows=await loadDrafts();
     const ids=['100','200','PLYO'];
-    if(!Array.isArray(rows)||rows.length!==3||!ids.every(id=>rows.filter(r=>r.event_key===id&&r.version==='2.1.0'&&r.published_at===null&&r.athlete_content?.id===id&&r.athlete_content?.role==='athlete'&&r.coach_content?.id===id&&r.coach_content?.role==='coach').length===1))return reply(503,{error:'Draft preview unavailable.'});
+    if(!Array.isArray(rows)||rows.length!==3||!ids.every(id=>rows.filter(r=>r.event_key===id&&r.version==='2.1.0'&&(r.published_at===null||(typeof r.published_at==='string'||r.published_at instanceof Date)&&Number.isFinite(new Date(r.published_at).getTime())&&new Date(r.published_at).getTime()<=Date.now())&&r.athlete_content?.id===id&&r.athlete_content?.role==='athlete'&&r.coach_content?.id===id&&r.coach_content?.role==='coach').length===1))return reply(503,{error:'Draft preview unavailable.'});
     if(!['100','200','400','LJ','TJ'].every(id=>selected.filter(e=>e.id===id&&e.role===role).length===1))return reply(503,{error:'Preview unavailable.'});
     const projection=id=>rows.find(r=>r.event_key===id)[role+'_content'];
     preview=[...selected.map(e=>['100','200'].includes(e.id)?projection(e.id):e),projection('PLYO')];

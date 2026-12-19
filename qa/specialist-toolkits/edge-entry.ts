@@ -31,7 +31,7 @@ Deno.serve(async request=>{
  // Only this fixed version and fixed event allowlist. Called after the existing QA identity gate.
  const loadDrafts=async()=>{
   if(!sql)throw Error('Preview unavailable');
-  return sql.begin('read only',tx=>tx`select event_key,version,athlete_content,coach_content,published_at from public.hub_toolkit_editions where version='2.1.0' and event_key in ('100','200','PLYO') and published_at is null order by event_key`);
+  return sql.begin('read only',tx=>tx`select event_key,version,athlete_content,coach_content,published_at from public.hub_toolkit_editions where version='2.1.0' and event_key in ('100','200','PLYO') and (published_at is null or published_at<=now()) order by event_key`);
  };
  return makeQaApi({verify,events,phasePhotos,loadDrafts})(request);
 });
