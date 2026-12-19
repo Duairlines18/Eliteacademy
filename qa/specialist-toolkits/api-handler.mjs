@@ -1,6 +1,6 @@
 // Read-only, QA-only API. No toolkit material is sent before the identity gate.
 const allowedOrigins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
-export function makeQaApi({verify,events,phasePhotos}){
+export function makeQaApi({verify,events,phasePhotos,loadDrafts}){
  return async request=>{
   const origin=request.headers.get('origin')||'';
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -19,13 +19,23 @@ export function makeQaApi({verify,events,phasePhotos}){
    if(!await verify(token))return reply(403,{error:'QA Preview access required.'});
    let body;try{body=await request.json()}catch{return reply(400,{error:'Invalid request.'})}
    if(body?.action==='eligibility')return reply(200,{eligible:true,version:'2.1.0'});
-   if(body?.action&&body.action!=='catalogue')return reply(400,{error:'Unsupported action.'});
+   if(body?.action&&!['catalogue','draft_catalogue'].includes(body.action))return reply(400,{error:'Unsupported action.'});
    const role=body?.role;
    if(role!=='coach'&&role!=='athlete')return reply(400,{error:'Unsupported scenario.'});
    const selected=events[role];
    if(!Array.isArray(selected)||selected.length!==5)return reply(503,{error:'Preview unavailable.'});
-   const projected=phasePhotos?selected.map(event=>event.id==='TJ'?{...event,phasePhotos}:event):selected;
-   return reply(200,{role,version:'2.1.0',events:projected});
+   let preview=selected;
+   if(body?.action==='draft_catalogue'){
+    if(typeof loadDrafts!=='function')return reply(503,{error:'Preview unavailable.'});
+    const rows=await loadDrafts();
+    const ids=['100','200','PLYO'];
+    if(!Array.isArray(rows)||rows.length!==3||!ids.every(id=>rows.filter(r=>r.event_key===id&&r.version==='2.1.0'&&r.published_at===null&&r.athlete_content?.id===id&&r.athlete_content?.role==='athlete'&&r.coach_content?.id===id&&r.coach_content?.role==='coach').length===1))return reply(503,{error:'Draft preview unavailable.'});
+    if(!['100','200','400','LJ','TJ'].every(id=>selected.filter(e=>e.id===id&&e.role===role).length===1))return reply(503,{error:'Preview unavailable.'});
+    const projection=id=>rows.find(r=>r.event_key===id)[role+'_content'];
+    preview=[...selected.map(e=>['100','200'].includes(e.id)?projection(e.id):e),projection('PLYO')];
+   }
+   const projected=phasePhotos?preview.map(event=>event.id==='TJ'?{...event,phasePhotos}:event):preview;
+   return reply(200,{role,version:'2.1.0',events:projected,...(body?.action==='draft_catalogue'?{draftPreview:true}:{})});
   }catch{return reply(503,{error:'Preview unavailable.'})}
  };
 }

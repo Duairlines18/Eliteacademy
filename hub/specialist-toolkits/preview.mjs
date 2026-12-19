@@ -19,10 +19,10 @@ function login(message=""){
 async function load(next){
  const g=++generation;data=[];app.replaceChildren();fail("Checking authorised preview…");
  try{const {data:s}=await sb.auth.getSession(),token=s.session?.access_token;if(!token){login();return}
- const r=await fetch(config.url+"/functions/v1/specialist-toolkit-qa",{method:"POST",headers:{"Content-Type":"application/json",apikey:config.key,Authorization:"Bearer "+token},body:JSON.stringify({role:next})});
+ const r=await fetch(config.url+"/functions/v1/specialist-toolkit-qa",{method:"POST",headers:{"Content-Type":"application/json",apikey:config.key,Authorization:"Bearer "+token},body:JSON.stringify({action:'draft_catalogue',role:next})});
  if(g!==generation)return;if(!r.ok){login("Founder access required. No toolkit content was loaded.");return}
- const payload=await r.json();if(g!==generation)return;if(payload.role!==next||!Array.isArray(payload.events)||payload.events.length!==5)throw Error("Preview response invalid.");
- flagship.reset();role=next;data=payload.events;route={event:"",page:"catalogue",resource:""};scrolls.clear();history.replaceState({qa:true,route,role},"",location.pathname);fail("");render();
+ const payload=await r.json();if(g!==generation)return;if(payload.role!==next||payload.draftPreview!==true||!Array.isArray(payload.events)||payload.events.length!==6||!["100","200","400","LJ","TJ","PLYO"].every(id=>payload.events.filter(e=>e.id===id&&e.role===next).length===1))throw Error("Preview response invalid.");
+ flagship.reset();role=next;data=[...payload.events,{id:"800",title:"800m · Framework only",role:next,frameworkOnly:true,navigation:["understand","visualise","apply","competition","plan","reflect"].map(key=>[key])}];route={event:"",page:"catalogue",resource:""};scrolls.clear();history.replaceState({qa:true,route,role},"",location.pathname);fail("");render();
  }catch(e){if(g===generation)login("Unable to load restricted preview. Please sign in again.")}
 }
 function navigate(next,replace=false){scrolls.set(key(route),window.scrollY);if(assigned){if(!replace)lessonHistory.push(route);route=next;}else{route=next;const state={qa:true,route,role};if(replace)history.replaceState(state,"");else history.pushState(state,"");}render();window.scrollTo(0,scrolls.get(key(route))||0)}
@@ -34,6 +34,7 @@ function illustration(id){
 }
 function compactMenu(e){
  const labels={understand:["Understand","Master the mechanics","book"],visualise:["Visualise","See your event","chart"],apply:["Apply","Train with purpose","feet"],champions:["Championship","Learn from experience","cup"],competition:["Competition","Execute with composure","flag"],reflect:["Reflect","Identify your next step","check"]};
+ if(e.id==="PLYO"||e.frameworkOnly===true){delete labels.champions;labels.plan=["Develop","Plan your progression","book"];}
  if(e.id==="TJ"){labels.understand[1]="Learn the mechanics";labels.visualise[1]="See the movement";labels.reflect=["Review &amp; Improve","Observe. Correct. Progress.","check"];}
  const icons={book:'<path d="M3 5 Q8 3 12 7 Q16 3 21 5 V19 Q16 17 12 21 Q8 17 3 19Z M12 7V21"/>',chart:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m4 15 5-5 4 4 6-7"/>',feet:'<ellipse cx="8" cy="8" rx="3" ry="5"/><ellipse cx="16" cy="15" rx="3" ry="5"/>',cup:'<path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v3a4 4 0 0 0 4 4M17 5h4v3a4 4 0 0 1-4 4M12 14v6M7 21h10"/>',flag:'<path d="M5 21V3l14 3-4 5 4 4-14-3"/>',check:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/>'};
  return Object.entries(labels).map(([k,[title,sub,icon]])=>`<button type="button" class="hub-card tile learning-tile" data-go="${k}"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg><strong>${title}</strong><small>${sub}</small><span aria-hidden="true">›</span></button>`).join("");
@@ -132,7 +133,9 @@ function render(){
  let content="";
  if(pg==="catalogue"){content=`<p>Choose an event. Preview education without modifying an athlete or programme.</p><div class="tiles">${data.map(x=>`<button class="hub-card tile" data-event="${esc(x.id)}"><strong>${esc(names[x.id])}</strong><small>${esc(x.title)}</small><span aria-hidden="true">›</span></button>`).join("")}</div>`}
  else{content=`<button class="hub-button back" id="qa-back">‹ Back</button><div class="eyebrow">${esc(names[e.id])} · ${esc(role)}${assigned?"":" preview"}</div><h2 class="event-title">${esc(e.id==="TJ"?"Master the Art of Triple Jump":e.title)}</h2>`;
- if(e.id==="PLYO")content+=plyoScreen(e,pg);
+ if(!assigned&&e.id==="800"&&e.frameworkOnly===true){
+  content+=pg==="event"?'<p class="fineprint">Framework only · coaching content not yet approved. Not assignable or published.</p><div class="tiles learning-grid">'+compactMenu(e)+'</div>':h(routeLabels[pg]||"Develop","Awaiting Coach Du’s approved education, illustrations and demonstrations.")+(pg==="plan"?'<div class="week-tabs">'+[1,2,3,4].map(w=>'<span class="hub-card">Week '+w+' · Awaiting content</span>').join("")+'</div>':"");
+ }else if(e.id==="PLYO")content+=pg==="event"?'<p class="event-cue">'+esc(e.cue)+'</p><div class="tiles learning-grid">'+compactMenu(e)+'</div>':plyoScreen(e,pg);
  else if(pg==="event")content+=`<p class="event-cue">${esc(e.id==="TJ"?"Run through. Stay active. Connect.":e.cue)}</p>${e.id==="TJ"?"":illustration(e.id)}<div class="tiles learning-grid">${compactMenu(e)}</div>${developmentPlan(e)}<p class="fineprint">Follow your assigned training programme.</p>`;
  else if(e.id==="TJ"){content+=flagship.screen(e,pg,route.resource)??p("Section unavailable.");}
  else if(pg==="understand"){const l=e.lesson;content+=`<h3>Learn in 3 minutes</h3>${illustration(e.id)}<section class="hub-card lesson"><h3>${esc(l.cue)}</h3>${p(l.intro)}${l.parts.map((z,i)=>`<div class="lesson-row"><b class="step-number">${i+1}</b><div><h3>${esc(z[0])}</h3>${p(z[1])}</div></div>`).join("")}<div class="takeaway"><strong>Remember</strong>${p(l.remember)}</div></section>${details(l.quiz[0],p(l.quiz[1]))}${e.teaching?.stone?h("Stone-Skip Principle",e.teaching.stone):""}${e.teaching?details("Technical guidance",list(e.teaching.guardrails)):""}${e.flights.map(f=>details(f.name,p(f.cue)+list(f.steps)+p(f.science))).join("")}${e.jump?btn("Explore Approach Simulator","visualise"):""}`}
