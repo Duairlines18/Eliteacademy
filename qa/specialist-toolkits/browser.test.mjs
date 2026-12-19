@@ -159,6 +159,24 @@ try{
      await page.locator('[data-event="'+id+'"]').click();
      await page.locator('.learning-grid').waitFor();
      assert.equal(await page.locator('.learning-tile').count(),6);
+     const card=page.locator('.development-plan');
+     await card.getByText('My Development Plan',{exact:true}).waitFor();
+     assert.equal(await card.locator('.week-tabs button').count(),4);
+     for(let w=0;w<4;w++){
+      await card.locator('[data-go="plan:'+w+'"]').click();
+      await page.getByRole('heading',{name:'Awaiting approved content',exact:true}).waitFor();
+      assert.equal(await page.locator('[data-go="plan:'+w+'"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('.hub-card .eyebrow').innerText(),'WEEK '+(w+1));
+      assert.equal(await page.locator('.resource-tile').count(),0);
+      const next=(w+1)%4;
+      await page.locator('[data-go="plan:'+next+'"]').click();
+      assert.equal(await page.locator('[data-go="plan:'+next+'"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      await page.locator('#qa-back').click();await card.waitFor();
+     }
+     await card.locator('.plan-heading').click();
+     assert.equal(await page.locator('[data-go="plan:0"]').getAttribute('aria-pressed'),'true');
+     await page.locator('#qa-back').click();await card.waitFor();
      for(const section of ['understand','visualise','apply','competition','plan','reflect']){
       await page.locator('[data-go="'+section+'"]').click();
       if(id==='PLYO')await page.getByText(/Education companion/).waitFor();
