@@ -56,13 +56,15 @@ try{
    if(url.pathname.endsWith('/functions/v1/specialist-toolkit-qa')){
      if(request.request().method()==='OPTIONS')return request.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type'}});
      if(!authorised)return request.fulfill({status:403,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}});
-     const {role}=request.request().postDataJSON();
-     const projected=JSON.parse(JSON.stringify(events[role]));
+     const {role,action}=request.request().postDataJSON();
+     assert.equal(action,'draft_catalogue');
+     const projected=JSON.parse(JSON.stringify(events[role])).map(e=>({...e,role}));
+     projected.push({id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',role,navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])});
      const tj=projected.find(x=>x.id==='TJ');
      tj.phasePhotos=phasePhotos;
      tj.paths[5].video={verified:true,src:'https://untrusted.test/fake.mp4'};
      tj.paths[6].video={verified:true,src:'/assets/synthetic-qa.mp4',durationSeconds:45};
-     return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:projected}),headers:{'access-control-allow-origin':'*'}});
+     return request.fulfill({contentType:'application/json',body:JSON.stringify({role,events:projected,draftPreview:true}),headers:{'access-control-allow-origin':'*'}});
    }
    const map={'/hub/specialist-toolkits/assigned.html':'hub/specialist-toolkits/assigned.html','/hub/specialist-toolkits/':'hub/specialist-toolkits/index.html','/hub/specialist-toolkits/preview.css':'hub/specialist-toolkits/preview.css','/hub/specialist-toolkits/preview.mjs':'hub/specialist-toolkits/preview.mjs','/hub/specialist-toolkits/lesson-core.mjs':'hub/specialist-toolkits/lesson-core.mjs','/qa/specialist-toolkits/core.mjs':'qa/specialist-toolkits/core.mjs'};
    const path=map[url.pathname];
@@ -151,10 +153,27 @@ try{
      await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
      await page.locator('#qa-back').click();await page.locator('[data-event="100"]').waitFor();
    }
+   for(const width of [390,1280]){
+    await page.setViewportSize({width,height:844});
+    for(const id of ['PLYO','800']){
+     await page.locator('[data-event="'+id+'"]').click();
+     await page.locator('.learning-grid').waitFor();
+     assert.equal(await page.locator('.learning-tile').count(),6);
+     for(const section of ['understand','visualise','apply','competition','plan','reflect']){
+      await page.locator('[data-go="'+section+'"]').click();
+      if(id==='PLYO')await page.getByText(/Education companion/).waitFor();
+      else await page.getByText(/Awaiting Coach Du/).waitFor();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      await page.locator('#qa-back').click();await page.locator('.learning-grid').waitFor();
+     }
+     await page.locator('#qa-back').click();await page.locator('[data-event="100"]').waitFor();
+    }
+   }
+   await page.setViewportSize({width:390,height:844});
  }
  assert.equal(visits,80);assert.deepEqual(errors,[]);
  authorised=false;await page.goto(url);await page.locator('#qa-login').waitFor();assert.equal(await page.locator('[data-event]').count(),0);assert.equal(await page.locator('.tj-phase-photo,.tj-hero').count(),0);
- console.log('Actual static renderer: five events x two scenarios, 80 resources, diagrams, denied access and back navigation verified.');
+ console.log('Actual static renderer: six events and 800m framework x two scenarios, 80 resources, PLYO/framework sections at phone and desktop widths, denied access and back navigation verified.');
  // The assigned lesson page contains no education at all when opened directly.
  // Only a single role-projected payload from the authenticated parent Hub may render.
  let assignedApiCalls=0;
