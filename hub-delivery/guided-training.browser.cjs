@@ -4,17 +4,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium,webkit}=require('playwright');
 const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
 (async()=>{
- const server=http.createServer((req,res)=>{try{let name=decodeURIComponent(req.url.split('?')[0]);if(name.endsWith('/'))name+='index.html';res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(process.cwd(),name)));}catch{res.writeHead(404);res.end();}});
+ const server=http.createServer((req,res)=>{try{let name=decodeURIComponent(req.url.split('?')[0]);if(name.endsWith('/'))name+='index.html';res.setHeader('Content-Type',/\.m?js$/.test(name)?'text/javascript':name.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(process.cwd(),name)));}catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`,browser=await (parentWebKit?webkit:chromium).launch({headless:true});
  const codes=['WU01','WU06','WU07','WU05','WU03','SPR01','PLY03','STR02','PLY01','MOB04','CORE01'];
  const names=['Ankle Rock','Leg Swing Front / Back','Leg Swing Side / Side','High-Knee Hip Rotation Out','Walking Lunge + Rotation','A-March','Two-Leg Pogos','Step-Up','Snap Down','Diaphragmatic Breathing','Dead Bug'];
  const exercises=codes.map((code,i)=>({code,title:names[i],videoId:code==='CORE01'?'lmnopqrstuv':'abcdefghijk',videoUrl:code==='STR02'?'https://www.youtube.com/shorts/abcdefghijk':'https://youtu.be/'+(code==='CORE01'?'lmnopqrstuv':'abcdefghijk'),description:'Use the prescribed comfortable position.',coachingCues:'Cue: Stay controlled. Avoid: Rushing transitions.',active:true}));
  exercises.push({code:'MOB99',title:'Unfilmed mobility',description:'Keep the movement slow and controlled.',active:true});
  let checks=0;const ok=(value,label)=>{assert.ok(value,label);checks++;};
- try{for(const width of (parentWebKit?[320,390]:[320,390,768,1440]))for(const who of (parentWebKit?['parent','parent-demo','parent-cleanup']:['parent','parent-demo','private','private-demo','parent-cleanup'])){
+ try{for(const width of (parentWebKit?[320,390]:[320,390,768,1440]))for(const who of (parentWebKit?['parent','parent-demo','parent-cleanup','parent-legacy']:['parent','parent-demo','private','private-demo','parent-cleanup','parent-legacy'])){
   const cleanup=who==='parent-cleanup';
   if(cleanup&&width!==390&&width!==1440)continue;
-  const parent=who.startsWith('parent'),audience=parent?'parent':'private-athlete',prefix=who+'-',completions=new Map(),errors=[];
+  const parent=who.startsWith('parent'),sharedParent=parent&&who!=='parent-legacy',audience=parent?'parent':'private-athlete',prefix=who+'-',completions=new Map(),errors=[];
   const rx=(exerciseCode,sectionOrder,dosage='2 × 6')=>({exerciseCode,sectionOrder,sectionTitle:sectionOrder===0?'Established Standard Warm-Up':'Today’s Workout',dosage,rest:'45–60 seconds',cues:'Only if comfortable. Do not push through your feet.'});
   const day={id:prefix+'day',day:'Monday',title:parent?'Strength and landing':'Core Foundation',watch:parent?'Stop if your hip hurts.':'No jumping, running, loaded calf work, bridges, planks, kneeling or full Air Zim.',prescriptions:parent?[...Array.from({length:8},()=>rx('WU01',0,'1 × 8')),rx('STR02',1,'2 × 8/leg'),rx('PLY01',1,'2 × 4'),rx('MOB99',1,'1 × 2')]:[rx('MOB04',1,'2 × 5 breaths'),rx('CORE01',1,'2 × 6/side'),rx('MOB99',1,'1 × 2')]};
   const mob={id:prefix+'mob',routineKind:'mobility',day:'Mobility Routine',title:'Mobility',prescriptions:['WU01','WU06','WU07','WU05'].map(code=>({...rx(code,0,'1 × 8'),rest:'30 sec between sets'}))};
@@ -50,7 +50,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
     return route.fulfill({json:{checkins:{enabled:finalParentWorkout,held:false,requirements:due,due}}});
    }
    if(body.action==='profile')data={onboardingComplete:true,onboarding:{sportPathway:'Track',primaryGoals:['Core'],trainingEnvironment:'Home',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Approved\nCurrent pain / injury / restriction: Follow approved restrictions\nPrevious significant injuries: Coach aware'}};
-   if(body.action==='bootstrap')data={performanceHubPilot:true,toolkits:parent||expandedPrivate?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
+   if(body.action==='bootstrap')data={performanceHubPilot:!parent||sharedParent,toolkits:who==='parent-demo'?[{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}]:parent||expandedPrivate?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]},{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
    if(body.action==='library')data={exercises};
    if(body.action==='list')data={completions:[...completions.values()]};
    if(body.action==='set'){
@@ -64,9 +64,33 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
   await page.goto(base+'/#/hub/athlete');
   await page.getByRole('heading',{name:'Hi, Synthetic',exact:true}).waitFor();
   const main=page.locator('.hub-main');
+  if(width===390&&(who==='private'||who==='parent-demo')){
+   const plyo=main.locator('.ph-education[data-event="PLYO"]');
+   await plyo.locator('..').locator('summary').click();
+   for(const title of ['Understand','Visualise','Apply','Competition','Develop','Reflect']){
+    await plyo.getByRole('button',{name:new RegExp('^'+title)}).click();
+    const dialog=main.locator('.ph-lesson');
+    await dialog.frameLocator('iframe').locator('.event-title').waitFor();
+    ok(await dialog.frameLocator('iframe').getByText('Plyometrics & Explosive Power',{exact:true}).isVisible(),'independent plyometrics '+title+' loads for '+who);
+    await dialog.getByRole('button',{name:'Close lesson'}).click();
+   }
+   await plyo.locator('..').locator('summary').click();
+  }
   if(parent){
-  assert.deepEqual(await main.locator('h1, .hub-premium-standard, .hub-parent-week-focus, [aria-label="Choose training day"]').evaluateAll(nodes=>nodes.map(node=>node.tagName==='H1'?'greeting':node.classList.contains('hub-premium-standard')?'standard':node.classList.contains('hub-parent-week-focus')?'focus':'days')),['greeting','standard','focus','days']);
-  ok(await main.getByRole('heading',{name:'Choose a training day',exact:true}).isVisible(),'the athlete can choose a day directly');
+   if(sharedParent){
+    const hub=main.locator('.ph-hub');
+    ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'shared parent standard, feedback, assigned toolkits and routines stay in order');
+    ok(await hub.locator('.ph-education').count()===(who==='parent-demo'?1:0),'only explicitly assigned parent toolkits appear');
+    const days=hub.getByRole('group',{name:'Training days'});
+    assert.deepEqual(await days.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['Day 1','Day 2','Day 3'],'parent only sees the three assigned training sessions');
+    ok(await days.getByRole('button',{name:'Day 1',exact:true}).getAttribute('aria-pressed')==='true','parent starts with Day 1');
+    ok(await hub.getByRole('button',{name:/copy|print/i}).count()===0,'shared parent retains existing copy and print restrictions');
+    ok(await hub.getByRole('button',{name:'Present workout',exact:true}).isVisible(),'shared parent presentation is available');
+    ok(await main.locator('.hub-parent-week-focus').isVisible(),'shared parent retains weekly coaching focus');
+   }else{
+    assert.deepEqual(await main.locator('h1, .hub-premium-standard, .hub-parent-week-focus, [aria-label="Choose training day"]').evaluateAll(nodes=>nodes.map(node=>node.tagName==='H1'?'greeting':node.classList.contains('hub-premium-standard')?'standard':node.classList.contains('hub-parent-week-focus')?'focus':'days')),['greeting','standard','focus','days']);
+    ok(await main.getByRole('heading',{name:'Choose a training day',exact:true}).isVisible(),'the athlete can choose a day directly');
+   }
   }else{
    const hub=main.locator('.ph-hub');
    ok(await hub.getByRole('heading',{name:'My Training Week',exact:true}).isVisible(),'private athlete has a training-first dashboard');
@@ -86,7 +110,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok(await hub.locator('.hub-premium-standard + .ph-coach-feedback').count()===1,'feedback directly follows DU standard');
    ok(await hub.getByRole('link',{name:/Athlete check-in/}).getAttribute('href')==='#/hub/feedback','feedback retains authorized route');
    ok(await hub.locator('.ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'feedback, assigned toolkits, routines order');
-   assert.deepEqual(await hub.locator('.ph-education').evaluateAll(nodes=>nodes.map(n=>n.dataset.event)),expandedPrivate?[]:['400','800'],'only individually supplied events appear');
+   assert.deepEqual(await hub.locator('.ph-education').evaluateAll(nodes=>nodes.map(n=>n.dataset.event)),expandedPrivate?[]:['400','800','PLYO'],'only individually supplied events appear');
    if(expandedPrivate)ok(await hub.getByText('Your specialist toolkits will appear here when assigned by Coach Du.').isVisible(),'unassigned athlete has same layout without unauthorized content');
    ok(await hub.locator('.ph-panel').getByRole('button',{name:'Present workout'}).isVisible(),'present action retained');
    ok(await hub.locator('.ph-panel').getByRole('button',{name:'Copy Workout'}).isVisible(),'copy action retained');
@@ -121,16 +145,18 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
   const coachInstructions=scope=>scope.getByText('Coach instructions',{exact:true});
   if(cleanup){
    ok((await main.innerText()).includes('Week 11'),'targeted parent sees Week 11');
-   ok(await trainingCards.count()===3,'targeted parent sees three training days');
+   const days=main.getByRole('group',{name:'Training days'});
+   ok(await days.getByRole('button').count()===3,'targeted parent sees three training days');
    for(let i=1;i<3;i++){
-    await trainingCards.nth(i).click();
+    await days.getByRole('button',{name:'Day '+(i+1),exact:true}).click();
+    await main.locator('.ph-hub').getByRole('link',{name:'View workout →',exact:true}).click();
     ok(new URL(page.url()).hash.endsWith('/session/'+otherDays[i-1].id),'targeted parent can open each assigned day');
     await main.getByText('2 × 8/leg',{exact:true}).waitFor();
     ok(await coachInstructions(main).count()===0,'assigned day omits redundant panel');
     await page.getByRole('link',{name:'← Back to Week',exact:true}).click();
    }
   }
-  const trainingCard=parent?trainingCards.first():main.locator('.ph-hub').getByRole('link',{name:'View workout →',exact:true});
+  const trainingCard=parent&&!sharedParent?trainingCards.first():main.locator('.ph-hub').getByRole('link',{name:'View workout →',exact:true});
   await trainingCard.click();
   ok(page.url().endsWith('/session/'+day.id),'training card opens the selected day');
   await page.locator('[data-private-present]').waitFor();

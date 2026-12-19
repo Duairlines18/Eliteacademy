@@ -1,4 +1,5 @@
 import {parseProgramme,sampleProgramme} from '../publication/programming-paste.mjs';
+import {mountInstitutionalReview} from './institutional-review.mjs';
 const config={"url": "https://hiktwkdfvlujszczthdu.supabase.co", "key": "sb_publishable_MKg9hNp7WuDlnK0TnlwwtQ_n8j4-dYx"};
 const db=window.supabase.createClient(config.url,config.key),$=id=>document.getElementById(id);
 let catalog={targets:[],exercises:[]},target=null,source=null,context=null,parsed=null,approval=null,receipts=[],busy=false,generation=0;
@@ -14,9 +15,10 @@ const safeUrl=url=>typeof url==='string'&&/^https:\/\/(?:www\.|m\.)?(?:youtube\.
 async function call(action,fields={},endpoint='programme-publication'){
  const {data,error}=await db.auth.getSession();if(error||!data.session)throw Error('Coach sign-in required.');
  const res=await fetch(config.url+'/functions/v1/'+endpoint,{method:'POST',headers:{authorization:'Bearer '+data.session.access_token,apikey:config.key,'content-type':'application/json'},body:JSON.stringify(endpoint==='programme-publication'?{action,...fields}:fields)});
- const body=await res.json().catch(()=>null);if(!res.ok||!body)throw Error(body?.message||body?.code||'Request unavailable.');
+ const body=await res.json().catch(()=>null);if(!res.ok||!body)throw Error(body?.message||body?.code||body?.error||'Request unavailable.');
  return body;
 }
+const institutionalReview=mountInstitutionalReview(fields=>call(null,fields,'institutional-hub'));
 function drawPlan(id,days){
  const root=$(id);root.replaceChildren();
  for(const d of days||[]){
@@ -151,5 +153,5 @@ $('publish').onclick=async()=>{
 };
 $('verify').onclick=verify;
 $('login').onsubmit=async e=>{e.preventDefault();const data=new FormData($('login'));const {error}=await db.auth.signInWithPassword({email:data.get('email'),password:data.get('password')});$('login').reset();if(error){status('Sign-in unsuccessful.');return;}await load();};
-$('logout').onclick=async()=>{if(busy)return;await db.auth.signOut();generation++;catalog={targets:[],exercises:[]};target=source=context=parsed=approval=null;receipts=[];$('workspace').hidden=true;$('results').hidden=true;$('paste').value='';$('savedPlan').replaceChildren();$('pastePlan').replaceChildren();$('approvalPlan').replaceChildren();await load();};
+$('logout').onclick=async()=>{if(busy||institutionalReview.busy())return;institutionalReview.reset();await db.auth.signOut();generation++;catalog={targets:[],exercises:[]};target=source=context=parsed=approval=null;receipts=[];$('workspace').hidden=true;$('results').hidden=true;$('paste').value='';$('savedPlan').replaceChildren();$('pastePlan').replaceChildren();$('approvalPlan').replaceChildren();await load();};
 load();

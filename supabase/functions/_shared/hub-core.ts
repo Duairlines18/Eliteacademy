@@ -208,6 +208,7 @@ export function shapeBootstrap(input: {
     const prescriptions = prescriptionsFrom(blocks);
     const session: Record<string, unknown> = {
       id: day.id,
+      ...(day.sessionKind ? {sessionKind: day.sessionKind} : {}),
       day: day.day_key || `Day ${index + 1}`,
       requirement: firstText(blocks, 'requirement') || 'Mandatory',
       title: day.title || `Day ${index + 1}`,
