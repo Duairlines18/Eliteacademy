@@ -35,10 +35,18 @@ const crest=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
        const rgb=hex=>'rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';
        assert.equal(await page.locator('.du-school-identity span').evaluate(el=>getComputedStyle(el).color),rgb(accent));
        const contrast=await hub.locator('.ph-tabs button').evaluateAll(els=>{
-        const l=s=>(s.match(/[\\d.]+/g)||[]).slice(0,3).map(Number).map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;}).reduce((v,c,i)=>v+c*[.2126,.7152,.0722][i],0);
-        return els.map(el=>{const s=getComputedStyle(el),a=l(s.color),b=l(s.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);});
+        const luminance=value=>{
+         const match=/^rgba?\(\s*([0-9.]+)[,\s]+([0-9.]+)[,\s]+([0-9.]+)(?:\s*[,/]\s*([0-9.]+))?\s*\)$/.exec(value);
+         if(!match||match[4]!==undefined&&Number(match[4])!==1)throw Error('Expected opaque computed RGB: '+value);
+         const channels=match.slice(1,4).map(Number);
+         if(channels.some(c=>!Number.isFinite(c)||c<0||c>255))throw Error('Invalid computed RGB: '+value);
+         return channels.map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;}).reduce((v,c,i)=>v+c*[.2126,.7152,.0722][i],0);
+        };
+        const ratio=(fg,bg)=>{const a=luminance(fg),b=luminance(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);};
+        if(ratio('rgb(255, 255, 255)','rgb(0, 0, 0)')!==21||ratio('rgb(23, 64, 120)','rgb(23, 64, 120)')!==1)throw Error('Contrast measurement self-check failed');
+        return els.map(el=>{const s=getComputedStyle(el);return {label:el.getAttribute('aria-label')||el.textContent.trim(),foreground:s.color,background:s.backgroundColor,ratio:ratio(s.color,s.backgroundColor)};});
        });
-       assert.ok(contrast.length&&contrast.every(r=>r>=4.5),'institution week/day selector text contrast '+contrast.join(', '));
+       assert.ok(contrast.length&&contrast.every(c=>c.ratio>=4.5),'institution week/day selector text contrast '+JSON.stringify(contrast));
        assert.equal(await page.locator('.du-school-identity img').getAttribute('src'),'https://hiktwkdfvlujszczthdu.supabase.co/storage/v1/object/public/institutional-crests/'+key+'/crest.png');
        const expected=role==='athlete'?athleteEvents:role==='coach'?coachEvents:[];
        assert.deepEqual(await hub.locator('.ph-education').evaluateAll(els=>els.map(el=>el.dataset.event)),expected);
