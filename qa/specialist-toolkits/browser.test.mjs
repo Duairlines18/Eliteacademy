@@ -178,7 +178,7 @@ try{
      assert.equal(await page.locator('[data-go="plan:0"]').getAttribute('aria-pressed'),'true');
      await page.locator('#qa-back').click();await card.waitFor();
      for(const section of ['understand','visualise','apply','competition','plan','reflect']){
-      await page.locator('[data-go="'+section+'"]').click();
+      await page.locator('.learning-grid [data-go="'+section+'"]').click();
       if(id==='PLYO')await page.getByText(/Education companion/).waitFor();
       else await page.getByText(/Awaiting Coach Du/).waitFor();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
