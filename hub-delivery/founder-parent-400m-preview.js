@@ -98,13 +98,29 @@ async function mount({main,load,isCurrent}){
    return;
   }
   if(!isCurrent()||!main.isConnected||main.querySelector('[data-founder-shared-preview]')||data?.readOnly!==true||data?.contentStatus!=='published'||!Array.isArray(data.programme?.sessions)||!Array.isArray(data.exercises)||!Array.isArray(data.toolkits))return;
-  const d=main.ownerDocument,shell=main.closest('.hub-shell'),p=data.programme;
+  const d=main.ownerDocument,shell=main.closest('.hub-shell');
+  const original=data; let p=data.programme;
   if(!shell||!root.DuPerformanceHub||!root.DuHubDelivery)return;
-  const exercises=data.exercises.map(ex=>({...ex,coachingNote:ex.coachingCues||'',dosage:ex.defaultDosage||''}));
-  const sessions=trainingSessions(p).filter(s=>s.id&&!s.locked),routines=assignedRoutines(p);
+  let exercises=data.exercises.map(ex=>({...ex,coachingNote:ex.coachingCues||'',dosage:ex.defaultDosage||''}));
+  let sessions=trainingSessions(p).filter(s=>s.id&&!s.locked),routines=assignedRoutines(p);
   const entry=make(d,'div');entry.dataset.founderSharedPreview='true';
   const notice=make(d,'p','Founder review · '+(data.athlete?.displayName||'Athlete')+' · published training · read-only','hub-note-card');
-  shell.dataset.athleteTheme='private';main.replaceChildren(notice,entry);
+  const toggle=button(d,'Review volleyball architecture',async()=>{
+   if(toggle.disabled)return;
+   toggle.disabled=true;
+   try{
+    const next=data===original?await load('volleyball-layout'):original;
+    if(!isCurrent()||!entry.isConnected||next?.readOnly!==true||!Array.isArray(next.programme?.sessions))return;
+    data=next;p=data.programme;
+    exercises=data.exercises.map(ex=>({...ex,coachingNote:ex.coachingCues||'',dosage:ex.defaultDosage||''}));
+    sessions=trainingSessions(p).filter(s=>s.id&&!s.locked);routines=assignedRoutines(p);
+    notice.textContent=data===original?'Founder review · published training · read-only':'Founder review · Volleyball Edition · layout sample · read-only';
+    toggle.textContent=data===original?'Review volleyball architecture':'Return to existing preview';
+    renderDashboard();
+   }catch{notice.textContent='Review unavailable. Your current preview is still open.';}
+   finally{toggle.disabled=false;}
+  });
+  shell.dataset.athleteTheme='private';main.replaceChildren(notice,toggle,entry);
   const link=(label,href)=>{const a=make(d,'a',label,'hub-button secondary');a.href=href;return a;};
   const byId=id=>p.sessions.find(s=>s.id===id&&!s.locked);
   const sections=s=>normalize(s,exercises,p).sections;
@@ -123,13 +139,14 @@ async function mount({main,load,isCurrent}){
    extras.innerHTML=standardHtml+routinesHtml+focusHtml(p.weeklyObjective);
    const links=make(d,'div',undefined,'hub-field-links');links.append(link('Athlete check-in','#/hub/feedback'),link('Movement library','#/hub/library'));
    entry.replaceChildren(host,extras,links);
-   root.DuPerformanceHub.mount(host,{role:'private',programme:p,sessions,weeks:[{number:p.week,current:true}],toolkits:data.toolkits,greeting:'Hi, '+(data.athlete?.displayName||'Athlete'),canCopy:true,plyometricMovements:[]},{
+   root.DuPerformanceHub.mount(host,{role:data===original?'private':'parent',programme:p,sessions,weeks:[{number:p.week,current:true}],toolkits:data.toolkits,greeting:'Hi, '+(data.athlete?.displayName||'Athlete'),canCopy:data===original,plyometricMovements:[]},{
     present:s=>renderWorkout(s.id,true),view:s=>renderWorkout(s.id),copyText,
     lesson:(event,i,trigger)=>root.DuPerformanceHub.openAssignedLesson(host,event,'athlete',i,trigger)
    });
    const intro=host.querySelector('.hub-athlete-compact-intro'),standard=extras.querySelector('.hub-premium-standard'),routine=extras.querySelector('.hub-premium-routines');
    if(standard)intro.after(standard);if(routine)(standard||intro).after(routine);
    root.DuPerformanceHub.finishSaintsCoach(host);
+   if(data!==original){const journey=link('My Journey · Assessment and training history','#/hub/journey');host.querySelector('.ph-panel')?.after(journey);}
   }
   function renderWorkout(id,present=false){
    const s=byId(id);if(!s)return;
@@ -140,7 +157,7 @@ async function mount({main,load,isCurrent}){
    const toolbar=make(d,'div',undefined,'hub-workout-toolbar');
    const status=make(d,'p',present?'Present workout · read-only':'Quick View · read-only');
    const copy=button(d,'Copy Workout',async()=>{try{await root.navigator.clipboard.writeText(copyText(s));status.textContent='Copied.';}catch{const area=make(d,'textarea');area.value=copyText(s);area.readOnly=true;toolbar.append(area);area.select();}});
-   toolbar.append(status,copy);body.append(toolbar);
+   toolbar.append(status);if(data===original)toolbar.append(copy);body.append(toolbar);
    for(const note of [s.watch,s.athleteNote].filter(Boolean))body.append(make(d,'p',note,'hub-note-card'));
    for(const section of allSections(s)){
     const block=make(d,'section',undefined,'hub-workout-block');block.append(make(d,'h2',section.title));
