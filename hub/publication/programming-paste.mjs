@@ -21,12 +21,13 @@ function compile(input,catalog){
  const seen=new Set();
  const result={phase:text(input.phase??'','Programme title',200),dates:text(input.dates??'','Dates',100,false),objective:text(input.objective??'','Objective',4000,false),days:[]};
  for(const day of input.days){
-  if(!allowed(day,['day','title','blocks']))fail('Unrecognized training day fields.');
+  if(!allowed(day,['day','title','objective','blocks']))fail('Unrecognized training day fields.');
   const key=days.find(d=>normal(d)===normal(day.day));
   if(!key||seen.has(key))fail('Use each weekday once: '+day.day);
   seen.add(key);
   if(!Array.isArray(day.blocks)||!day.blocks.length||day.blocks.length>30)fail(key+': add one to thirty workout blocks.');
   const out={day:key,title:text(day.title??key,key+' title',200),blocks:[]};
+  if(day.objective!==undefined)out.objective=text(day.objective,key+' purpose',400);
   for(const block of day.blocks){
    if(!allowed(block,['title','instructions','exercises']))fail(key+': unrecognized workout block fields.');
    const title=text(block.title,key+' block title',200);
@@ -69,6 +70,7 @@ export function parseProgramme(raw,catalog){
   m=value.match(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(?:\s*[:—–-]\s*(.*))?$/i);
   if(m){day={day:m[1],title:m[2]||m[1],blocks:[]};input.days.push(day);block=null;section='Session prescription';continue;}
   if(!day)fail('Line '+(i+1)+': enter a programme title and weekday heading first.');
+  m=value.match(/^Purpose:\s*(.+)$/i);if(m){if(day.objective)fail('Duplicate day purpose');day.objective=m[1];continue;}
   m=value.match(/^Block:\s*(.+)$/i);if(m){section=m[1];block=null;continue;}
   m=value.match(/^Exercise:\s*(.+)$/i);
   if(m){

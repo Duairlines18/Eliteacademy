@@ -58,7 +58,8 @@ export async function bootstrapParentAthlete({ user, repository }: any) {
       console.warn('Parent athlete toolkit lookup unavailable');
     }
   }
-  return { ...shapeParentBootstrap(athlete, bundle), historyWeeks, programmeSchedule, ...(performanceHubPilot ? {performanceHubPilot,toolkits} : {}) };
+  const bootstrap=shapeParentBootstrap(athlete, bundle);
+  return { ...bootstrap, programme:{...(bootstrap.programme as object),progressSubject:athlete.id}, historyWeeks, programmeSchedule, ...(performanceHubPilot ? {performanceHubPilot,toolkits} : {}) };
 }
 export async function saveParentFeedback({user,input,repository}:any){
   const athlete=await athleteFor(user,repository);
