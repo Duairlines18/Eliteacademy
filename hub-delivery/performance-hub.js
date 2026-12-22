@@ -205,7 +205,9 @@
     }
     const links=shell.querySelector('.hub-field-links'),feedback=links?.querySelector(athlete?'a[href="#/hub/feedback"]':'a[href="#/hub/coach-feedback"]');
     if(feedback){const row=element('section',null,'ph-coach-feedback');const label=element('span',athlete?'Athlete check-in':'Weekly Coaching Feedback');label.className='ph-feedback-label';feedback.replaceChildren(label,element('small',privateAthlete?'Reflect on your training. Share how you feel and what you learned with Coach Du.':athlete?'Reflect on your training':'Review your group’s development'),element('span','›','ph-row-arrow'));row.append(feedback);(standard||intro).after(row);}
-    if(education&&panel){if(privateAthlete){const feedbackRow=host.querySelector('.ph-coach-feedback');(routines||feedbackRow||standard||intro).after(education);}else panel.before(education);}
+    if(education&&panel){if(privateAthlete){const feedbackRow=host.querySelector('.ph-coach-feedback');const athleticPerformance=Boolean(education.querySelector('[data-event="ATHLETIC_PERFORMANCE"]'));
+      const anchor=(athleticPerformance && routines)||feedbackRow||standard||intro;
+      anchor.after(education);}else panel.before(education);}
     const focus=shell.querySelector('.hub-parent-week-focus'),attendance=shell.querySelector('#ph-attendance');
     if(focus){if(privateAthlete&&panel)panel.before(focus);else host.append(focus);}
     if(attendance){const summary=attendance.querySelector('summary');if(summary)summary.textContent='Team & Attendance';host.append(attendance);}
