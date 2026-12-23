@@ -94,6 +94,12 @@ for(const [approved,previous] of universalHubV1Hunks){
  assert.equal(currentHtml.split(approved).length,2,'exact Universal Hub v1 integration edit');
  currentHtml=currentHtml.replace(approved,()=>previous);
 }
+// Reverse only the three exact asset-version updates for the founder-only volleyball review.
+for(const [asset,prior] of [['performance-hub.css','20261218-private-route-contrast'],['performance-hub.js','20261218-private-route-contrast'],['founder-parent-400m-preview.js','20261218-shared-founder']]){
+ const updated=asset+'?v=20261222-volleyball-review';
+ assert.equal(currentHtml.split(updated).length,2,'exact founder volleyball review asset');
+ currentHtml=currentHtml.replace(updated,asset+'?v='+prior);
+}
 // Restore the exact founder preview cache-bust before existing protected baseline transforms.
 assert.equal(currentHtml.split('founder-parent-400m-preview.js?v=20261218-shared-founder').length,2);
 currentHtml=currentHtml.replace('founder-parent-400m-preview.js?v=20261218-shared-founder','founder-parent-400m-preview.js?v=20261214-standalone');
