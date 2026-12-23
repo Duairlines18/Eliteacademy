@@ -4,7 +4,7 @@ function boot(approach,adjustment,config,assigned){
 const app=document.getElementById("specialist-app"),status=document.getElementById("qa-status"),sb=assigned?null:supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const esc=x=>String(x??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const p=x=>x?`<p>${esc(x)}</p>`:"",h=(t,x)=>`<section class="hub-card"><h3>${esc(t)}</h3>${p(x)}</section>`,details=(t,x)=>`<details class="hub-card"><summary>${esc(t)}</summary>${x}</details>`,btn=(t,k,s="")=>`<button type="button" class="hub-button ${s}" data-go="${esc(k)}">${esc(t)} <span aria-hidden="true">›</span></button>`;
-const names={"100":"100m","200":"200m","400":"400m","800":"800m",LJ:"Long Jump",TJ:"Triple Jump",PLYO:"Plyometrics"};
+const names={"100":"100m","200":"200m","400":"400m","800":"800m",LJ:"Long Jump",TJ:"Triple Jump",PLYO:"Plyometrics",ATHLETIC_PERFORMANCE:"Athletic Performance"};
 const routeLabels={understand:"Understand",visualise:"Visualise",apply:"Apply",champions:"Championship insights",competition:"Competition",reflect:"Reflect",plan:"My plan"};
 let data=[],role="coach",route={event:"",page:"catalogue",resource:""},generation=0,scrolls=new Map(),lessonHistory=[];
 const key=r=>[r.event,r.page,r.resource].join("/");
@@ -136,7 +136,21 @@ function render(){
  let content="";
  if(pg==="catalogue"){content=`<p>Choose an event. Preview education without modifying an athlete or programme.</p><div class="tiles">${data.map(x=>`<button class="hub-card tile" data-event="${esc(x.id)}"><strong>${esc(names[x.id])}</strong><small>${esc(x.title)}</small><span aria-hidden="true">›</span></button>`).join("")}</div>`}
  else{content=`<button class="hub-button back" id="qa-back">‹ Back</button><div class="eyebrow">${esc(names[e.id])} · ${esc(role)}${assigned?"":" preview"}</div><h2 class="event-title">${esc(e.id==="TJ"?"Master the Art of Triple Jump":e.title)}</h2>`;
- if(!assigned&&e.id==="800"&&e.frameworkOnly===true){
+ if(assigned&&e.id==="ATHLETIC_PERFORMANCE"){
+  const lesson=e.lessons?.[pg];
+  if(lesson)content+=h(lesson.title,lesson.body);
+  if(pg==="visualise"){
+    for(const d of e.demos||[]){
+      let url;try{url=new URL(d.url);}catch{continue;}
+      if(url.protocol==="https:"&&["www.youtube.com","youtube.com","youtu.be","www.youtube-nocookie.com"].includes(url.hostname))
+        content+='<p><a target="_blank" rel="noopener noreferrer" href="'+esc(url.href)+'">'+esc(d.title)+' · Watch demonstration</a></p>';
+    }
+  }
+  if(pg==="plan")content+=h("Week "+e.week,e.focus);
+  if(!e.founderLayoutSample&&(pg==="visualise"||pg==="plan"))for(const session of e.sessions||[])
+    content+='<p><a target="_parent" href="/#/hub/session/'+encodeURIComponent(session.id)+'">'+esc(session.title)+'</a></p>';
+  if(pg==="reflect"&&!e.founderLayoutSample)content+='<a target="_parent" href="/#/hub/feedback">Open athlete check-in</a>';
+ }else if(!assigned&&e.id==="800"&&e.frameworkOnly===true){
   content+=pg==="event"?'<p class="fineprint">Framework only · coaching content not yet approved. Not assignable or published.</p><div class="tiles learning-grid">'+compactMenu(e)+'</div>'+developmentPlan(e):pg==="plan"?previewPlanScreen(e,route.resource):h(routeLabels[pg]||"Develop","Awaiting Coach Du’s approved education, illustrations and demonstrations.");
  }else if(e.id==="PLYO")content+=pg==="event"?'<p class="event-cue">'+esc(e.cue)+'</p><div class="tiles learning-grid">'+compactMenu(e)+'</div>'+(previewPlanSlots(e)?developmentPlan(e):""):pg==="plan"&&previewPlanSlots(e)?previewPlanScreen(e,route.resource):plyoScreen(e,pg);
  else if(pg==="event")content+=`<p class="event-cue">${esc(e.id==="TJ"?"Run through. Stay active. Connect.":e.cue)}</p>${e.id==="TJ"?"":illustration(e.id)}<div class="tiles learning-grid">${compactMenu(e)}</div>${developmentPlan(e)}<p class="fineprint">Follow your assigned training programme.</p>`;
@@ -151,7 +165,7 @@ function render(){
  else if(pg==="plan"){const i=route.resource===""?0:Number(route.resource),w=e.weeks[i]||e.weeks[0];content+=`<h3>Four weeks · progressive learning</h3><p class="fineprint">Education companion · your assigned training stays separate.</p><div class="week-tabs">${e.weeks.map((x,k)=>`<button data-go="plan:${k}" aria-pressed="${k===i}">W${k+1}</button>`).join("")}</div><section class="hub-card"><div class="eyebrow">WEEK ${i+1}</div><h3>${esc(w.title)}</h3>${w.resources.map((r,k)=>`<button type="button" class="resource-tile" data-go="resource:${esc(r.pathwayId)}"><span class="step-number">${k+1}</span><span><strong>${esc(r.title)}</strong><small>${esc(r.cue||r.application)}</small></span><b aria-hidden="true">›</b></button>`).join("")}</section><p class="fineprint">Choose a resource to see the teaching cues and exercises.</p>`}
  }
  app.innerHTML=(assigned?'':header)+content;
- if(assigned && pg==='understand' && e.id!=='TJ' && e.id!=='PLYO'){
+ if(assigned && pg==='understand' && e.id!=='TJ' && e.id!=='PLYO' && e.id!=='ATHLETIC_PERFORMANCE'){
    app.insertAdjacentHTML('beforeend',details('Advanced technical guidance',e.modules.map(m=>h(m.name,m.science||m.athlete||m.goal)).join(''))+h('Video lesson · 30–45 seconds','Specialist footage in preparation.'));
  }
  if(!assigned)document.getElementById("qa-signout").onclick=async()=>{++generation;data=[];await sb.auth.signOut();login("Signed out.")};
