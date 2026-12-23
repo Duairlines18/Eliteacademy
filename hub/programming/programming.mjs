@@ -1,4 +1,5 @@
 import {parseProgramme,sampleProgramme} from '../publication/programming-paste.mjs';
+import {mountPerformanceEditor} from './performance-editor.mjs';
 import {mountInstitutionalReview} from './institutional-review.mjs';
 const config={"url": "https://hiktwkdfvlujszczthdu.supabase.co", "key": "sb_publishable_MKg9hNp7WuDlnK0TnlwwtQ_n8j4-dYx"};
 const db=window.supabase.createClient(config.url,config.key),$=id=>document.getElementById(id);
@@ -19,11 +20,13 @@ async function call(action,fields={},endpoint='programme-publication'){
  return body;
 }
 const institutionalReview=mountInstitutionalReview(fields=>call(null,fields,'institutional-hub'));
+const performanceEditor=mountPerformanceEditor(db);
 function drawPlan(id,days){
  const root=$(id);root.replaceChildren();
  for(const d of days||[]){
   const day=d.day?.day_key||d.day||d.day_key, title=d.day?.title||d.title||day,detail=document.createElement('details');
   detail.append(node('summary',day+' · '+title));
+  const purpose=d.day?.objective||d.objective;if(purpose)detail.append(node('p','Why this matters · '+purpose));
   for(const b of d.blocks||[]){
    detail.append(node('h4',b.title||'Session prescription'));const c=b.content||{},list=document.createElement('ul');
    for(const i of c.items||b.lines||[])list.append(node('li',i));
@@ -73,6 +76,7 @@ async function readSource(t,g){
 }
 async function selectTarget(){
  const g=++generation;target=catalog.targets.find(t=>key(t)===$('target').value)||null;source=null;context=null;invalidatePaste();
+ performanceEditor.select(target);
  $('createDraft').hidden=true;$('sourceSection').hidden=true;$('pasteSection').hidden=true;$('savedSection').hidden=true;$('paste').value='';$('results').hidden=true;receipts=[];
  if(!target){text('targetSummary','');updateButtons();return;}
  if(['missing','extension_required'].includes(target.status)){
@@ -153,5 +157,5 @@ $('publish').onclick=async()=>{
 };
 $('verify').onclick=verify;
 $('login').onsubmit=async e=>{e.preventDefault();const data=new FormData($('login'));const {error}=await db.auth.signInWithPassword({email:data.get('email'),password:data.get('password')});$('login').reset();if(error){status('Sign-in unsuccessful.');return;}await load();};
-$('logout').onclick=async()=>{if(busy||institutionalReview.busy())return;institutionalReview.reset();await db.auth.signOut();generation++;catalog={targets:[],exercises:[]};target=source=context=parsed=approval=null;receipts=[];$('workspace').hidden=true;$('results').hidden=true;$('paste').value='';$('savedPlan').replaceChildren();$('pastePlan').replaceChildren();$('approvalPlan').replaceChildren();await load();};
+$('logout').onclick=async()=>{if(busy||institutionalReview.busy())return;institutionalReview.reset();performanceEditor.select(null);await db.auth.signOut();generation++;catalog={targets:[],exercises:[]};target=source=context=parsed=approval=null;receipts=[];$('workspace').hidden=true;$('results').hidden=true;$('paste').value='';$('savedPlan').replaceChildren();$('pastePlan').replaceChildren();$('approvalPlan').replaceChildren();await load();};
 load();

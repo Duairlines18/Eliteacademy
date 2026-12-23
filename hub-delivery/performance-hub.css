@@ -226,3 +226,9 @@
 /* Use reviewed foreground/background pairs for institutional week and day selectors. */
 #hub-root .hub-shell[data-school-theme="institution"] .ph-hub .ph-tabs button{background:var(--school-deep);color:var(--school-on-deep);border-color:var(--school-line)}
 #hub-root .hub-shell[data-school-theme="institution"] .ph-hub .ph-tabs :is(button[aria-pressed="true"],a[aria-current]){background:var(--school-accent);color:var(--school-on-accent);border-color:var(--school-accent)}
+
+#hub-root .ph-progress{background:#fff;color:var(--hub-text);border:1px solid var(--hub-line);border-radius:12px;padding:1rem;margin:.75rem 0}
+#hub-root .ph-progress h2{margin:0}
+#hub-root .ph-progress .duj-pb{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.65rem}
+#hub-root .ph-progress .duj-pb div{display:grid;gap:.2rem}
+#hub-root .ph-progress button{color:#fff;background:#183c30}

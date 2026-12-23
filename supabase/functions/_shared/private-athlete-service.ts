@@ -56,7 +56,8 @@ export async function bootstrapPrivateAthlete({user,repository}:any){
       console.warn('Private athlete toolkit lookup unavailable');
     }
   }
-  return {...shapePrivateAthleteBootstrap(athlete,bundle),historyWeeks,upcomingWeeks,programmeSchedule,performanceHubPilot,toolkits};
+  const bootstrap=shapePrivateAthleteBootstrap(athlete,bundle);
+  return {...bootstrap, programme:{...(bootstrap.programme as object),progressSubject:athlete.id},historyWeeks,upcomingWeeks,programmeSchedule,performanceHubPilot,toolkits};
 }
 export async function savePrivateAthleteFeedback({user,input,feedbackType='athlete_weekly',repository}:any){
   const athlete=await athleteFor(user,repository);

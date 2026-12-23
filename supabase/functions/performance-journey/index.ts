@@ -54,7 +54,16 @@ Deno.serve(async request=>{
   if(!source)return reply(409,{error:'Your programme journey is being prepared.'});
   await read(db.rpc('refresh_performance_journey',args));
   const snapshots=await read(db.from('performance_journey_snapshots').select('id,captured_at,source').eq('subject_kind',subject.kind).eq('subject_id',subject.id).eq('parent_mode',subject.parentMode===true).eq('programme_id',source.programme.id).eq('assignment_key',source.assignment_key).order('captured_at',{ascending:false}).limit(12))||[];
-  return reply(200,{source,snapshots,subjectId:subject.id,roster:roster.map(a=>({id:a.id,name:a.display_name||a.full_name||'Athlete'})),linked,group:subject.kind==='cohort',staff,parent:subject.parentMode===true});
+  // Assessments follow the resolved account subject and its current assignment.
+  // School and founder-preview sessions do not inherit account permissions.
+  let assessments:any[]=[];
+  if(!request.headers.has('x-du-session') && subject.programme_id===source.programme.id){
+    assessments=await read(db.from('performance_assessments')
+      .select('metric,unit,value,stage,direction,protocol,tested_on,featured,coach_message')
+      .eq('athlete_id',subject.id).eq('programme_id',source.programme.id)
+      .lte('published_at',new Date().toISOString()).order('tested_on'))||[];
+  }
+  return reply(200,{source,snapshots,assessments,subjectId:subject.id,roster:roster.map(a=>({id:a.id,name:a.display_name||a.full_name||'Athlete'})),linked,group:subject.kind==='cohort',staff,parent:subject.parentMode===true});
  }catch(error){
   if(error instanceof Error&&/Access denied|Session expired|Access revoked|Cohort unavailable|Coach not assigned|Your Hub session has expired/.test(error.message))return reply(403,{error:'This journey is not available for your access.'});
   console.error('performance-journey read failed',error);

@@ -15,6 +15,14 @@ export function makePreviewApi({verify,payload,loadDashboard}){
    if(!await verify(token))return reply(403,{error:'Preview access required'});
    let body;try{body=await request.json()}catch{return reply(400,{error:'Invalid request'})}
    if(body?.action==='eligibility')return reply(200,{eligible:true});
+   if(body?.action==='volleyball-layout' && Object.keys(body).length===1){
+    const pages=['understand','visualise','apply','competition','plan','reflect'];
+    const titles=['Understand','Visualise','Apply','Competition','Develop','Reflect'];
+    const copy=['Notice your posture before and after landing.','Watch the movement demonstrations in your assigned session.','Connect lateral movement to changing direction on court.','Use your assigned pre-match warm-up.','Follow the current weekly objective.','Discuss one movement you felt confident performing.'];
+    const days=['Athletic movement & single-leg strength','Quick feet, coordination & mobility','Multidirectional elasticity & volleyball athleticism'];
+    const purposes=['Build control when jumping and landing.','Practise quick changes of direction.','Connect jumping and lateral movement.'];
+    return reply(200,{readOnly:true,athlete:{displayName:'Andria'},exercises:[],programme:{title:'Volleyball Development',sport:'Volleyball',week:13,totalWeeks:13,phase:'Multidirectional Athleticism & Agility',sessions:days.map((title,i)=>({id:'layout-day-'+(i+1),day:'Day '+(i+1),title,objective:purposes[i],items:[],prescriptions:[]}))},toolkits:[{id:'ATHLETIC_PERFORMANCE',title:'Athletic Performance — Volleyball Edition',cue:'Move. React. Elevate. Control.',navigation:pages.map(key=>[key]),lessons:Object.fromEntries(pages.map((key,i)=>[key,{title:titles[i],body:copy[i]}]))}]});
+   }
    if(body?.action==='dashboard'){
     if(Object.keys(body).some(key=>key!=='action')||typeof loadDashboard!=='function')return reply(400,{error:'Unsupported request'});
     const dashboard=await loadDashboard();
