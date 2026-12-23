@@ -114,7 +114,7 @@ async function mount({main,load,isCurrent}){
     data=next;p=data.programme;
     exercises=data.exercises.map(ex=>({...ex,coachingNote:ex.coachingCues||'',dosage:ex.defaultDosage||''}));
     sessions=trainingSessions(p).filter(s=>s.id&&!s.locked);routines=assignedRoutines(p);
-    notice.textContent=data===original?'Founder review · published training · read-only':'Founder review · Volleyball Edition · layout sample · read-only';
+    notice.textContent=data===original?'Founder review · '+(data.athlete?.displayName||'Athlete')+' · published training · read-only':'Founder review · Volleyball Edition · layout sample · read-only';
     toggle.textContent=data===original?'Review volleyball architecture':'Return to existing preview';
     renderDashboard();
    }catch{notice.textContent='Review unavailable. Your current preview is still open.';}
@@ -136,7 +136,12 @@ async function mount({main,load,isCurrent}){
   function renderDashboard(){
    selectNav('#/hub/athlete');
    const host=make(d,'div',undefined,'ph-hub'),extras=make(d,'div');
-   extras.innerHTML=standardHtml+routinesHtml+focusHtml(p.weeklyObjective);
+   extras.innerHTML=standardHtml+(data===original?routinesHtml:'')+focusHtml(p.weeklyObjective);
+   if(data!==original){
+    const routine=make(d,'section',undefined,'hub-premium-routines');
+    routine.append(make(d,'h2','My Routines'),link('Open My Routines →','#/hub/routines'));
+    extras.append(routine);
+   }
    const links=make(d,'div',undefined,'hub-field-links');links.append(link('Athlete check-in','#/hub/feedback'),link('Movement library','#/hub/library'));
    entry.replaceChildren(host,extras,links);
    root.DuPerformanceHub.mount(host,{role:data===original?'private':'parent',programme:p,sessions,weeks:[{number:p.week,current:true}],toolkits:data.toolkits,greeting:'Hi, '+(data.athlete?.displayName||'Athlete'),canCopy:data===original,plyometricMovements:[]},{
@@ -146,7 +151,11 @@ async function mount({main,load,isCurrent}){
    const intro=host.querySelector('.hub-athlete-compact-intro'),standard=extras.querySelector('.hub-premium-standard'),routine=extras.querySelector('.hub-premium-routines');
    if(standard)intro.after(standard);if(routine)(standard||intro).after(routine);
    root.DuPerformanceHub.finishSaintsCoach(host);
-   if(data!==original){const journey=link('My Journey · Assessment and training history','#/hub/journey');host.querySelector('.ph-panel')?.after(journey);}
+   if(data!==original){
+    const progress=make(d,'section',undefined,'duj ph-progress');
+    progress.append(make(d,'h2','My Progress'),make(d,'p','Verified assessment results will appear here after Coach Du approves and publishes them. No results are included in this layout sample.'),link('View full progression','#/hub/journey'));
+    (host.querySelector('.ph-coach-feedback')||intro).after(progress);
+   }
   }
   function renderWorkout(id,present=false){
    const s=byId(id);if(!s)return;
@@ -158,6 +167,10 @@ async function mount({main,load,isCurrent}){
    const status=make(d,'p',present?'Present workout · read-only':'Quick View · read-only');
    const copy=button(d,'Copy Workout',async()=>{try{await root.navigator.clipboard.writeText(copyText(s));status.textContent='Copied.';}catch{const area=make(d,'textarea');area.value=copyText(s);area.readOnly=true;toolbar.append(area);area.select();}});
    toolbar.append(status);if(data===original)toolbar.append(copy);body.append(toolbar);
+   if(data!==original && !s.items?.length && !s.prescriptions?.length){
+    body.append(make(d,'p','Layout sample only. No exercise prescriptions or demonstrations are published in this preview.','hub-note-card'));
+    entry.replaceChildren(back(),heading,body);return;
+   }
    for(const note of [s.watch,s.athleteNote].filter(Boolean))body.append(make(d,'p',note,'hub-note-card'));
    for(const section of allSections(s)){
     const block=make(d,'section',undefined,'hub-workout-block');block.append(make(d,'h2',section.title));
