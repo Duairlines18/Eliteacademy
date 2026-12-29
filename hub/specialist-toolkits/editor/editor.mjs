@@ -7,7 +7,7 @@ const valid=v=>typeof v==='string'&&v.trim().length>0&&v.length<=2500&&!/[<>\u00
 let client,sessionOwner='',epoch=0,expiry,source=null,edits=new Map(),role='athlete',busy=false;
 const status=value=>$('editor-status').textContent=value;
 function clearPreview(){$('editor-preview-panel').hidden=true;$('specialist-app').replaceChildren();$('qa-status').textContent='';}
-function clearDetail(){source=null;edits.clear();$('editor-detail').hidden=true;$('editor-fields').replaceChildren();$('editor-title').textContent='';$('editor-source').textContent='';$('editor-filter').value='';clearPreview();}
+function clearDetail(){source=null;edits.clear();$('editor-detail').hidden=true;$('editor-fields').replaceChildren();$('editor-title').textContent='';$('editor-source').textContent='';$('editor-filter').value='';$('editor-review').hidden=true;$('editor-review').open=false;$('editor-diff').replaceChildren();clearPreview();}
 function lock(message,login=false){
  ++epoch;sessionOwner='';clearTimeout(expiry);busy=false;clearDetail();$('editor-edition').replaceChildren();$('editor-workspace').hidden=true;$('editor-login').hidden=!login;$('editor-login-form').reset();$('editor-login-form').querySelector('button').disabled=false;status(message);
 }
@@ -16,6 +16,17 @@ function controls(){
  $('editor-save').disabled=busy||!ok;$('editor-preview').disabled=busy||!source||![...edits.values()].every(f=>valid(f.value));
  for(const id of ['editor-edition','editor-load'])$(id).disabled=busy;
  $('editor-changes').textContent=edits.size?edits.size+' unsaved text changes · maximum 60 per version.':'No unsaved changes.';
+ $('editor-review').hidden=!edits.size;
+ const diff=$('editor-diff');diff.replaceChildren();
+ for(const [k,change] of edits){
+  const original=source?.fields.find(f=>key(f)===k);
+  if(!original)continue;
+  const item=document.createElement('section');item.className='editor-field';
+  const title=document.createElement('strong');title.textContent=change.role+' · '+original.label;
+  const prior=document.createElement('p');prior.textContent='Before: '+original.value;
+  const next=document.createElement('p');next.textContent='After: '+change.value;
+  item.append(title,prior,next);diff.append(item);
+ }
 }
 function editionLabel(e){
  return (names[e.event]||e.event)+' · '+(e.draftRevision?'Draft revision':e.publishedAt?'Published source':'Unpublished source')+' · '+(e.draftRevision?e.version.slice(17,34)+' · '+e.id.slice(0,8):e.version);
