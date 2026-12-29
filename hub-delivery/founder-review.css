@@ -34,3 +34,5 @@
 .founder-centre .founder-library:focus-visible{outline:3px solid #186041;outline-offset:2px}
 .founder-centre .founder-note{color:#53685a;font-size:.8rem;line-height:1.5;margin-top:1rem}
 @media(max-width:370px){.founder-centre .founder-role-grid{grid-template-columns:1fr}.founder-centre .founder-role-tile{min-height:6rem}}
+
+.founder-centre .founder-studio{margin-top:.85rem;background:white}
