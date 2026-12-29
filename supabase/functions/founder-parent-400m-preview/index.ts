@@ -28,7 +28,8 @@ async function loadDashboard(targetOverride?:string, role="private-athlete", wee
   .eq('id',target).eq('athlete_type','private').maybeSingle();
  if(result.error)throw result.error;
  const athlete=result.data;
- if (!athlete) return null;
+ // Preserve the legacy fixed-target preview's direct-assignment requirement.
+ if (!athlete || (!targetOverride && !athlete.programme_id)) return null;
  const parent = role === 'parent-athlete';
  if (parent ? !athlete.parent_user_id || evaluateParentEntitlement(athlete) !== 'ACTIVE'
             : !athlete.athlete_user_id || athlete.parent_user_id || evaluatePrivateAthleteEntitlement(athlete) !== 'ACTIVE') return null;
@@ -41,7 +42,7 @@ async function loadDashboard(targetOverride?:string, role="private-athlete", wee
  const toolkits=await repository.assignedToolkits(bundle.programme.id,'athlete_id',athlete.id,false);
  // No email, account IDs, feedback, completions or staff-only notes are returned.
  const {id:_id,school:_school,...programme}=shaped.programme;
- return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete'},programme,exercises:shaped.exercises,toolkits,history:history.map((w:any)=>w.week_number)};
+ return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete'},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number)} : {})};
 }
 // Separate opt-in review actions; existing parent preview remains unchanged.
 async function reviewRequest(request:Request,body:any){
