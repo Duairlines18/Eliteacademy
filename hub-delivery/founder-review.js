@@ -57,7 +57,10 @@
       const library=node('a');library.className='founder-library';library.href='/hub/specialist-toolkits/';
       const copy=node('div');copy.append(node('small','RESTRICTED FOUNDER PREVIEW'),node('strong','Digital Coaching Toolkits'),node('span','Review athlete and coach editions, draft material and published coaching education.'));
       library.append(copy,node('span','↗'));content.append(libraryTitle,library);
-      const note=node('p','Experience reviews and toolkit previews remain read-only. Editing and publication require separately authorized controls.');note.className='founder-note';content.append(note);
+      const studio=node('a');studio.className='founder-library founder-studio';studio.href='/hub/specialist-toolkits/editor/';
+      const studioCopy=node('div');studioCopy.append(node('small','FOUNDER-ONLY · DRAFT WORKSPACE'),node('strong','Toolkit Draft Studio'),node('span','Refine educational text, preview both editions and save a new private version.'));
+      studio.append(studioCopy,node('span','↗'));content.append(studio);
+      const note=node('p','Experience reviews stay read-only. Toolkit editing uses a separate founder-only gate; drafts never publish or change assignments.');note.className='founder-note';content.append(note);
     }
     function select(role,school){
       clear();content.append(button('← All experiences',load),node('h1',school||roles[role][0]));
