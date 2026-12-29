@@ -1,0 +1,19 @@
+/* Scoped to the private draft studio. Shared lesson renderer retains its own design. */
+.editor-wrap{max-width:64rem}
+.editor-wrap [hidden]{display:none!important}
+.editor-wrap .editor-hero{margin:1.2rem 0;padding:1.5rem;border:1px solid var(--muted);border-radius:1rem;background:var(--green-3)}
+.editor-wrap .editor-hero h1{margin:.55rem 0;font-size:clamp(2rem,5vw,3rem)}
+.editor-wrap .editor-controls,.editor-wrap .editor-actions,.editor-wrap .editor-tabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem;margin:1rem 0}
+.editor-wrap .editor-controls>label{flex:1 1 16rem;min-width:0}
+.editor-wrap .editor-field{display:block;padding:1rem;border:1px solid var(--muted);border-radius:.8rem;margin:.75rem 0;box-sizing:border-box}
+.editor-wrap .editor-field span{display:block;font-size:.9rem;font-weight:600;margin-bottom:.45rem}
+.editor-wrap textarea,.editor-wrap select,.editor-wrap input{width:100%;box-sizing:border-box;min-width:0;font:inherit}
+.editor-wrap textarea{display:block;resize:vertical;padding:.8rem;background:var(--green-3);color:var(--text);border:1px solid var(--muted);border-radius:.5rem;line-height:1.5}
+.editor-wrap textarea[aria-invalid="true"]{border-color:#eaa3a3}
+.editor-wrap .editor-tabs button{font:inherit;flex:1;min-height:2.75rem;border:1px solid var(--muted);border-radius:.6rem;background:var(--green-3);color:var(--text);cursor:pointer}
+.editor-wrap .editor-tabs button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.editor-wrap .editor-disclaimer{font-size:.85rem}
+.editor-wrap .editor-actions button{flex:1 1 12rem}
+.editor-wrap #editor-preview-panel{margin-top:2rem;border-top:1px solid var(--muted);padding-top:1rem;overflow-wrap:anywhere}
+.editor-wrap button:focus-visible,.editor-wrap textarea:focus-visible,.editor-wrap input:focus-visible,.editor-wrap select:focus-visible,.editor-wrap a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:480px){.editor-wrap .editor-controls>button{flex:1 1 10rem}.editor-wrap .editor-field{padding:.7rem}}
