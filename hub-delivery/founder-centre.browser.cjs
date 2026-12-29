@@ -11,6 +11,7 @@ const {chromium,webkit}=require('playwright');
         const errors=[];
         page.on('pageerror',error=>errors.push(error.message));
         await page.setContent('<div id="test"></div>');
+        await page.addStyleTag({path:'hub-delivery/founder-review.css'});
         for(const name of ['delivery','performance-hub','founder-parent-400m-preview','founder-review']){
           await page.addScriptTag({path:'hub-delivery/'+name+'.js'});
         }
@@ -31,6 +32,12 @@ const {chromium,webkit}=require('playwright');
               }};
             }});
         });
+        await page.getByRole('heading',{name:'Founder Review Centre'}).waitFor();
+        assert.equal(await page.locator('.founder-role-tile').count(),5);
+        const toolkit=page.getByRole('link',{name:/Digital Coaching Toolkits/});
+        assert.equal(await toolkit.getAttribute('href'),'/hub/specialist-toolkits/');
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        assert.equal(await page.locator('.founder-stats strong').first().textContent(),'5');
         const labels=['Private Athletes','Parent-managed Athletes','School Athletes','School Coaches','Sports Directors'];
         const roles=['private','parent','school','coach','director'];
         for(let i=0;i<labels.length;i++){
