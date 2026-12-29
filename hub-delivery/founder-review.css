@@ -7,3 +7,30 @@
 .founder-content>button{display:block;width:100%;margin:.65rem 0;text-align:left;min-height:3rem}
 .founder-content h1{font-size:clamp(2rem,5vw,3.25rem);line-height:1.1}
 .founder-content>small{color:#285d43;letter-spacing:.1em;font-weight:700}
+
+/* Founder-only product acceptance surface; shared Hub role styles remain untouched. */
+.founder-centre .founder-content:has(>.founder-intro){padding-bottom:3rem}
+.founder-centre .founder-intro{background:linear-gradient(145deg,#103b2a,#1d5139);color:#fff;border-radius:1.15rem;padding:clamp(1.4rem,4vw,2.6rem);margin:.5rem 0 2rem;box-shadow:0 10px 28px #133d2c12}
+.founder-centre .founder-intro small{display:block;letter-spacing:.13em;font-size:.72rem;font-weight:700;color:#c6d7ca}
+.founder-centre .founder-intro h1{color:#fff;margin:.8rem 0 .6rem;letter-spacing:-.045em;font-weight:600;font-size:clamp(2rem,5.5vw,3.6rem)}
+.founder-centre .founder-intro h2{color:#fff;font-size:1.2rem;font-weight:500;margin:.5rem 0}
+.founder-centre .founder-intro p{color:#dbe8df;font-size:.95rem;margin:.5rem 0 1.5rem}
+.founder-centre .founder-stats{border-top:1px solid #ffffff38;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding-top:1.2rem}
+.founder-centre .founder-stats strong{display:block;font-size:1.9rem;line-height:1.15;font-weight:600;color:white}
+.founder-centre .founder-stats span{display:block;color:#dbe8df;font-size:.78rem;margin-top:.3rem}
+.founder-centre .founder-section-title{color:#173b2a;font-size:1.25rem;margin:1.8rem 0 .45rem;letter-spacing:-.02em}
+.founder-centre .founder-section-title+p{color:#53685a;font-size:.9rem;margin:.25rem 0 1rem}
+.founder-centre .founder-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.founder-centre .founder-role-tile{display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;min-height:8.6rem;padding:1.15rem;background:white;border:1px solid #dce6dd;border-radius:.85rem;color:#173b2a;font:inherit;text-align:left;cursor:pointer;box-shadow:0 3px 14px #173b2a07;min-width:0;overflow-wrap:anywhere}
+.founder-centre .founder-role-tile:hover,.founder-centre .founder-library:hover{border-color:#397553;background:#f5faf6}
+.founder-centre .founder-tile-top{display:flex;justify-content:space-between;width:100%;color:#397553;font-size:1.05rem;font-weight:600}
+.founder-centre .founder-role-tile strong{font-size:1rem;font-weight:650;line-height:1.35}
+.founder-centre .founder-role-tile>span:last-child{font-size:.83rem;color:#53685a;line-height:1.45}
+.founder-centre .founder-library{display:flex;justify-content:space-between;align-items:center;gap:1rem;border:1px solid #cbded0;padding:1.3rem;border-radius:.85rem;text-decoration:none;color:#173b2a;background:#f8fbf8;min-height:6rem}
+.founder-centre .founder-library div{display:grid;gap:.4rem;min-width:0}
+.founder-centre .founder-library small{font-size:.69rem;letter-spacing:.1em;font-weight:700;color:#397553}
+.founder-centre .founder-library strong{font-size:1.15rem;font-weight:650}
+.founder-centre .founder-library div>span{color:#53685a;font-size:.85rem}
+.founder-centre .founder-library:focus-visible{outline:3px solid #186041;outline-offset:2px}
+.founder-centre .founder-note{color:#53685a;font-size:.8rem;line-height:1.5;margin-top:1rem}
+@media(max-width:370px){.founder-centre .founder-role-grid{grid-template-columns:1fr}.founder-centre .founder-role-tile{min-height:6rem}}
