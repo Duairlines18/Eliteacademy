@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'school-services/headmasters/**'
+      - 'homepage-qa/**'
       - 'coach-command/**'
       - 'athlete-qa/**'
       - '.github/workflows/coach-command-qa.yml'
