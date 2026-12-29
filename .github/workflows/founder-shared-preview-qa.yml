@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: '24'
       - run: node supabase/functions/_shared/founder-review-core.test.mjs && node --test supabase/qa/founder-review.test.mjs
-      - run: node --test supabase/functions/specialist-toolkit-qa/editor-core.test.mjs
+      - run: node --test supabase/functions/specialist-toolkit-qa/editor-core.test.mjs supabase/functions/specialist-toolkit-qa/editor-store.test.mjs
       - run: node hub-delivery/january-school-identity.test.mjs && node hub-delivery/january-institutional-readiness.test.mjs
       - run: npm install --no-save playwright@1.62.1
       - run: npx playwright install --with-deps chromium webkit
