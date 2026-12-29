@@ -25,3 +25,13 @@ Each selection opens the same role-specific renderer and published delivery data
 Existing Saints experience unchanged; six private programmes preserved; paused athletes unchanged; parent access isolated; school coach/director permissions preserved; no credentials or active codes exposed. Founder preview is not a substitute for ordinary-role authentication and RLS testing. Zero additional infrastructure expenditure.
 
 Existing PR #233 preview remains intact until replacement is verified. PR #232 assessment/editor expansion remains separate. This specification is not evidence of implementation or test completion.
+
+### Feature branch integration
+
+The review entry is `/#/hub/founder-review`. Its sign-in form uses the normal account authentication client. A dedicated review route handles the session before any ordinary profile, onboarding, check-in, visit, or school-session bootstrap. Subject changes stay within this route. Each list, selection, and history request verifies the bearer token on the server.
+
+The deployed function needs a founder-controlled `FOUNDER_REVIEW_USER_ID` and a server-only `FOUNDER_REVIEW_SCOPE` JSON object with two UUID arrays, `athleteIds` and `cohortIds`. Empty arrays allow no subjects. Configure only verified assignments and cohorts. Eligible individually identified school members follow their active access assignment. Legacy shared school access does not identify a reviewable person. The original parent preview continues using its existing private configuration.
+
+Run the Founder shared preview QA workflow on the proposed commit. The browser fixtures exercise the shared renderer with synthetic subjects. Hosted acceptance separately requires the founder account, an authorized environment and real assignments. Verify school grouping, session expiry, back navigation, publication cutoffs, toolkit and demo matching, attendance presentation and absence of changes to engagement or operational records. Compare the same published week in the ordinary role view and the review route on Safari and desktop.
+
+Release order after explicit approval: preserve the current Edge Function bundle including private configuration, deploy the new function with founder review disabled, release the static bundle, then configure the verified review scope and enable the founder ID last. Run one founder sign-in and one ordinary-parent regression. For rollback, remove the founder entitlement first, restore the previous static revision and Edge Function bundle, and verify the legacy parent preview. No database migration or new account is required.

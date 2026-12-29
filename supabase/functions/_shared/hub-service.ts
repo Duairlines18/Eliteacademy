@@ -13,7 +13,7 @@ import {
 import { saveFeedback } from './feedback-service.ts';
 import { authorizeSchoolIdentity } from './school-identity.ts';
 
-async function institutionalAccess(repository: any, cohort: any, identity: any) {
+export async function institutionalAccess(repository: any, cohort: any, identity: any) {
   const revision = await repository.institutionalRevision?.(cohort.id);
   if (!revision) return null;
   if (!revision.enabled || !(identity.athlete || identity.staff)
@@ -107,13 +107,19 @@ export async function logoutSchoolSession(args: any) {
 
 export async function bootstrapHub(args: any) {
   const {repository,now=new Date()} = args;
-  const {session,athlete,staff,institution} = await authorizeSchoolSession(args);
+  const identity = await authorizeSchoolSession(args);
+  const result = await readSchoolDashboard(repository, identity);
+  await repository.touchSession(identity.session.id, now.toISOString());
+  return result;
+}
 
+// Identity and cohort must already be resolved by the calling authorization boundary.
+export async function readSchoolDashboard(repository: any, {session,athlete,staff,institution}: any, publishedBy?: number) {
   const bundle = prepareBundleForDelivery(await repository.loadCurrentProgramme(session.cohort_id));
   if (!bundle) {
     throw new Error(PROGRAMME_PENDING_MESSAGE);
   }
-  await repository.touchSession(session.id, now.toISOString());
+  if (publishedBy !== undefined && !(Date.parse(bundle.week?.published_at) <= publishedBy)) throw Error(PROGRAMME_PENDING_MESSAGE);
   classifyInstitutionalWeek(bundle,institution);
   const roster = staff && repository.listSchoolRoster
     ? (await repository.listSchoolRoster(session.cohort_id))

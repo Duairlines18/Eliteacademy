@@ -5,6 +5,10 @@ import {adminClient} from '../_shared/runtime.ts';
 import {SupabaseHubRepository} from '../_shared/supabase-repository.ts';
 import {loadAccountAssignment,publishedWeek} from '../_shared/account-assignment.ts';
 import {evaluatePrivateAthleteEntitlement} from '../_shared/private-athlete-core.ts';
+import {accountHistory} from '../_shared/account-assignment.ts';
+import {evaluateParentEntitlement} from '../_shared/parent-core.ts';
+import {resolveReviewSubjects, schoolProjection} from './subjects.ts';
+import {bearerToken} from './handler.mjs';
 import {shapeBootstrap} from '../_shared/hub-core.ts';
 // Injected privately at deployment; never commit identity or athlete content.
 import * as config from './private-config.mjs';
@@ -13,7 +17,7 @@ const keys=Deno.env.get('SUPABASE_PUBLISHABLE_KEYS');
 let key='';try{key=keys?JSON.parse(keys).default||'':''}catch{}
 key||=Deno.env.get('SUPABASE_ANON_KEY')||'';
 
-async function loadDashboard(targetOverride?:string){
+async function loadDashboard(targetOverride?:string, role="private-athlete", week?:number){
  // Called only after the existing founder identity and active parent gate.
  // The target is pinned server-side; never take an athlete or programme ID from the request.
  const target=targetOverride||(config as {previewAthleteId?:string}).previewAthleteId;
@@ -24,15 +28,20 @@ async function loadDashboard(targetOverride?:string){
   .eq('id',target).eq('athlete_type','private').maybeSingle();
  if(result.error)throw result.error;
  const athlete=result.data;
- if(!athlete||!athlete.athlete_user_id||athlete.parent_user_id||!athlete.programme_id||evaluatePrivateAthleteEntitlement(athlete)!=='ACTIVE')return null;
+ if (!athlete) return null;
+ const parent = role === 'parent-athlete';
+ if (parent ? !athlete.parent_user_id || evaluateParentEntitlement(athlete) !== 'ACTIVE'
+            : !athlete.athlete_user_id || athlete.parent_user_id || evaluatePrivateAthleteEntitlement(athlete) !== 'ACTIVE') return null;
  const repository=new SupabaseHubRepository(client);
- const bundle=await loadAccountAssignment(athlete,repository);
- if(!bundle||!publishedWeek(bundle.week))return null;
+ const history = targetOverride ? (await accountHistory(athlete,repository)).filter((w:any)=>Date.parse(w.published_at)<=Date.now()) : [];
+ if (week !== undefined && !history.some((w:any)=>w.week_number===week)) return null;
+ const bundle=await loadAccountAssignment(athlete,repository,week);
+ if(!bundle||!publishedWeek(bundle.week)||(targetOverride && !(Date.parse(bundle.week.published_at)<=Date.now())))return null;
  const shaped=shapeBootstrap({role:'athlete',...bundle});
  const toolkits=await repository.assignedToolkits(bundle.programme.id,'athlete_id',athlete.id,false);
  // No email, account IDs, feedback, completions or staff-only notes are returned.
  const {id:_id,school:_school,...programme}=shaped.programme;
- return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete'},programme,exercises:shaped.exercises,toolkits};
+ return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete'},programme,exercises:shaped.exercises,toolkits,history:history.map((w:any)=>w.week_number)};
 }
 // Separate opt-in review actions; existing parent preview remains unchanged.
 async function reviewRequest(request:Request,body:any){
@@ -41,17 +50,17 @@ async function reviewRequest(request:Request,body:any){
  const reply=(status:number,data:any)=>new Response(JSON.stringify(data),{status,headers});
  if(origin&&!['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com'].includes(origin))return reply(403,{error:'Review unavailable'});
  if(origin)Object.assign(headers,{'Access-Control-Allow-Origin':origin});
- const token=request.headers.get('authorization')?.match(/^Bearer ([^\\s]+)$/i)?.[1];
+ const token=bearerToken(request);
  if(!token||!url||!key)return reply(401,{error:'Sign in required'});
  const founderId=Deno.env.get('FOUNDER_REVIEW_USER_ID')||'';
  const review=createFounderReview({founderId,verifyUser:async(t:string)=>{
   const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data,error}=await client.auth.getUser(t);return error?null:data.user;
- },subjects:async()=>{
-  const {data,error}=await adminClient().from('athletes').select('id,display_name,athlete_type,athlete_user_id,parent_user_id,programme_id,access_status,payment_status,access_reason').eq('athlete_type','private').eq('access_status','active');
-  if(error)throw error;
-  return (data||[]).filter(a=>a.athlete_user_id&&!a.parent_user_id&&a.programme_id&&evaluatePrivateAthleteEntitlement(a)==='ACTIVE').map(a=>({key:a.id,internalId:a.id,label:a.display_name||'Athlete',role:'private-athlete',active:true}));
- },loadPublished:async(subject:any)=>loadDashboard(subject.internalId)});
+ },subjects:()=>resolveReviewSubjects(adminClient(),Deno.env.get('FOUNDER_REVIEW_SCOPE')),
+ loadPublished:async(subject:any,week?:number)=>subject.school
+   ? schoolProjection(adminClient(),subject)
+   : loadDashboard(subject.internalId,subject.role,week)});
+
  try{return reply(200,await review(token,body.action==='founder-list'?{action:'list'}:{...body,action:'review'}));}catch{return reply(403,{error:'Review unavailable'});}
 }
 Deno.serve(async request=>{
