@@ -1,6 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.95.0';
 import {makePreviewApi,parentVerifier} from './handler.mjs';
-import {createFounderReview} from '../_shared/founder-review-core.mjs';
+import {createFounderReview,resolveFounderConfig,scopedFounderSubjects} from '../_shared/founder-review-core.mjs';
 import {adminClient} from '../_shared/runtime.ts';
 import {SupabaseHubRepository} from '../_shared/supabase-repository.ts';
 import {loadAccountAssignment,publishedWeek} from '../_shared/account-assignment.ts';
@@ -53,11 +53,12 @@ async function reviewRequest(request:Request,body:any){
  if(origin)Object.assign(headers,{'Access-Control-Allow-Origin':origin});
  const token=bearerToken(request);
  if(!token||!url||!key)return reply(401,{error:'Sign in required'});
- const founderId=Deno.env.get('FOUNDER_REVIEW_USER_ID')||'';
- const review=createFounderReview({founderId,verifyUser:async(t:string)=>{
+ const configuration=resolveFounderConfig((config as {founderReview?:unknown}).founderReview);
+ if(!configuration)return reply(403,{error:'Review unavailable'});
+ const review=createFounderReview({founderId:configuration.founderId,verifyUser:async(t:string)=>{
   const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data,error}=await client.auth.getUser(t);return error?null:data.user;
- },subjects:()=>resolveReviewSubjects(adminClient(),Deno.env.get('FOUNDER_REVIEW_SCOPE')),
+ },subjects:async()=>scopedFounderSubjects(configuration,await resolveReviewSubjects(adminClient(),configuration.scope)),
  loadPublished:async(subject:any,week?:number)=>subject.school
    ? schoolProjection(adminClient(),subject)
    : loadDashboard(subject.internalId,subject.role,week)});
