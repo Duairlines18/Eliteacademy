@@ -2112,7 +2112,9 @@ footer,
 <script src="/hub-delivery/visits.js?v=20261122"></script>
 <link rel="stylesheet" href="/hub-delivery/performance-hub.css?v=20261222-volleyball-review"><script src="/hub-delivery/performance-hub.js?v=20261222-volleyball-review"></script>
 <script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
-<script src="/hub-delivery/founder-parent-400m-preview.js?v=20261222-volleyball-review"></script>
+<link rel="stylesheet" href="/hub-delivery/founder-review.css">
+<script src="/hub-delivery/founder-parent-400m-preview.js?v=20261229-review"></script>
+<script src="/hub-delivery/founder-review.js"></script>
 <link rel="stylesheet" href="/hub-delivery/delivery.css?v=20261122-compact-athlete-demo">
 <link rel="stylesheet" href="/parent-qa/session-card-polish.css">
 <script defer src="/parent-qa/session-card-polish.js"></script>
@@ -5876,6 +5878,27 @@ document.addEventListener('click',function(e){
       hubRenderedRoute=hash;
       window.scrollTo({top:hubScrollPositions.get(hash)||0,behavior:'instant'});
     };
+    if(route==='/founder-review'||s?.mode==='founder-review'){
+      if(route!=='/founder-review'){location.replace('#/hub/founder-review');return;}
+      if(s?.mode!=='founder-review'){
+        renderAccountAccess('parent');
+        root.querySelector('details')?.remove();
+        root.querySelector('[data-role-back]')?.remove();
+        root.querySelector('.hub-login-heading').textContent='Founder Review';
+        root.querySelector('.hub-eyebrow').textContent='DU AIRLINES ELITE ACADEMY';
+        root.querySelector('.hub-login-sub').textContent='Sign in with your QA Preview account.';
+        root.querySelector('#hubAccountLoginForm').dataset.audience='founder-review';
+        return;
+      }
+      const signOut=async()=>{
+        root.replaceChildren();setSession(null);resetHubState();
+        try{await accountClient().auth.signOut({scope:'local'});}finally{await render();}
+      };
+      await window.DuFounderReview.mount({host:root,current:stillCurrent,signOut,
+        auth:accountClient().auth, request:body=>authEdgePost('founder-parent-400m-preview',body,renderStamp),
+        shared:{normalize:normalizeWorkoutSession,standardHtml:weeklyStandard(),routinesHtml:routinesShortcut(),focusHtml:weeklyFocus,trainingSessions,assignedRoutines}});
+      return;
+    }
     if(route==='/login'){renderRoleSelect();window.scrollTo(0,0);return;}
     if(route==='/login/staff'){renderCodeLogin('staff');window.scrollTo(0,0);return;}
     if(route==='/login/athlete'){renderCodeLogin('athlete');window.scrollTo(0,0);return;}
@@ -6133,7 +6156,9 @@ document.addEventListener('click',function(e){
       try{
         const client=accountClient();if(!client)throw new Error('Secure account login is unavailable. Please refresh.');
         const fd=new FormData(form);const {error:authError}=await client.auth.signInWithPassword({email:String(fd.get('email')||'').trim(),password:String(fd.get('password')||'')});
-        if(authError)throw authError;resetHubState();await enterAccount(audience);
+        if(authError)throw authError;resetHubState();
+        if(audience==='founder-review'){setSession({mode:'founder-review'});await render();return;}
+        await enterAccount(audience);
       }catch(err){error.textContent=err.message||'Unable to sign in.';}finally{button.disabled=false;button.textContent=original;}return;
     }
     if(event.target.id==='hubAccountSignupForm'){

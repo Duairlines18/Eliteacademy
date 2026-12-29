@@ -1,0 +1,54 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright');
+(async()=>{
+  const browsers=process.env.FOUNDER_CHROMIUM_PATH?[chromium]:[chromium,webkit];
+  for(const engine of browsers){
+    const browser=await engine.launch({executablePath:engine===chromium?process.env.FOUNDER_CHROMIUM_PATH:undefined});
+    try{
+      for(const width of [390,1440]){
+        const page=await browser.newPage({viewport:{width,height:900}});
+        const errors=[];
+        page.on('pageerror',error=>errors.push(error.message));
+        await page.setContent('<div id="test"></div>');
+        for(const name of ['delivery','performance-hub','founder-parent-400m-preview','founder-review']){
+          await page.addScriptTag({path:'hub-delivery/'+name+'.js'});
+        }
+        await page.evaluate(async()=>{
+          const subjects=['private-athlete','parent-athlete','school-athlete','school-coach','sports-director'].map((role,i)=>({
+            key:String(i),role,label:'Fixture '+i,...(i>=2?{school:'Fixture School'}:{})
+          }));
+          window.calls=[];
+          await DuFounderReview.mount({host:document.querySelector('#test'),current:()=>true,signOut:()=>{},auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+            shared:{normalize:()=>({sections:[]}),standardHtml:'',routinesHtml:'',focusHtml:()=>'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]},
+            request:async message=>{
+              window.calls.push(message);
+              if(message.action==='founder-list')return {readOnly:true,subjects};
+              if(message.action!=='founder-review')throw Error('Unexpected write');
+              return {readOnly:true,role:subjects[Number(message.key)].role,experience:{
+                readOnly:true,contentStatus:'published',programme:{week:1,totalWeeks:1,title:'Fixture programme',sessions:[{id:'test',title:'Published day',day:'Day 1'}]},
+                exercises:[],toolkits:[],attendance:[],roster:[],assignedCoaches:[]
+              }};
+            }});
+        });
+        const labels=['Private Athletes','Parent-managed Athletes','School Athletes','School Coaches','Sports Directors'];
+        const roles=['private','parent','school','coach','director'];
+        for(let i=0;i<labels.length;i++){
+          await page.getByRole('button',{name:labels[i],exact:true}).click();
+          if(i>=2)await page.getByRole('button',{name:'Fixture School'}).click();
+          await page.getByRole('button',{name:'Fixture '+i}).click();
+          await page.locator('.ph-hub[data-role="'+roles[i]+'"]').waitFor();
+          const workout=page.locator('a[href="#/hub/session/test"]').first();
+          await workout.click();
+          await page.getByText('Quick View · read-only').waitFor();
+          assert.equal(await page.evaluate(()=>location.hash),'');
+          await page.getByRole('button',{name:'Founder Review',exact:true}).click();
+        }
+        assert.deepEqual(errors,[]);
+        assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.action==='founder-review').length),5);
+        await page.close();
+        console.log(engine.name()+' '+width+'px: five synthetic role views and workout navigation passed');
+      }
+    }finally{await browser.close();}
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});

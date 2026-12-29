@@ -1,3 +1,6 @@
+export function bearerToken(request){
+  return request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
+}
 // Read-only founder preview: no programme writes and no client-controlled identity.
 const origins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
 export function makePreviewApi({verify,payload,loadDashboard}){
@@ -9,7 +12,7 @@ export function makePreviewApi({verify,payload,loadDashboard}){
   if(origin&&!origins.has(origin))return reply(403,{error:'Request not allowed'});
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(request.method!=='POST')return reply(405,{error:'Method not allowed'});
-  const token=request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
+  const token=bearerToken(request);
   if(!token)return reply(401,{error:'Sign in required'});
   try{
    if(!await verify(token))return reply(403,{error:'Preview access required'});
