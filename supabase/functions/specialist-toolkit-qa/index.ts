@@ -36,11 +36,9 @@ Deno.serve(async request=>{
   if(!sql)throw Error('Preview unavailable');
   return sql.begin('read only',tx=>tx`select event_key,version,athlete_content,coach_content,published_at from public.hub_toolkit_editions where version='2.1.0' and event_key in ('100','200','PLYO') and (published_at is null or published_at<=now()) order by event_key`);
  };
- if(request.method==='POST'){
-  let body;try{body=await request.clone().json()}catch{}
-  if(typeof body?.action==='string'&&body.action.startsWith('editor_')){
-   return createEditorApi({enabled:(privateConfig as {toolkitEditorEnabled?:boolean}).toolkitEditorEnabled===true&&Boolean(sql),verify,store:sql?createEditorStore(sql):null})(request);
-  }
+ // The distinct studio route is selected without parsing any unauthenticated body.
+ if(new URL(request.url).searchParams.get('studio')==='1'){
+  return createEditorApi({enabled:(privateConfig as {toolkitEditorEnabled?:boolean}).toolkitEditorEnabled===true&&Boolean(sql),verify,store:sql?createEditorStore(sql):null})(request);
  }
  return makeQaApi({verify,events,phasePhotos,loadDrafts})(request);
 });
