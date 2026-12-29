@@ -127,7 +127,7 @@
     }
   ],
   "title": "The Du Airlines Story",
-  "lastReviewed": "2026-10-18",
+  "lastReviewed": "2026-12-29",
   "chapters": [
     {
       "id": "the-beginning",
@@ -240,10 +240,10 @@
       "id": "coaching-myself",
       "era": "AFTER TCU · THREE YEARS OF SELF-DIRECTED TRAINING",
       "year": "07",
-      "title": "My own coach.\nA world finalist.",
-      "summary": "For three years, Chenge coached himself on the ground while working full time. He reached three World Championships—and finished seventh at the 2025 World Indoors.",
-      "storyTitle": "The chapter that built the academy",
-      "story": "Without the day-to-day structure of college, Chenge took charge of his own development: studying film, planning sessions and carrying the work through alongside a full-time job. Remote feedback and outside expertise still mattered, but there was no coach beside him directing each session. In Nanjing, that persistence reached a world final: 16.74m and seventh place. The experience now shapes the support he builds for other athletes.",
+      "title": "The office. The runway.\nOne ambition.",
+      "summary": "For three years, Chenge balanced full-time technology recruitment with largely self-directed training. African senior silver. Three World Championships. A world indoor final.",
+      "storyTitle": "The chapter that shaped the Academy",
+      "story": "Before the office opened, he trained. After a full day in recruitment, he returned to the gym or track. Without a coach physically present at every session, Chenge learned to create structure, seek expertise and take ownership of his development. Remote feedback and outside expertise still mattered. In Nanjing, that persistence reached a world final: 16.74m and seventh place. The experience now shapes the support he builds for other athletes.",
       "extra": "The three-year account is Chenge’s recollection. Official records document three later World Championship appearances: Nanjing 2025, Tokyo 2025 and Toruń 2026. His best world-championship placing in that period was seventh indoors at Nanjing.",
       "photos": [
         "self-directed-training",
@@ -253,7 +253,9 @@
         "founder",
         "nanjing-2025",
         "tokyo-2025",
-        "torun-2026"
+        "torun-2026",
+        "energize-2023",
+        "energize-2026"
       ]
     },
     {
@@ -281,9 +283,9 @@
       "era": "2026 · DU AIRLINES ELITE ACADEMY",
       "year": "09",
       "title": "Now the support\ntravels further.",
-      "summary": "The lessons became Du Airlines Elite Academy: clearer training, consistent guidance and a pathway for the next generation. Chenge is building it while continuing his own athletic journey.",
+      "summary": "What he experienced became what he built. Clearer training, consistent guidance and a pathway for the next generation — while his own athletic journey continues.",
       "storyTitle": "The journey becomes a system",
-      "story": "The academy grows directly out of that self-coached chapter. Chenge knew what it meant to have knowledge and ambition, yet still need a clear plan for the day. Du Airlines Elite Academy turns those lessons into structured training, movement guidance and coach support for athletes, schools and clubs in Zimbabwe and the United States. The coaching comes first; the platform helps that support travel.",
+      "story": "Having learned with limited access to specialist coaching, experienced elite collegiate support and later managed much of his own preparation, Chenge understood the value of making expertise accessible. Du Airlines Elite Academy brings those lessons together through structured programmes, coach education and a digital Performance Hub designed to complement existing sporting environments. The ambition is simple: help more athletes develop with clarity, confidence and opportunity.",
       "extra": "His next ambition is the Los Angeles 2028 Olympics. It is a goal he is working toward, not a qualification already earned.",
       "photos": [],
       "sourceIds": [
@@ -529,6 +531,16 @@
       "title": "Founder’s account · Du Airlines career archive · October 2026",
       "type": "founder-account",
       "note": "Personal recollections supplied by Chengetayi Mapaya; not independently verified competition results."
+    },
+    "energize-2023": {
+      "title": "Energize Group · Corporate webinar and dual-career routine · 30 November 2023",
+      "url": "https://www.energizerecruitment.com/blogs/view/mens-mental-health-and-wellbeing-with-chenge",
+      "type": "interview"
+    },
+    "energize-2026": {
+      "title": "Energize Group · Dual-career profile · 19 March 2026",
+      "url": "https://www.energizerecruitment.com/blogs/view/chenge-takes-flight-to-energize-world-athletics-indoor-championships",
+      "type": "interview"
     }
   },
   "overview": [
