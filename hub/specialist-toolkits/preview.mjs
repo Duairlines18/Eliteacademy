@@ -26,7 +26,7 @@ async function load(next){
  }catch(e){if(g===generation)login("Unable to load restricted preview. Please sign in again.")}
 }
 function navigate(next,replace=false){scrolls.set(key(route),window.scrollY);if(assigned){if(!replace)lessonHistory.push(route);route=next;}else{route=next;const state={qa:true,route,role};if(replace)history.replaceState(state,"");else history.pushState(state,"");}render();window.scrollTo(0,scrolls.get(key(route))||0)}
-window.addEventListener("popstate",e=>{if(assigned||!data.length)return;scrolls.set(key(route),window.scrollY);route=e.state?.qa&&e.state.role===role?e.state.route:{event:"",page:"catalogue",resource:""};render();window.scrollTo(0,scrolls.get(key(route))||0)});
+if(!assigned)window.addEventListener("popstate",e=>{if(!data.length)return;scrolls.set(key(route),window.scrollY);route=e.state?.qa&&e.state.role===role?e.state.route:{event:"",page:"catalogue",resource:""};render();window.scrollTo(0,scrolls.get(key(route))||0)});
 function illustration(id){
  const phases={"100":["Start","Build","Run tall","Finish"],"200":["Bend","Build","Straight","Finish"],"400":["Establish","Rhythm","Commit","Finish"],"800":["Start","Settle","Rhythm","Finish"],LJ:["Approach","Take-off","Flight","Land"],TJ:["Approach","Hop","Step","Jump"]}[id]||[];
  const curves={"100":"M12 70 Q48 65 82 37 T162 19 Q236 12 308 31","200":"M15 73 C15 19 60 12 119 24 S240 40 305 21","400":"M17 68 C38 20 109 12 161 24 S281 30 302 54","800":"M12 65 Q50 25 108 36 T210 38 Q270 38 308 20",LJ:"M12 70 L110 70 Q188 -12 292 70",TJ:"M12 70 L65 70 Q100 18 145 70 Q180 30 215 70 Q260 1 306 70"}[id];
