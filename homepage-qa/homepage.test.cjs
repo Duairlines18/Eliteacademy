@@ -53,6 +53,27 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Founder-approved review route (PR #234): reverse only the three exact integration edits.
+// All other HTML bytes still pass through the existing protected baseline checks.
+const founderReviewCentreHunks=[
+  [
+    "<link rel=\"stylesheet\" href=\"/hub-delivery/founder-review.css\">\r\n<script src=\"/hub-delivery/founder-parent-400m-preview.js?v=20261229-review\"></script>\r\n<script src=\"/hub-delivery/founder-review.js\"></script>\r\n",
+    "<script src=\"/hub-delivery/founder-parent-400m-preview.js?v=20261222-volleyball-review\"></script>\r\n"
+  ],
+  [
+    "    if(route==='/founder-review'||s?.mode==='founder-review'){\r\n      if(route!=='/founder-review'){location.replace('#/hub/founder-review');return;}\r\n      if(s?.mode!=='founder-review'){\r\n        renderAccountAccess('parent');\r\n        root.querySelector('details')?.remove();\r\n        root.querySelector('[data-role-back]')?.remove();\r\n        root.querySelector('.hub-login-heading').textContent='Founder Review';\r\n        root.querySelector('.hub-eyebrow').textContent='DU AIRLINES ELITE ACADEMY';\r\n        root.querySelector('.hub-login-sub').textContent='Sign in with your QA Preview account.';\r\n        root.querySelector('#hubAccountLoginForm').dataset.audience='founder-review';\r\n        return;\r\n      }\r\n      const signOut=async()=>{\r\n        root.replaceChildren();setSession(null);resetHubState();\r\n        try{await accountClient().auth.signOut({scope:'local'});}finally{await render();}\r\n      };\r\n      await window.DuFounderReview.mount({host:root,current:stillCurrent,signOut,\r\n        auth:accountClient().auth, request:body=>authEdgePost('founder-parent-400m-preview',body,renderStamp),\r\n        shared:{normalize:normalizeWorkoutSession,standardHtml:weeklyStandard(),routinesHtml:routinesShortcut(),focusHtml:weeklyFocus,trainingSessions,assignedRoutines}});\r\n      return;\r\n    }\r\n",
+    ""
+  ],
+  [
+    "        if(authError)throw authError;resetHubState();\r\n        if(audience==='founder-review'){setSession({mode:'founder-review'});await render();return;}\r\n        await enterAccount(audience);\r\n",
+    "        if(authError)throw authError;resetHubState();await enterAccount(audience);\r\n"
+  ]
+];
+for(const [approved,previous] of founderReviewCentreHunks){
+ assert.equal(currentHtml.split(approved).length,2,'exact Founder Review Centre integration edit');
+ currentHtml=currentHtml.replace(approved,()=>previous);
+}
+
 // Universal Hub v1: reverse only the exact feature-branch integration edits.
 // Verified by byte-for-byte reconstruction of the original main baseline.
 // No broad normalizer, whole-file replacement, or public-home exemption.
