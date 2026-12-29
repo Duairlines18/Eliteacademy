@@ -150,3 +150,18 @@ test('photographs preserve uploaded source bytes and never advertise inflated re
    assert.equal(scroll.top,1000-height-16);
   }
  });
+
+
+test('January founder narrative preserves evidence and connects the speaking catalogue',()=>{
+ const story=fs.readFileSync('my-journey/index.html','utf8');
+ const speaking=fs.readFileSync('school-services/headmasters/index.html','utf8');
+ const data=JSON.parse(fs.readFileSync('my-journey/story.json','utf8'));
+ assert.ok(story.includes("I want to use my career as a bridge for people back home in Zimbabwe."));
+ assert.ok(story.includes('The structure changed. The ambition didn’t.'));
+ assert.ok(data.chapters.find(c=>c.id==='coaching-myself').sourceIds.includes('energize-2026'));
+ assert.ok(data.chapters.find(c=>c.id==='the-next-generation').story.includes('Performance Hub'));
+ for(const message of ["Your starting point is not your ceiling.","Pressure doesn’t have to change your purpose.","Respect excellence without diminishing your own potential.","Progress does not always need an audience.","Talent creates possibility. Structure helps realise it."])assert.ok(speaking.includes(message),message);
+ assert.equal((speaking.match(/class="panel leadership-theme"/g)||[]).length,5);
+ assert.ok(speaking.includes('Energize Group · 2023'));
+ assert.ok(speaking.includes('id="leadership-standard-title"'));
+});
