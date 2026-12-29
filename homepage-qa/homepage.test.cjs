@@ -53,6 +53,14 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Founder-approved V2 asset cache changes: reverse only these two exact URL changes.
+for(const [updated,previous] of [
+ ['href="/hub-delivery/founder-review.css?v=20261229-v2"','href="/hub-delivery/founder-review.css"'],
+ ['src="/hub-delivery/founder-review.js?v=20261229-v2"','src="/hub-delivery/founder-review.js"']
+]){
+ assert.equal(currentHtml.split(updated).length,2,'exact V2 founder asset revision occurs once');
+ currentHtml=currentHtml.replace(updated,previous);
+}
 // Founder-approved review route (PR #234): reverse only the three exact integration edits.
 // All other HTML bytes still pass through the existing protected baseline checks.
 const founderReviewCentreHunks=[
