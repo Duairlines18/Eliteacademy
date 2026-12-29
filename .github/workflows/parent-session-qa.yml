@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'school-services/headmasters/**'
+      - 'homepage-qa/**'
       - 'parent-qa/**'
       - 'parent-setup/**'
       - 'hub-delivery/delivery.css'

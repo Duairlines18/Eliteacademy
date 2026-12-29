@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'school-services/headmasters/**'
+      - 'homepage-qa/**'
       - 'link-previews/**'
       - 'soccer/**'
       - 'club-registration/**'
