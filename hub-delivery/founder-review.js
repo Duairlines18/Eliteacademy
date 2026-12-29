@@ -35,8 +35,29 @@
     }
     function unavailable(){clear();content.append(node('h1','Review unavailable'),button('Try again',load));}
     function home(){
-      clear();content.append(node('small','DU AIRLINES ELITE ACADEMY'),node('h1','Founder Review'),node('h2','Welcome, Coach Du.'),node('p','Select an experience to review.'));
-      for(const [role,[label]] of Object.entries(roles))content.append(button(label,()=>select(role)));
+      clear();
+      const intro=node('section');intro.className='founder-intro';
+      intro.append(node('small','DU AIRLINES ELITE ACADEMY'),node('h1','Founder Review Centre'),node('h2','Welcome, Coach Du.'),node('p','Build once. Configure. Publish. Review. Scale.'));
+      const stats=node('div');stats.className='founder-stats';
+      for(const [value,label] of [[subjects.length,'Authorized experiences'],[new Set(subjects.map(s=>s.role).filter(r=>roles[r])).size,'Active user roles']]){
+        const stat=node('div');stat.append(node('strong',String(value)),node('span',label));stats.append(stat);
+      }
+      intro.append(stats);content.append(intro);
+      const heading=node('h2','Product experience');heading.className='founder-section-title';content.append(heading,node('p','Review published programmes from each authorized perspective.'));
+      const grid=node('div');grid.className='founder-role-grid';
+      const descriptions={'private-athlete':'Individual coaching delivery','parent-athlete':'Parent-managed development','school-athlete':'Institutional athlete experience','school-coach':'Coaching delivery and oversight','sports-director':'Institutional oversight'};
+      for(const [role,[label]] of Object.entries(roles)){
+        const tile=button('',()=>select(role));tile.className='founder-role-tile';tile.setAttribute('aria-label',label);
+        const count=subjects.filter(s=>s.role===role).length;
+        const top=node('span');top.className='founder-tile-top';top.append(node('span',String(count).padStart(2,'0')),node('span','↗'));
+        tile.append(top,node('strong',label),node('span',descriptions[role]));grid.append(tile);
+      }
+      content.append(grid);
+      const libraryTitle=node('h2','Coaching intellectual property');libraryTitle.className='founder-section-title';
+      const library=node('a');library.className='founder-library';library.href='/hub/specialist-toolkits/';
+      const copy=node('div');copy.append(node('small','RESTRICTED FOUNDER PREVIEW'),node('strong','Digital Coaching Toolkits'),node('span','Review athlete and coach editions, draft material and published coaching education.'));
+      library.append(copy,node('span','↗'));content.append(libraryTitle,library);
+      const note=node('p','Experience reviews and toolkit previews remain read-only. Editing and publication require separately authorized controls.');note.className='founder-note';content.append(note);
     }
     function select(role,school){
       clear();content.append(button('← All experiences',load),node('h1',school||roles[role][0]));
