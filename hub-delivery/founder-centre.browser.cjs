@@ -200,7 +200,7 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
             calls.push(message);
             if(message.action==='founder-list')return {readOnly:true,subjects};
             if(message.action!=='founder-review'||message.key!==parent.key)throw Error('Unexpected review or mutation');
-            return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:13,totalWeeks:13,sport:'Volleyball',sessions:[1,2,3].map(i=>({id:'test-'+i,title:'Movement '+i,day:'Day '+i}))},athlete:{assessments:[{metric:'standing_vertical',value:18,baseline:16,unit:'in',date:'2026-10-29'}]},exercises:[],toolkits:[]}};
+            return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',previewCandidate:true,programme:{week:13,totalWeeks:13,sport:'Volleyball',sessions:[1,2,3].map(i=>({id:'test-'+i,title:'Movement '+i,day:'Day '+i}))},athlete:{assessments:[{metric:'standing_vertical',value:18,baseline:16,unit:'in',date:'2026-10-29'}]},exercises:[],toolkits:[]}};
           };
           active=other;
           assert(await DuFounderReview.qaDefault({auth,request,current})===null&&calls.length===0,'ordinary account never requests founder data');
