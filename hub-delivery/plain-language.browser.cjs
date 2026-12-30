@@ -48,7 +48,7 @@ const {chromium}=require('playwright');
   }
   if(audience==='parent'){
    await page.getByRole('button',{name:'Full-screen demos',exact:true}).click();
-   const presenter=page.getByRole('dialog',{name:'Exercise demos'});
+   const presenter=page.getByRole('dialog',{name:'Present workout',exact:true});
    await presenter.getByRole('button',{name:'Next',exact:true}).click();
    await presenter.getByRole('heading',{name:'Split Squat'}).waitFor();
    ok((await presenter.innerText()).includes('2 × 8/leg'),`parent/${width}: full-screen dose preserved`);
