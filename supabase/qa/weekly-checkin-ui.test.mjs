@@ -4,6 +4,7 @@ const {JSDOM}=await import(pathToFileURL(process.env.JSDOM_MODULE||'/tmp/du-chec
 import {createCheckinFixture} from './weekly-checkin-fixture.mjs';
 import {handleParentRequest} from '../functions/_shared/parent-handler.ts';
 import {handlePrivateAthleteRequest} from '../functions/_shared/private-athlete-handler.ts';
+import {handleWeeklyCheckinAdmin} from '../functions/_shared/weekly-checkin-admin-handler.ts';
 const code=fs.readFileSync(new URL('../../hub-delivery/weekly-checkins.js',import.meta.url),'utf8');
 for(const audience of ['parent','private-athlete'])test(`${audience}: entry UI uses real handler/validation/SQL saves, conditional fields, retry, amendment and hold`,async()=>{
  const {db,scalar,ids}=await createCheckinFixture();
@@ -27,6 +28,13 @@ for(const audience of ['parent','private-athlete'])test(`${audience}: entry UI u
  choose('incompleteReason','school');fill('note','A saved note');
  fail=true;await root.querySelector('form').onsubmit({preventDefault(){}});assert.match(root.querySelector('[data-wc-error]').textContent,/unavailable/);assert.equal(root.querySelector('[name=note]').value,'A saved note');const sub=sent.at(-1).submissionId;
  fail=false;await root.querySelector('form').onsubmit({preventDefault(){}});assert.equal(sent.at(-1).submissionId,sub);assert.equal(ready,1);assert.equal(await scalar('select count(*)::int from feedback'),1);if(audience==='parent'){assert.equal(await scalar("select payload->>'duration' from feedback"),'30to45');assert.equal(await scalar("select payload->>'enjoyment' from feedback"),'yes');assert.equal(await scalar("select payload->>'favorite' from feedback"),'jumping');}
+ if(audience==='parent'){
+   // Read the stored response through the actual admin handler using disposable SQL-backed ports.
+   const adminRepo={isCheckinAdmin:async actor=>scalar('select exists(select 1 from admin_profiles where user_id=$1)',[actor]),checkinAdminOverview:async()=>scalar("select jsonb_build_object('requirements',jsonb_agg(jsonb_build_object('feedback',jsonb_build_object('payload',f.payload),'revision',r.revision))) from weekly_checkin_requirements r join feedback f on f.id=r.feedback_id")};
+   const adminRequest=actor=>handleWeeklyCheckinAdmin(new Request('https://example.invalid',{method:'POST',headers:{origin:'https://duairlineseliteacademy.com'},body:JSON.stringify({action:'list'})}),{verifyUser:async()=>({id:actor}),repository:adminRepo});
+   for(const actor of [ids.parent,ids.other])assert.equal((await adminRequest(actor)).status,403);
+   const result=await adminRequest(ids.admin);assert.equal(result.status,200);const overview=await result.json();assert.equal(overview.requirements.length,1);assert.equal(overview.requirements[0].feedback.payload.duration,'30to45');assert.equal(overview.requirements[0].feedback.payload.enjoyment,'yes');assert.equal(overview.requirements[0].feedback.payload.favorite,'jumping');
+ }
  w.location.hash='#/hub/feedback';assert.equal(await ui.guard('/feedback'),true);root.querySelector('[data-wc-amend]').click();assert.equal(root.querySelector('[name=note]').value,'A saved note');if(audience==='parent')assert.ok(root.querySelector('[name=favorite][value=jumping]').checked);
  choose('recovery','unwell');fill('symptoms','Ankle tightness');choose('painApplicable','yes');fill('severity',audience==='parent'?'unknown':'4');choose('movement',audience==='parent'?'unknown':'unsure');
  await root.querySelector('form').onsubmit({preventDefault(){}});w.location.hash='#/hub/athlete';await ui.guard('/athlete');assert.match(root.textContent,/Coach Du needs to review this/);assert.equal(await scalar('select count(*)::int from weekly_checkin_holds where released_at is null'),1);assert.equal(await scalar("select count(*)::int from feedback_revision_events where operation='UPDATE'"),1);
