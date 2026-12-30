@@ -15,7 +15,8 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         await page.addStyleTag({content:'html,body{margin:0}.hub-wrap{width:min(68rem,calc(100% - 2rem));margin-inline:auto}.hub-main{padding:2rem 0}.hub-shell{min-height:100vh}'});
         await page.addStyleTag({path:'hub-delivery/performance-hub.css'});
         await page.addStyleTag({path:'hub-delivery/founder-review.css'});
-        for(const name of ['delivery','premium-v2','performance-hub','founder-parent-400m-preview','founder-review']){
+        await page.addStyleTag({path:'hub-delivery/weekly-checkins.css'});
+        for(const name of ['delivery','weekly-checkins','premium-v2','performance-hub','founder-parent-400m-preview','founder-review']){
           await page.addScriptTag({path:'hub-delivery/'+name+'.js'});
         }
         await installWorkoutUI(page);
