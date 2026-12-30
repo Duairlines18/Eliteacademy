@@ -2114,7 +2114,7 @@ footer,
 <script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
 <link rel="stylesheet" href="/hub-delivery/founder-review.css?v=20261230-founder-parity">
 <script src="/hub-delivery/founder-parent-400m-preview.js?v=20261230-parent-v1"></script>
-<script src="/hub-delivery/founder-review.js?v=20261230-founder-parity"></script>
+<script src="/hub-delivery/founder-review.js?v=20261230-parent-v1"></script>
 <link rel="stylesheet" href="/hub-delivery/delivery.css?v=20261122-compact-athlete-demo">
 <link rel="stylesheet" href="/parent-qa/session-card-polish.css">
 <script defer src="/parent-qa/session-card-polish.js"></script>
@@ -4635,7 +4635,7 @@ document.addEventListener('click',function(e){
     const content=lines.map(escapeHtml).join('<br>');
     return demoOpen===null
       ? '<p class="hub-parent-session-notes">'+content+'</p>'
-      : '<details class="hub-parent-session-notes"'+(demoOpen?' open':'')+'><summary>Session notes</summary><p>'+content+'</p></details>';
+      : '<details class="hub-parent-session-notes"'+(demoOpen?' open':'')+'><summary>Coach guidance</summary><p>'+content+'</p></details>';
   }
   function athleteDemo(){const p=programme()||{};const displayName=HUB_STATE.athlete?.displayName||HUB_STATE.viewer?.firstName||'Athlete';return {displayName,school:p.school||HUB_STATE.cohort?.name||'',programme:p.title||'',week:p.week||1,totalWeeks:p.totalWeeks||10,weeklyObjective:p.weeklyObjective||'',coachNotes:p.personalNote||p.athleteEducation||'Follow the current week exactly as prescribed and contact Coach Du if anything needs adjusting.',nextFeedback:Math.min(p.totalWeeks||10,(p.week||1)+1),sessions:Array.isArray(p.sessions)?p.sessions.map(s=>s.id):[]};}
   function makeSubmissionId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():('fb-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));}
@@ -5075,7 +5075,7 @@ document.addEventListener('click',function(e){
     return schoolAthleteDelivery(sections,sessionData,'quick',{parent:true,refinedParent,omitSessionNotes,completion:item=>compactCompletionButton(sessionData.id,item),afterSection:playlistFor,referenceRows:card});
   }
 
-  function renderWorkoutExperience(sessionData){if(session()?.role==='staff'&&isSchoolReferenceViewer())return staffAllGroupsExperience(sessionData);const workout=normalizeWorkoutSession(sessionData,EXERCISES,{...programme(),separateWarmups:true});if(requiresGroupSelection(workout))return groupPicker()+'<div class="hub-empty-state"><strong>Choose your training group first.</strong><br>Your group controls the dosage shown in this workout.</div>';const sections=visibleNormalizedSections(workout),refined=refinedParentProgramme(),items=flattenedWorkoutItems(refined?DuHubDelivery.parentWorkoutParts(sections).workout:sections),readOnly=session()?.role==='staff';if(!items.length)return groupPicker()+'<div class="hub-empty-state">This session is being prepared.</div>';if((HUB_STATE.audience==='parent'||privateSelfServeViewer())&&session()?.role!=='staff'){
+  function renderWorkoutExperience(sessionData){if(session()?.role==='staff'&&isSchoolReferenceViewer())return staffAllGroupsExperience(sessionData);const workout=normalizeWorkoutSession(sessionData,EXERCISES,{...programme(),separateWarmups:true});if(requiresGroupSelection(workout))return groupPicker()+'<div class="hub-empty-state"><strong>Choose your training group first.</strong><br>Your group controls the dosage shown in this workout.</div>';const sections=visibleNormalizedSections(workout),refined=refinedParentProgramme(),items=flattenedWorkoutItems(refined?DuHubDelivery.parentWorkoutParts(sections).workout:sections),readOnly=session()?.role==='staff';if(!items.length)return groupPicker()+(refined?renderParentSessionNotes([sessionData.watch,sessionData.athleteNote,...DuHubDelivery.parentWorkoutParts(sections).guidance],false):'')+'<div class="hub-empty-state">This session is being prepared.</div>';if((HUB_STATE.audience==='parent'||privateSelfServeViewer())&&session()?.role!=='staff'){
       const completed=items.filter(item=>isWorkoutComplete(workout.id,item.key)).length;
       const percent=Math.round(100*completed/items.length);
       const privateDay=HUB_STATE.audience==='private-athlete'&&session()?.role==='athlete'&&!assignedRoutines().includes(sessionData);
