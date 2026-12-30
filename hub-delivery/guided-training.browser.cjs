@@ -35,7 +35,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
   if(finalParentWorkout)for(const previous of otherDays)for(const key of ['p:1:8:STR02','p:1:9:PLY01','p:1:10:MOB99']){
    completions.set(previous.id+'|'+key,{sessionKey:previous.id,itemKey:key,completed:true});
   }
-  const requirement={id:'test-final-checkin',kind:'end',calendar_weekly:true,week_number:9,period_start:'2026-11-15',due_date:'2026-11-22',revision:0};
+  const requirement={id:'test-final-checkin',kind:'end',calendar_weekly:true,week_number:9,period_start:'2026-11-16',due_date:'2026-11-22',revision:0};
   await page.route('**/*',async route=>{
    const req=route.request(),url=req.url();if(url.startsWith(base))return route.continue();
    if(url.startsWith('https://www.youtube-nocookie.com/embed/'))return route.fulfill({contentType:'text/html',body:'<title>Test video</title>'});
@@ -46,8 +46,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
     openedEndCheckin=true;
    }
    if(['checkin-state','open-end-checkin'].includes(body.action)){
-    const due=openedEndCheckin?[requirement]:[];
-    return route.fulfill({json:{checkins:{enabled:finalParentWorkout,held:false,requirements:due,due}}});
+    return route.fulfill({json:{checkins:{enabled:finalParentWorkout,held:false,today:'2026-11-18',requirements:finalParentWorkout?[requirement]:[],due:[]}}});
    }
    if(body.action==='profile')data={onboardingComplete:true,onboarding:{sportPathway:'Track',primaryGoals:['Core'],trainingEnvironment:'Home',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Approved\nCurrent pain / injury / restriction: Follow approved restrictions\nPrevious significant injuries: Coach aware'}};
    if(body.action==='bootstrap')data={performanceHubPilot:!parent||sharedParent,toolkits:who==='parent-demo'?[{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}]:parent||expandedPrivate?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]},{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
@@ -409,14 +408,18 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok(await dialog.getByText('Keep the movement slow and controlled.',{exact:false}).isVisible(),'exercise without a demo retains instructions');
    ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),'parent full-screen controls fit viewport');
    await mark.click();
+   await dialog.getByRole('button',{name:'Undo complete',exact:true}).waitFor();
+   await dialog.getByRole('button',{name:'Close',exact:true}).click();
+   await main.getByText('Workout Complete',{exact:false}).first().waitFor();
+   const feedbackLink=main.getByRole('link',{name:'Send feedback →',exact:true});
+   ok(await feedbackLink.isVisible(),'Quick View retains the feedback link');
    if(finalParentWorkout){
+    ok(!openedEndCheckin,'final movement does not automatically open parent check-in');
+    ok(await page.locator('#mandatoryCheckinForm').count()===0,'no compulsory parent form');
+    await feedbackLink.click();
+    await page.locator('[data-wc-open-parent]').click();
     await page.locator('#mandatoryCheckinForm').waitFor();
-    ok(openedEndCheckin,'final movement opens the due parent check-in');
-   }else{
-    await dialog.getByRole('button',{name:'Undo complete',exact:true}).waitFor();
-    await dialog.getByRole('button',{name:'Close',exact:true}).click();
-    await main.getByText('Workout Complete',{exact:false}).first().waitFor();
-    ok(await main.getByRole('link',{name:'Send feedback →',exact:true}).isVisible(),'Quick View retains the feedback link');
+    ok(!openedEndCheckin,'parent opens the form manually without automatic end-checkin action');
    }
    ok(errors.length===0,errors.join('\n'));
    await context.close();

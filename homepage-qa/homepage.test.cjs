@@ -53,6 +53,8 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Parent reports are explicitly opened by the parent, not the workout completion event.
+{const next="    if(!CHECKIN_UI.enabled||session()?.audience==='parent')return;",old="    if(!CHECKIN_UI.enabled)return;";assert.equal(currentHtml.split(next).length,2,'exact parent manual check-in change');currentHtml=currentHtml.replace(next,()=>old);}
 // Reverse exactly the approved feedback asset cache changes; preserve all earlier guards.
 for(const [next,old] of [["weekly-checkins.css?v=20261230-parent-emoji","weekly-checkins.css?v=20261112-dark"],["weekly-checkins.js?v=20261230-parent-emoji","weekly-checkins.js?v=20261115-navigation"],["founder-parent-400m-preview.js?v=20261230-parent-emoji","founder-parent-400m-preview.js?v=20261230-founder-parity"]]){assert.equal(currentHtml.split(next).length,2,'exact feedback asset revision');currentHtml=currentHtml.replace(next,()=>old);}
 // Exact Founder full-width parity cache revisions; all prior HTML guards remain in force.

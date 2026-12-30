@@ -5540,7 +5540,7 @@ document.addEventListener('click',function(e){
   function renderProgrammeNotes(){const p=programme();root.innerHTML=shell(pageHead('Programme Notes',p.title,'Short programme context for staff.','#/hub/staff')+'<div class="hub-note-card"><h3>Programme Intent</h3><p>'+escapeHtml(p.programmeNotes)+'</p></div><div class="hub-objective"><strong>Coach Guidance</strong><span>'+escapeHtml(p.coachGuidance)+'</span></div>','notes');}
 
   function maybeOpenWorkoutEndCheckin(){
-    if(!CHECKIN_UI.enabled)return;
+    if(!CHECKIN_UI.enabled||session()?.audience==='parent')return;
     const training=DuHubDelivery.overview(programme()).training;
     const allFinished=training.length&&training.every(day=>{
       const sections=visibleNormalizedSections(normalizeWorkoutSession(day,EXERCISES,{...programme(),separateWarmups:true}));
