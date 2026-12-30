@@ -47,7 +47,10 @@ async function loadDashboard(targetOverride?:string, role="private-athlete", wee
  const draftMap=(config as {qaPreviewAssessments?:Record<string,unknown>}).qaPreviewAssessments;
  const draft=targetOverride&&parent&&draftMap?draftMap[target]:undefined;
  const currentAssessments=shapeVerifiedAssessments(athlete.personal_bests);
- const previewAssessments=Array.isArray(draft)?shapeVerifiedAssessments({verified_assessments:draft.map(row=>({...row,published:true}))}):[];
+ const previewAssessments=Array.isArray(draft)?shapeVerifiedAssessments({verified_assessments:draft.map(row=>({...row,published:true}))}).map(row=>{
+  const baseline=draft.filter(item=>item?.metric===row.metric&&item.unit===row.unit&&item.value===row.baseline&&item.status==='verified'&&item.source==='coach_assessment'&&typeof item.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.date)&&item.date<row.date&&Number.isFinite(Date.parse(item.date))&&new Date(item.date).toISOString().slice(0,10)===item.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  return {...row,...(baseline?{baselineDate:baseline.date}:{})};
+ }):[];
  const assessments=[...previewAssessments,...currentAssessments.filter(row=>!previewAssessments.some(item=>item.metric===row.metric))];
  return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete',...(parent&&/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments}:{})},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number)} : {})};
 }
