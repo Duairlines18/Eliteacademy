@@ -187,7 +187,7 @@ async function mount({main,load,isCurrent}){
    const tiles=make(d,'div',undefined,'qa14-progress-tiles'),cards=make(d,'div',undefined,'qa14-progress-cards');
    const rows=Array.isArray(data.athlete?.assessments)?data.athlete.assessments:[];
    for(const [metric,label] of [['three_step_vertical','Three-step vertical'],['broad_jump','Broad jump'],['standing_vertical','Standing vertical']]){
-    const result=rows.find(row=>row?.metric===metric&&Number.isFinite(row.value)&&row.value>0&&['in','cm','m'].includes(row.unit)&&typeof row.date==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(row.date));
+    const result=rows.find(row=>row?.metric===metric&&Number.isFinite(row.value)&&row.value>0&&['in','cm','m'].includes(row.unit)&&typeof row.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.date));
     const baseline=result&&Number.isFinite(result.baseline)&&result.baseline>0?result.baseline:null;
     const change=baseline===null?null:(result.value-baseline)/baseline*100;
     const pct=change===null?'—':(change>0?'+':'')+change.toFixed(1)+'%';
