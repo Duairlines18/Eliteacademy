@@ -5,7 +5,7 @@
 .founder-centre button:focus-visible{outline:3px solid #186041;outline-offset:2px}
 .founder-bar button,.founder-content>button,.founder-content>details button{font:inherit;color:#164c34;background:#fff;border:1px solid #cbdad0;border-radius:.55rem;padding:.7rem 1rem;cursor:pointer}
 .founder-content>button{display:block;width:100%;margin:.65rem 0;text-align:left;min-height:3rem}
-.founder-content h1{font-size:clamp(2rem,5vw,3.25rem);line-height:1.1}
+.founder-content>h1{font-size:clamp(2rem,5vw,3.25rem);line-height:1.1}
 .founder-content>small{color:#285d43;letter-spacing:.1em;font-weight:700}
 
 /* Founder-only product acceptance surface; shared Hub role styles remain untouched. */
@@ -71,3 +71,12 @@
 [data-founder-shared-preview] .qa14-bar-start{height:100%;background:#91b59b;border-radius:1rem}
 [data-founder-shared-preview] .qa14-bar-now{height:100%;background:#163e2d;border-radius:1rem}
 [data-founder-shared-preview] .qa14-session-note{font-size:.85rem;line-height:1.5;color:var(--hub-muted,#53685a);margin:.8rem 0}
+
+/* Review chrome is separate from the real role shell; the same hub-wrap sets the content gutter. */
+.founder-centre[data-experience-open="true"] .founder-bar{position:relative;width:100%;max-width:none;padding:.5rem clamp(.75rem,3vw,1.5rem);min-height:44px;flex-wrap:wrap}
+.founder-centre[data-experience-open="true"] .founder-content{width:100%;max-width:none;margin:0;padding:0}
+.founder-experience-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.5rem clamp(.75rem,3vw,1.5rem);background:#fff;border-bottom:1px solid #d7e1da;color:#172c21}
+.founder-experience-nav button{font:inherit;font-size:.85rem;color:#164c34;background:#fff;border:1px solid #cbdad0;border-radius:.55rem;padding:.45rem .7rem;min-height:44px;cursor:pointer}
+.founder-experience-nav small{font-size:.78rem;overflow-wrap:anywhere;min-width:0}
+.founder-centre[data-experience-open="true"] .founder-content>.hub-shell{width:100%;min-width:0;margin:0;border:0;border-radius:0}
+.founder-experience-extras{margin:1rem 0;padding:1rem;border-top:1px solid var(--hub-line,#d7e1da)}
