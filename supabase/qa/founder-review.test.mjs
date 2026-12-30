@@ -33,3 +33,10 @@ test('school review rejects missing and future publications before secondary rea
     await assert.rejects(readSchoolDashboard(repository,{session:{cohort_id:'cohort'}},Date.now()),/prepar/i);
   }
 });
+
+test('school historical review uses cohort-scoped week loader and rejects future publication',async()=>{
+  const calls=[];
+  const repository={loadCurrentProgramme:async()=>{throw Error('wrong loader');},loadProgrammeWeek:async(id,week)=>{calls.push([id,week]);return {cohort:{id},programme:{id:'prog'},week:{status:'live',verification_status:'verified',published_at:'2099-01-01'}};}};
+  await assert.rejects(readSchoolDashboard(repository,{session:{cohort_id:'fixture'}},Date.now(),1),/prepar/i);
+  assert.deepEqual(calls,[['fixture',1]]);
+});

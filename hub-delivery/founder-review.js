@@ -105,9 +105,14 @@
         }
         const navigation=node('div');navigation.className='founder-experience-nav';
         navigation.append(button('← '+roles[subject.role][0],()=>select(subject.role,subject.school)),node('small',[subject.school,subject.label].filter(Boolean).join(' · ')));
+        if(Array.isArray(data.publishedWeeks))navigation.append(node('small','Published · Week '+p.week+(Number(p.week)===Number(data.currentWeek)?' · Current':' · Review')));
+        const openWeek=number=>{
+          if(!Number.isSafeInteger(number)||!data.publishedWeeks?.includes(number))return;
+          return open(subject,number===Number(data.currentWeek)?undefined:number);
+        };
         shell.dataset.experienceOpen='true';content.replaceChildren(navigation,frame);
         const metrics=[['Active athletes',data.roster?.length],['Assigned coaching staff',data.assignedCoaches?.length],['Programme weeks',p.totalWeeks]];
-        await root.Du400Preview.mountShared({...shared,main:experience,isCurrent:()=>alive(id),review:{data,role,qaDefault:defaultPreview===true,school:subject.school,label:subject.label,canCopy:['coach','private','school'].includes(role),metrics}});
+        await root.Du400Preview.mountShared({...shared,main:experience,isCurrent:()=>alive(id),review:{data,role,qaDefault:defaultPreview===true,school:subject.school,label:subject.label,canCopy:['coach','private','school'].includes(role),metrics,openWeek}});
         if(!alive(id))return;
         const reviewExtras=node('aside');reviewExtras.className='founder-experience-extras';
         if(role==='coach'||role==='director'){
@@ -118,9 +123,12 @@
           reviewExtras.append(details);
           if(role==='director')reviewExtras.append(node('p','Assigned coaches · '+(data.assignedCoaches||[]).join(', ')),node('p','Recorded exercise completions · '+(data.completionCount??'Unavailable')));
         }
-        if(data.history?.length){
+        if(data.publishedWeeks?.length||data.history?.length){
           const history=node('details');history.append(node('summary','Published programme history'));
-          for(const number of data.history)history.append(button('Week '+number,()=>open(subject,number)));
+          for(const number of data.publishedWeeks||data.history){
+            if(Number(number)===Number(p.week))continue;
+            history.append(button('Week '+number+(number===data.currentWeek?' · Current':''),()=>data.publishedWeeks?openWeek(number):open(subject,number)));
+          }
           reviewExtras.append(history);
         }
         if(reviewExtras.children.length)wrap.append(reviewExtras);

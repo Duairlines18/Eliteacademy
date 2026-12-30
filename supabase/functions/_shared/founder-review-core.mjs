@@ -40,7 +40,7 @@ export function createFounderReview({verifyUser,founderId,subjects,loadPublished
   if(request.action!=='review'||Object.keys(request).some(k=>!['action','key','week'].includes(k))||typeof request.key!=='string')return deny();
   const subject=eligible.find(s=>s.key===request.key);
   if(!subject)return deny();
-  if ('week' in request && (subject.school || !Number.isSafeInteger(request.week) || request.week<1)) return deny();
+  if ('week' in request && (!Number.isSafeInteger(request.week) || request.week<1)) return deny();
   const data=await loadPublished(subject,request.week);
   if(!data||data.contentStatus!=='published'||data.readOnly!==true)return deny();
   return {readOnly:true,role:subject.role,experience:data};

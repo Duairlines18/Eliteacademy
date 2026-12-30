@@ -33,7 +33,7 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
               if(message.key==='5')return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:13,totalWeeks:13,sport:'Volleyball',title:'Fixture volleyball',weeklyObjective:'Redundant weekly focus',sessions:[{id:'volleyball',title:'Day 1 — Movement',day:'Day 1',requirement:'Mandatory',prescriptions:[{sectionTitle:'My Du Airlines Warm-Up'}]}]},athlete:{assessments:[{metric:'standing_vertical',value:20,unit:'in',date:'2026-09-21',baseline:18}]},exercises:[],toolkits:[]}};
               if(message.key==='6')return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:14,totalWeeks:16,sport:'Volleyball',title:'Andria Torres — Volleyball Development',sessions:[0,1,2].map(i=>({id:'published-'+i,title:'Published day '+i,day:'Day '+(i+1)}))},athlete:{assessments:[{metric:'three_step_vertical',value:18,baseline:16,unit:'in',date:'2026-12-20'}]},exercises:[],toolkits:[]}};
               return {readOnly:true,role:subjects[Number(message.key)].role,experience:{
-                readOnly:true,contentStatus:'published',programme:{week:1,totalWeeks:1,title:'Fixture programme',sessions:[{id:'test',title:'Published day',day:'Day 1'}]},
+                readOnly:true,contentStatus:'published',currentWeek:2,publishedWeeks:[1,2],programme:{week:message.week||2,totalWeeks:3,title:'Fixture programme',sessions:[{id:'test',title:message.week===1?'Historical published day':'Published day',day:'Day 1'}]},
                 exercises:[],toolkits:[],attendance:[],roster:[],assignedCoaches:[],schoolBrandContext:subjects[Number(message.key)].school?{id:'3e456205-257e-4954-a5cd-1eb163599bb3'}:undefined
               }};
             }});
@@ -57,6 +57,13 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
             assert.equal(await page.locator('.du-school-identity').count(),1);
             assert.equal(await page.locator('.du-school-identity').evaluate(el=>{const template=document.createElement('template');template.innerHTML=DuPremiumV2.schoolBanner(DuPremiumV2.schoolBrand({id:'3e456205-257e-4954-a5cd-1eb163599bb3'}));return el.isEqualNode(template.content.firstElementChild);}),true,'exact shared crest and banner');
           }
+          await page.locator('.ph-weeks').getByRole('link',{name:'W1',exact:true}).click();
+          await page.locator('.ph-weeks [aria-current="page"]').filter({hasText:/^W1$/}).waitFor();
+          await page.getByText('Historical published day',{exact:false}).first().waitFor();
+          await page.locator('.ph-weeks').getByRole('link',{name:'W2',exact:true}).click();
+          await page.locator('.ph-weeks [aria-current="page"]').filter({hasText:/^W2$/}).waitFor();
+          await page.locator('.ph-weeks').getByRole('button',{name:'W3 — unavailable'}).click();
+          await page.getByText('Week 3 is not available yet.',{exact:false}).waitFor();
           const workout=page.locator('a[href="#/hub/session/test"]').first();
           await workout.click();
           await page.getByText('Quick View · read-only').waitFor();
@@ -155,7 +162,7 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         assert.equal(await page.locator('.hub-athlete-one-sheet').getByText('Fixture hip rotation',{exact:true}).count(),0);
         assert.equal(await page.locator('.hub-athlete-one-sheet').getByText('Fixture ankle rock',{exact:true}).count(),1);
         assert.deepEqual(errors,[]);
-        assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.action==='founder-review').length),6);
+        assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.action==='founder-review').length),16);
         // Published parent review uses the live renderer, not the candidate or legacy progress list.
         await page.getByRole('button',{name:'Founder Review',exact:true}).click();
         await page.getByRole('button',{name:'Parent-managed Athletes',exact:true}).click();
@@ -191,7 +198,7 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
             calls.push(message);
             if(message.action==='founder-list')return {readOnly:true,subjects};
             if(message.action!=='founder-review'||message.key!==parent.key)throw Error('Unexpected review or mutation');
-            return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:13,totalWeeks:13,sport:'Volleyball',sessions:[1,2,3].map(i=>({id:'test-'+i,title:'Movement '+i,day:'Day '+i}))},athlete:{assessments:[{metric:'standing_vertical',value:18,baseline:16,unit:'in',date:'2026-10-29'}]},exercises:[],toolkits:[]}};
+            return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',previewCandidate:true,programme:{week:13,totalWeeks:13,sport:'Volleyball',sessions:[1,2,3].map(i=>({id:'test-'+i,title:'Movement '+i,day:'Day '+i}))},athlete:{assessments:[{metric:'standing_vertical',value:18,baseline:16,unit:'in',date:'2026-10-29'}]},exercises:[],toolkits:[]}};
           };
           active=other;
           assert(await DuFounderReview.qaDefault({auth,request,current})===null&&calls.length===0,'ordinary account never requests founder data');
