@@ -59,15 +59,17 @@ export async function schoolProjection(client:any,subject:any,week?:number) {
   const repository=new SupabaseHubRepository(client);
   const institution=await institutionalAccess(repository,subject.cohort,subject.identity);
   const now=Date.now(),currentWeek=Number(subject.cohort.current_week);
-  const history=(await repository.listPublishedWeeks(subject.cohort.id)).filter((w:any)=>Date.parse(w.published_at)<=now);
+  const history=(await repository.listPublishedWeeks(subject.cohort.id)).filter((w:any)=>Date.parse(w.published_at)<=now&&(!institution||institution.weeks.some((entry:any)=>entry.number===w.week_number)));
   if(week!==undefined&&week!==currentWeek&&!history.some((w:any)=>w.week_number===week))return null;
   const data=await readSchoolDashboard(repository,{...subject.identity,session:subject.session,institution},now,week===currentWeek?undefined:week);
   if (!data.performanceHubPilot || data.contentStatus!=='published') return null;
+  const currentBundle=Number(data.programme.week)===currentWeek?null:await repository.loadCurrentProgramme(subject.cohort.id);
+  const currentPublished=Number(data.programme.week)===currentWeek||Boolean(currentBundle?.week&&Date.parse(currentBundle.week.published_at)<=now&&currentBundle.week.verification_status==='verified'&&['live','completed'].includes(currentBundle.week.status)&&(!institution||institution.weeks.some((entry:any)=>entry.number===currentWeek)));
   const roster = new Map((data.roster||[]).map((a:any)=>[a.id,a.display_name]));
   const attendance = subject.identity.staff ? (await repository.readSchoolAttendance(subject.cohort.id,data.programme.id,data.programme.week))
     .filter((r:any)=>roster.has(r.athlete_id)).map((r:any)=>({name:roster.get(r.athlete_id),day:'Day '+r.session_number,status:r.status})) : [];
   return {formTier:data.athlete?.formTier,attendance,readOnly:true,contentStatus:'published',programme:data.programme,exercises:data.exercises,
-    currentWeek,history:history.map((w:any)=>w.week_number),publishedWeeks:[...new Set([currentWeek,...history.map((w:any)=>w.week_number)])].filter(Number.isSafeInteger).sort((a,b)=>a-b),
+    currentWeek,history:history.map((w:any)=>w.week_number),publishedWeeks:[...new Set([...(currentPublished?[currentWeek]:[]),...history.map((w:any)=>w.week_number)])].filter(Number.isSafeInteger).sort((a,b)=>a-b),
     toolkits:data.toolkits,branding:data.institutionalBrand,schoolBrandContext:{id:subject.cohort.id,organizationId:subject.cohort.organization_id},roster:data.roster?.map((a:any)=>({display_name:a.display_name})),
     assignedCoaches:data.assignedCoaches,completionCount:data.completionSummary?.reduce((n:number,a:any)=>n+Number(a.recordedItems||0),0)};
 }

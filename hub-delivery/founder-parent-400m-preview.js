@@ -106,7 +106,7 @@ async function mount({main,load,isCurrent}){
   }
   if(!isCurrent()||!main.isConnected||main.querySelector('[data-founder-shared-preview]')||data?.readOnly!==true||data?.contentStatus!=='published'||!Array.isArray(data.programme?.sessions)||!Array.isArray(data.exercises)||!Array.isArray(data.toolkits))return;
   const d=main.ownerDocument,shell=main.closest('.hub-shell');
-  const original=data; const candidate=review?.qaDefault===true&&!Array.isArray(data.publishedWeeks)&&review.role==='parent'&&/^volleyball$/i.test(String(data.programme.sport||'').trim())&&Number(data.programme.week)===13&&data.programme.sessions.length>=3; let p=candidate?qaCandidate(data.programme):data.programme;
+  const original=data; const candidate=review?.qaDefault===true&&data.previewCandidate===true&&review.role==='parent'&&/^volleyball$/i.test(String(data.programme.sport||'').trim())&&Number(data.programme.week)===13&&data.programme.sessions.length>=3; let p=candidate?qaCandidate(data.programme):data.programme;
   if(!shell||!root.DuPerformanceHub||!root.DuHubDelivery)return;
   let exercises=data.exercises.map(ex=>({...ex,coachingNote:ex.coachingCues||'',dosage:ex.defaultDosage||''}));
   if(candidate){const library=new Map(exercises.map(ex=>[ex.code,ex]));exercises=[...exercises.filter(ex=>!qaWeek14.ex.some(item=>item.code===ex.code)),...qaWeek14.ex.map(ex=>({...library.get(ex.code),...ex,description:library.get(ex.code)?.description?.trim()||qaMovementInstructions[ex.code]||''}))];}

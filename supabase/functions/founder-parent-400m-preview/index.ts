@@ -46,13 +46,15 @@ async function loadDashboard(targetOverride?:string, role="private-athlete", wee
    ? await (async()=>{const loaded=prepareBundleForDelivery(await repository.loadAssignedVisibleWeek(athlete,week!));return loaded?prepareAccountAdjustments(loaded,athlete,repository):null;})()
    : await loadAccountAssignment(athlete,repository,week===currentWeek?undefined:week);
  if(!bundle||!publishedWeek(bundle.week)||(targetOverride && !(Date.parse(bundle.week.published_at)<=Date.now())))return null;
+ const currentBundle=Number(bundle.week.week_number)===currentWeek?bundle:await loadAccountAssignment(athlete,repository);
+ const currentPublished=publishedWeek(currentBundle?.week)&&Date.parse(currentBundle?.week.published_at)<=now;
  const shaped=shapeBootstrap({role:'athlete',...bundle});
  const toolkits=await repository.assignedToolkits(bundle.programme.id,'athlete_id',athlete.id,false);
  // No email, account IDs, feedback, completions or staff-only notes are returned.
  const {id:_id,school:_school,...programme}=shaped.programme;
  // Published review must use the same verified assessments as the real parent account.
  const assessments=shapeVerifiedAssessments(athlete.personal_bests);
- return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete',...(parent&&/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments}:{})},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number),currentWeek,publishedAt:bundle.week.published_at,publishedWeeks:[...new Set([currentWeek,...history.map((w:any)=>w.week_number),...next.map((w:any)=>w.week_number)])].filter(Number.isSafeInteger).sort((a,b)=>a-b)} : {})};
+ return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete',...(parent&&/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments}:{})},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number),currentWeek,publishedAt:bundle.week.published_at,publishedWeeks:[...new Set([...(currentPublished?[currentWeek]:[]),...history.map((w:any)=>w.week_number),...next.map((w:any)=>w.week_number)])].filter(Number.isSafeInteger).sort((a,b)=>a-b)} : {})};
 }
 // Separate opt-in review actions; existing parent preview remains unchanged.
 async function reviewRequest(request:Request,body:any){
