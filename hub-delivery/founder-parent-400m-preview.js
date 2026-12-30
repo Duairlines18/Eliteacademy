@@ -208,7 +208,7 @@ async function mount({main,load,isCurrent}){
    for(const s of routines)entry.append(link(s.title,'#/hub/session/'+encodeURIComponent(s.id)));
    for(const s of sessions)for(const card of root.DuHubDelivery.routineCards(p,s)){
     if(card.kind==='inline'){
-      if(parentRefined())entry.append(button(card.title+' · Day '+(sessions.indexOf(s)+1),()=>renderWorkout(s.id,false,card)));
+      if(parentRefined())entry.append(button(d,card.title+' · Day '+(sessions.indexOf(s)+1),()=>renderWorkout(s.id,false,card)));
       else entry.append(link(card.title+' · '+s.title,'#/hub/session/'+encodeURIComponent(s.id)));
     }
    }
