@@ -149,6 +149,7 @@ export function shapeParentBootstrap(athlete: any, bundle: any): Record<string, 
     athlete: {
       displayName: athlete?.display_name || '',
       fullName: athlete?.full_name || '',
+      ...(/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments:shapeVerifiedAssessments(athlete?.personal_bests)}:{}),
     },
     pathway: { id: bundle.programme.id, name: bundle.programme.name },
     ...programmePayload,
