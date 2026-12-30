@@ -2114,7 +2114,7 @@ footer,
 <script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
 <link rel="stylesheet" href="/hub-delivery/founder-review.css?v=20261229-v2">
 <script src="/hub-delivery/founder-parent-400m-preview.js?v=20261229-parent-premium"></script>
-<script src="/hub-delivery/founder-review.js?v=20261229-v2"></script>
+<script src="/hub-delivery/founder-review.js?v=20261229-qa-default"></script>
 <link rel="stylesheet" href="/hub-delivery/delivery.css?v=20261122-compact-athlete-demo">
 <link rel="stylesheet" href="/parent-qa/session-card-polish.css">
 <script defer src="/parent-qa/session-card-polish.js"></script>
@@ -5917,6 +5917,25 @@ document.addEventListener('click',function(e){
     if(route==='/login/professional'){renderAccountAccess('professional');window.scrollTo(0,0);return;}
     if(route==='/reset-password'){renderPasswordReset();window.scrollTo(0,0);return;}
     if(!s){location.hash='#/hub/login';return;}
+    // QA Preview retains its private-athlete identity. Only a successful
+    // server-authorized founder-list can open the read-only parent experience.
+    if(s.mode==='account'&&s.audience==='private-athlete'&&s.role==='athlete'&&['/','/athlete','/staff'].includes(route)&&window.DuFounderReview?.qaDefault){
+      const client=accountClient();
+      if(client){
+        const request=body=>authEdgePost('founder-parent-400m-preview',body,renderStamp);
+        const initialPreview=await window.DuFounderReview.qaDefault({auth:client.auth,request,current:stillCurrent});
+        if(!stillCurrent())return;
+        if(initialPreview){
+          const signOut=async()=>{
+            root.replaceChildren();setSession(null);resetHubState();
+            try{await client.auth.signOut({scope:'local'});}finally{location.hash='#/hub/login/private-athlete';}
+          };
+          await window.DuFounderReview.mount({host:root,current:stillCurrent,signOut,auth:client.auth,request,initialPreview,
+            shared:{normalize:normalizeWorkoutSession,standardHtml:weeklyStandard(),routinesHtml:'',focusHtml:weeklyFocus,trainingSessions,assignedRoutines,workoutUI:{compactMovement:compactAthleteMovement,sections:deliverySections,sheet:(sections,day,role,refinedParent=false)=>schoolAthleteDelivery(sections,day,'quick',{parent:role==='parent',refinedParent}),present:(trigger,review)=>openAthleteWorkoutDemos(trigger,true,review)}}});
+          return;
+        }
+      }
+    }
     if(route==='/setup'&&s.mode==='account'&&s.audience==='private-athlete'){
       try{const profile=await accountProfile(s.audience);if(!stillCurrent())return;renderAccountOnboarding(s.audience,profile);}
       catch(error){if(!stillCurrent())return;renderAccountAccess(s.audience,error.message||'Unable to load your setup. Please sign in again.');}
