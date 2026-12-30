@@ -54,6 +54,32 @@
     section.append(grid);
     return section;
   }
+  function liveIllustrativeProgress(progress,rows){
+   const d=document,make=(_d,tag,txt,cls)=>element(tag,txt,cls);
+   progress.classList.add('qa14-progress');progress.replaceChildren(make(d,'h2','My Progress'),make(d,'p','See where you started and how far you’ve come.'));
+   const details=make(d,'details',undefined,'qa14-disclosure');const summary=make(d,'summary','View full progression');
+   const tiles=make(d,'div',undefined,'qa14-progress-tiles'),cards=make(d,'div',undefined,'qa14-progress-cards');
+   rows=Array.isArray(rows)?rows:[];
+   for(const [metric,label] of [['three_step_vertical','Three-step vertical'],['broad_jump','Broad jump'],['standing_vertical','Standing vertical']]){
+    const result=rows.find(row=>row?.metric===metric&&Number.isFinite(row.value)&&row.value>0&&['in','cm','m'].includes(row.unit)&&typeof row.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.date));
+    const baseline=result&&Number.isFinite(result.baseline)&&result.baseline>0?result.baseline:null;
+    const change=baseline===null?null:(result.value-baseline)/baseline*100;
+    const pct=change===null?'—':(change>0?'+':'')+change.toFixed(1)+'%';
+    const tile=make(d,'div',undefined,'qa14-progress-tile');tile.append(make(d,'small',label),make(d,'strong',pct,change>0?'qa14-gain':''));tiles.append(tile);
+    const card=make(d,'section',undefined,'qa14-progress-metric');card.append(make(d,'h3',label));
+    if(!result){card.append(make(d,'p','Awaiting recorded assessment'));cards.append(card);continue;}
+    const current=result.value+' '+result.unit;
+    if(baseline===null){card.append(make(d,'p','Now: '+current),make(d,'small','Baseline not recorded'));cards.append(card);continue;}
+    const line=make(d,'div',undefined,'qa14-comparison');line.append(make(d,'span','Started: '+baseline+' '+result.unit),make(d,'span','→'),make(d,'strong','Now: '+current),make(d,'strong',pct,change>0?'qa14-gain':''));card.append(line);
+    const max=Math.max(baseline,result.value);
+    for(const [name,value] of [['Started',baseline],['Now',result.value]]){
+     const row=make(d,'div',undefined,'qa14-bar-row'),track=make(d,'div',undefined,'qa14-bar-track'),fill=make(d,'div',undefined,name==='Now'?'qa14-bar-now':'qa14-bar-start');fill.style.width=100*value/max+'%';track.setAttribute('aria-hidden','true');track.append(fill);row.append(make(d,'small',name),track,make(d,'small',value+' '+result.unit));card.append(row);
+    }
+    cards.append(card);
+   }
+   progress.append(tiles);details.append(summary,cards);progress.append(details);
+  }
+
   function mount(host, model, actions) {
     const {programme:p, sessions, role}=model;
     const coach=role==='coach', director=role==='director';
@@ -67,6 +93,8 @@
     host.dataset.role=role;
     const refinedParent=role==='parent'&&/^volleyball$/i.test(String(p.sport||'').trim());
     if(refinedParent)host.dataset.parentRefined='true';else delete host.dataset.parentRefined;
+    const liveWeek14=refinedParent&&Number(p.week)===14&&p.title==='Andria Torres — Volleyball Development'&&typeof actions.daySections==='function'&&typeof actions.feedbackForm==='function'&&!host.closest('[data-founder-shared-preview]');
+    if(liveWeek14)host.dataset.liveWeek14='true';else delete host.dataset.liveWeek14;
     const intro=element('header',null,'hub-athlete-compact-intro');
     intro.append(element('h1',director?'Programme Overview':coach&&model.greeting!=='Your coaching plan'&&!/^Hi, /i.test(model.greeting)?'Hi, '+model.greeting:model.greeting),element('h2',saintsLayout&&/four-week plyometric skills pilot/i.test(p.title)?'Four-week Horizontal Plyometric Skills Pilot':p.title),element('p',saintsCoach?'Coaching Command Centre':p.sport));
     if(premiumLayout){intro.prepend(element('small',role==='parent'?'Parent Performance Hub':privateAthlete?'Private Performance Hub':saintsCoach?'Coaching Command Centre':'Athlete Development','ph-coach-eyebrow'));intro.querySelector('p').textContent='Week '+p.week+' of '+p.totalWeeks+(p.phase?' · '+p.phase:'');}
@@ -83,6 +111,7 @@
         if(result&&Number.isFinite(result.baseline)&&result.baseline>0){const change=Math.round((result.value-result.baseline)*100)/100;value.append(element('small',(change>0?'+':'')+change+' '+result.unit+' from baseline'));}
         card.append(description,value);progress.append(card);
       }
+      if(liveWeek14)liveIllustrativeProgress(progress,model.assessments);
       host.append(progress);
     }
     if(premiumLayout){
@@ -199,6 +228,27 @@
       if(coach&&!saintsCoach&&actions.attendance)actionHost.append(button('Attendance register',actions.attendance));
       if(saintsCoach&&actions.printWeek){const printWeek=button('Print week',actions.printWeek);printWeek.className='ph-print-week';detail.append(printWeek);}
       if(premiumLayout){for(const label of ['Print workout','Present workout']){const match=Array.from(actionHost.children).find(b=>b.textContent===label);if(match)actionHost.prepend(match);}}
+      if(liveWeek14){
+        const sections=actions.daySections(s);
+        const group=element('section',null,'ph-live-routines');
+        group.append(element('h3','My Routines'),element('small','Day '+(i+1)+' · Prepare · Recover'));
+        const pair=element('div',null,'ph-parent-actions');
+        for(const [label,pattern] of [['My Warm-Up · 11 min',/warm[- ]?up/i],['After Training · 5 min',/^after training/i]]){
+          const section=sections.find(x=>pattern.test(x.title));
+          if(!section)continue;
+          const body=element('div');
+          for(const item of section.items||[]){
+            const row=element('p');row.append(element('strong',item.title),document.createTextNode(item.dosage?' · '+item.dosage:''));body.append(row);
+          }
+          const open=element('a','Open workout →','hub-button secondary');open.href=view.href;body.append(open);
+          pair.append(disclosure(label,body));
+        }
+        group.append(pair);
+        const challenge=sections.find(x=>/^athletic challenge$/i.test(x.title));
+        if(challenge){const body=element('div');for(const item of challenge.items||[])body.append(element('p',item.title));group.append(disclosure('My Athletic Challenge',body));}
+        group.append(element('p','Train on alternate days. Take a recovery day between workouts. Stop painful movements and tell your parent or Coach Du.','qa14-session-note'));
+        detail.append(group);
+      }
       if(premiumLayout){const symbols={'Copy Workout':'M8 8h12v12H8z M16 8V4H4v12h4','Copy day':'M8 8h12v12H8z M16 8V4H4v12h4','Copy week':'M8 8h12v12H8z M16 8V4H4v12h4','Present workout':'M3 4h18v13H3z M9 21l3-4 3 4 M10 8l5 3-5 3z','Print workout':'M6 8V3h12v5 M6 17H3V9h18v8h-3 M6 14h12v7H6z','Print week':'M6 8V3h12v5 M6 17H3V9h18v8h-3 M6 14h12v7H6z','Attendance register':'M8 4H5v17h14V4h-3 M8 2h8v5H8z M8 13l3 3 5-6'};
         for(const b of actionHost.querySelectorAll('button')){const name=b.textContent;const mark=element('span',null,'ph-action-icon');mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[name]+'"/></svg>';b.prepend(mark);}}
     }
@@ -231,7 +281,11 @@
     if(host.dataset.parentRefined==='true'){
       const progress=host.querySelector('.ph-parent-progress');
       if(progress)(host.querySelector('.ph-coach-feedback')||standard||intro).after(progress);
-      if(routines){const heading=routines.querySelector('h2'),link=routines.querySelector('a');if(heading)heading.textContent='My Warm-Up';if(link)link.textContent='Warm-Up →';routines.setAttribute('aria-label','My Warm-Up');const caption=routines.querySelector('.ph-routine-caption');if(caption)caption.textContent='Prepare for your workout';if(progress)progress.after(routines);}
+      if(host.dataset.liveWeek14==='true'){
+        const existing=host.querySelector('.ph-coach-feedback');
+        if(existing){const card=element('section',null,'ph-panel qa14-checkin');card.append(element('h2','Athlete check-in'),element('p','Your feedback helps Coach Du plan your next session. About 2 minutes.'));const link=existing.querySelector('a');link.className='qa14-checkin-link';link.textContent='Open check-in';card.append(link);existing.replaceWith(card);if(progress)card.after(progress);}
+        if(routines)routines.remove();if(panel&&progress)progress.after(panel);if(education&&panel)panel.after(education);
+      }else if(routines){const heading=routines.querySelector('h2'),link=routines.querySelector('a');if(heading)heading.textContent='My Warm-Up';if(link)link.textContent='Warm-Up →';routines.setAttribute('aria-label','My Warm-Up');const caption=routines.querySelector('.ph-routine-caption');if(caption)caption.textContent='Prepare for your workout';if(progress)progress.after(routines);}
     }
     if(attendance){const summary=attendance.querySelector('summary');if(summary)summary.textContent='Team & Attendance';host.append(attendance);}
     if(links)host.append(links);

@@ -245,3 +245,26 @@
 .hub-parent-guidance{border:1px solid var(--hub-line);border-radius:.65rem;padding:.65rem .8rem;margin:.5rem 0;font-size:.9rem}
 .hub-parent-guidance summary{font-weight:650;cursor:pointer}
 .hub-parent-guidance p{font-size:.9rem;line-height:1.5;margin:.5rem 0}
+
+/* Approved Week 14 visual language, scoped to the real parent dashboard. */
+.ph-hub[data-live-week14="true"] .qa14-checkin,.ph-hub[data-live-week14="true"] .qa14-progress{color:#183c2c;background:#fff;border:1px solid #dbe5dc;border-radius:1rem;padding:clamp(.85rem,3vw,1.25rem)}
+.ph-hub[data-live-week14="true"] .qa14-checkin h2,.ph-hub[data-live-week14="true"] .qa14-progress h2{margin:0 0 .35rem;color:#183c2c}
+.ph-hub[data-live-week14="true"] .qa14-checkin p,.ph-hub[data-live-week14="true"] .qa14-progress p{color:#53685a;font-size:.9rem;margin:.35rem 0 .8rem}
+.ph-hub[data-live-week14="true"] .qa14-disclosure>summary{cursor:pointer;color:#163e2d;background:#e8efeA;border-radius:.65rem;padding:.75rem;font-weight:650;min-height:44px}
+.ph-hub[data-live-week14="true"] .qa14-progress-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin:.8rem 0}
+.ph-hub[data-live-week14="true"] .qa14-progress-tile{padding:.65rem .4rem;background:#f2f6f2;border-radius:.65rem;display:grid;gap:.35rem;align-content:space-between;min-width:0;text-align:center;overflow-wrap:anywhere}
+.ph-hub[data-live-week14="true"] .qa14-progress-tile small{font-size:.72rem;color:#425a4a}
+.ph-hub[data-live-week14="true"] .qa14-progress-tile strong{font-size:clamp(1rem,4vw,1.4rem);font-variant-numeric:tabular-nums}
+.ph-hub[data-live-week14="true"] .qa14-gain{color:#216340}
+.ph-hub[data-live-week14="true"] .qa14-progress-cards{display:grid;gap:.6rem;margin-top:.7rem}
+.ph-hub[data-live-week14="true"] .qa14-progress-metric{border:1px solid #dce6dd;background:#fbfdfb;border-radius:.75rem;padding:.8rem;min-width:0}
+.ph-hub[data-live-week14="true"] .qa14-progress-metric h3{font-size:1rem;color:#183c2c;margin:0 0 .5rem}
+.ph-hub[data-live-week14="true"] .qa14-comparison{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;font-size:.85rem;color:#183c2c}
+.ph-hub[data-live-week14="true"] .qa14-comparison span:first-child{background:#e8efea;padding:.3rem .4rem;border-radius:.35rem}
+.ph-hub[data-live-week14="true"] .qa14-bar-row{display:grid;grid-template-columns:3.2rem minmax(0,1fr) 4.6rem;align-items:center;gap:.4rem;margin-top:.45rem;color:#425a4a}
+.ph-hub[data-live-week14="true"] .qa14-bar-row small:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.ph-hub[data-live-week14="true"] .qa14-bar-track{height:.5rem;border-radius:1rem;background:#e8efea;overflow:hidden}
+.ph-hub[data-live-week14="true"] .qa14-bar-start{height:100%;background:#91b59b;border-radius:1rem}
+.ph-hub[data-live-week14="true"] .qa14-bar-now{height:100%;background:#163e2d;border-radius:1rem}
+.ph-hub[data-live-week14="true"] .qa14-session-note{font-size:.85rem;line-height:1.5;color:var(--hub-muted,#53685a);margin:.8rem 0}
+.ph-hub[data-live-week14="true"] .qa14-checkin-link{display:flex;align-items:center;min-height:44px;padding:.75rem;background:#e8efea;color:#163e2d;border-radius:.65rem;font-weight:650;text-decoration:none}.ph-hub[data-live-week14="true"] .ph-live-routines{margin-top:1rem;min-width:0}.ph-hub[data-live-week14="true"] .ph-live-routines .ph-parent-actions{align-items:start}.ph-hub[data-live-week14="true"] .ph-live-routines details{display:block;overflow-wrap:anywhere;text-align:left;border:1px solid #dbe5dc;border-radius:.65rem;background:#f2f6f2;padding:.65rem;min-width:0}.ph-hub[data-live-week14="true"] .ph-live-routines details[open]{grid-column:1/-1}.ph-hub[data-live-week14="true"] .ph-live-routines summary{cursor:pointer;font-size:.9rem;min-height:44px;display:flex;align-items:center}.ph-hub[data-live-week14="true"] .ph-live-routines p{font-size:.85rem}.ph-hub[data-live-week14="true"] .qa14-progress-tiles{min-width:0}@media(max-width:350px){.ph-hub[data-live-week14="true"] .qa14-progress-tiles{grid-template-columns:1fr}.ph-hub[data-live-week14="true"] .ph-live-routines .ph-parent-actions{grid-template-columns:1fr}}
