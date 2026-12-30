@@ -7,7 +7,22 @@
     'school-coach':['School Coaches','coach'],
     'sports-director':['Sports Directors','director']
   };
-  async function mount({host,request,current,signOut,auth,shared}){
+  // Local email filtering is not authorization: founder-list validates the exact
+  // configured authenticated user and returns only explicitly approved subjects.
+  async function qaDefault({auth,request,current}){
+    try{
+      const first=await auth.getSession(),user=first.data?.session?.user;
+      if(first.error||!current()||!user?.id||user.email?.toLowerCase().split('@')[0]!=='qa.preview')return null;
+      const list=await request({action:'founder-list'});
+      if(!current()||list?.readOnly!==true||!Array.isArray(list.subjects))return null;
+      const parents=list.subjects.filter(s=>s?.role==='parent-athlete'&&typeof s.key==='string'&&/^Andria(?:\s|$)/i.test(String(s.label||'').trim()));
+      if(parents.length!==1)return null;
+      const second=await auth.getSession();
+      if(second.error||!current()||second.data?.session?.user?.id!==user.id)return null;
+      return {userId:user.id,subjects:list.subjects,subject:parents[0]};
+    }catch{return null;}
+  }
+  async function mount({host,request,current,signOut,auth,shared,initialPreview}){
     let revision=0, subjects=[];
     const node=(tag,label)=>{const el=document.createElement(tag);if(label)el.textContent=label;return el;};
     const button=(label,action)=>{const el=node('button',label);el.type='button';el.onclick=action;return el;};
@@ -70,12 +85,13 @@
         for(const name of new Set(people.map(s=>s.school)))content.append(button(name,()=>select(role,name)));
       }else for(const s of people.filter(s=>!school||s.school===school))content.append(button(s.label,()=>open(s)));
     }
-    async function open(subject,week){
+    async function open(subject,week,defaultPreview=false){
       const id=clear();content.append(button('← Back',()=>select(subject.role,subject.school)),node('p','Loading published programme…'));
       try{
         const result=await request({action:'founder-review',key:subject.key,...(week?{week}:{})});if(!alive(id))return;
         if(result.role!==subject.role||result.readOnly!==true||result.experience?.contentStatus!=='published')throw Error();
         const data=result.experience,role=roles[subject.role][1],p=data.programme;
+        if(defaultPreview&&(role!=='parent'||!/^volleyball$/i.test(String(p?.sport||'').trim())))throw Error('Default preview unavailable');
         const frame=node('section');frame.className='hub-shell';const main=node('div');main.className='hub-main';frame.append(main);
         if(subject.school){
           frame.dataset.schoolTheme=data.branding?'institution':'saints';
@@ -100,7 +116,7 @@
         }
       }catch{if(alive(id))unavailable();}
     }
-    let expiry, initialId;
+    let expiry, initialId=initialPreview?.userId;
     const subscription=auth.onAuthStateChange((_event,session)=>{
       if(!shell.isConnected || !current()){cleanup();return;}
       clearTimeout(expiry);
@@ -110,7 +126,8 @@
     }).data.subscription;
     function cleanup(){clearTimeout(expiry);subscription.unsubscribe();window.removeEventListener('hashchange',cleanup);}
     window.addEventListener('hashchange',cleanup,{once:true});
-    await load();
+    if(initialPreview){subjects=initialPreview.subjects;await open(initialPreview.subject,undefined,true);}
+    else await load();
   }
-  root.DuFounderReview={mount};
+  root.DuFounderReview={mount,qaDefault};
 })(window);
