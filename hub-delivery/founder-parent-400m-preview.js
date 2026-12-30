@@ -124,6 +124,7 @@ async function mount({main,load,isCurrent}){
   if (review) main.replaceChildren(entry); else main.replaceChildren(notice,toggle,entry);
   const link=(label,href)=>{const a=make(d,'a',label,'hub-button secondary');a.href=href;return a;};
   const byId=id=>p.sessions.find(s=>s.id===id&&!s.locked);
+  const parentRefined=()=> (review?.role || (data===original?'private':'parent'))==='parent'&&/^volleyball$/i.test(String(p.sport||'').trim());
   const sections=s=>{
    const blocks=normalize(s,exercises,p).sections;
    if(review?.role!=='school')return blocks;
@@ -149,7 +150,7 @@ async function mount({main,load,isCurrent}){
    }
    const links=make(d,'div',undefined,'hub-field-links');links.append(link(review?.role==='coach'?'Weekly coaching feedback':'Athlete check-in',review?.role==='coach'?'#/hub/coach-feedback':'#/hub/feedback'),link('Movement library','#/hub/library'));
    entry.replaceChildren(host,extras,links);
-   root.DuPerformanceHub.mount(host,{role:review?.role || (data===original?'private':'parent'),programme:p,sessions,weeks:[{number:p.week,current:true}],metrics:review?.metrics,roster:data.roster,toolkits:data.toolkits,greeting:'Hi, '+(review?.label||data.athlete?.displayName||'Athlete'),canCopy:review ? review.canCopy : data===original,plyometricMovements:[]},{
+   root.DuPerformanceHub.mount(host,{role:review?.role || (data===original?'private':'parent'),programme:p,sessions,weeks:[{number:p.week,current:true}],metrics:review?.metrics,roster:data.roster,assessments:parentRefined()?data.athlete?.assessments:undefined,toolkits:data.toolkits,greeting:'Hi, '+(review?.label||data.athlete?.displayName||'Athlete'),canCopy:review ? review.canCopy : data===original,plyometricMovements:[]},{
     present:s=>renderWorkout(s.id,true),view:s=>renderWorkout(s.id),copyText,
     print:review?.role==='coach'?s=>{renderWorkout(s.id);root.print();}:null,
     lesson:(event,i,trigger)=>root.DuPerformanceHub.openAssignedLesson(host,data===original?event:{...event,founderLayoutSample:true},review?.role==='coach'?'coach':'athlete',i,trigger)
@@ -159,17 +160,17 @@ async function mount({main,load,isCurrent}){
    else {if(standard)intro.after(standard);if(routine)(standard||intro).after(routine);}
    root.DuPerformanceHub.finishSaintsCoach(host);
    if(review?.role==='school'&&!data.formTier)entry.append(make(d,'p','Training group pending. Group-specific prescriptions appear once assigned.'));
-   if(data!==original){
+   if(data!==original&&!parentRefined()){
     const progress=make(d,'section',undefined,'duj ph-progress');
     progress.append(make(d,'h2','My Progress'),make(d,'p','Verified assessment results will appear here after Coach Du approves and publishes them. No results are included in this layout sample.'),link('View full progression','#/hub/journey'));
     (host.querySelector('.ph-coach-feedback')||intro).after(progress);
    }
   }
-  function renderWorkout(id,present=false){
+  function renderWorkout(id,present=false,warmupCard=null){
    const s=byId(id);if(!s)return;
-   selectNav(routines.includes(s)?'#/hub/routines':'#/hub/athlete');
+   selectNav(warmupCard||routines.includes(s)?'#/hub/routines':'#/hub/athlete');
    const heading=make(d,'div',undefined,'hub-athlete-session-title');
-   heading.append(make(d,'h1',(sessions.includes(s)?'Day '+(sessions.indexOf(s)+1)+' · ':'')+s.title),make(d,'p',s.duration||''));
+   heading.append(make(d,'h1',warmupCard?'My Warm-Up':(sessions.includes(s)?'Day '+(sessions.indexOf(s)+1)+' · ':'')+s.title),make(d,'p',warmupCard?'Day '+(sessions.indexOf(s)+1):s.duration||''));
    const body=make(d,'section',undefined,'hub-section hub-field-session');
    const toolbar=make(d,'div',undefined,'hub-workout-toolbar');
    const status=make(d,'p','Quick View · read-only');
@@ -183,24 +184,29 @@ async function mount({main,load,isCurrent}){
    if(!workoutUI || typeof workoutUI.sheet!=='function' || typeof workoutUI.sections!=='function' || typeof workoutUI.present!=='function'){
     body.append(make(d,'p','Workout preview unavailable. Please reload.','hub-note-card'));entry.replaceChildren(back(),heading,body);return;
    }
-   const blocks=workoutUI.sections(allSections(s));
+   const blocks=workoutUI.sections(warmupCard?sections(s).filter(section=>section.title===warmupCard.sectionTitle):allSections(s));
    const role=review?.role || (data===original?'private':'parent');
-   const presentButton=button(d,'Present workout',()=>{if(isCurrent()&&entry.isConnected)workoutUI.present(presentButton,{readOnly:true,role,day:s,sections:blocks});});
+   const presentButton=button(d,'Present workout',()=>{if(isCurrent()&&entry.isConnected)workoutUI.present(presentButton,{readOnly:true,role,refinedParent:parentRefined(),day:s,sections:blocks});});
    presentButton.className='hub-button secondary';presentButton.setAttribute('aria-haspopup','dialog');
-   const hasPrescribed=blocks.some(b=>!/Additional movement references/i.test(b.title)&&b.items.length);
+   const hasPrescribed=(parentRefined()?root.DuHubDelivery.parentWorkoutParts(blocks).workout:blocks).some(b=>!/Additional movement references/i.test(b.title)&&b.items.length);
    presentButton.disabled=!hasPrescribed;toolbar.append(presentButton);
-   for(const note of [s.watch,s.athleteNote].filter(Boolean))body.append(make(d,'p',note,'hub-note-card'));
+   const notes=[s.watch,s.athleteNote].filter(Boolean);
+   if(parentRefined()&&notes.length){const guidance=make(d,'details',undefined,'hub-parent-guidance');guidance.append(make(d,'summary','Coach guidance'));for(const note of notes)guidance.append(make(d,'p',note));body.append(guidance);}
+   else for(const note of notes)body.append(make(d,'p',note,'hub-note-card'));
    // Reuse the complete private-athlete sheet with explicit read-only context.
    // No account state, completion controls or mutation handlers are passed.
-   body.insertAdjacentHTML('beforeend',workoutUI.sheet(blocks,s,role));
+   body.insertAdjacentHTML('beforeend',workoutUI.sheet(blocks,s,role,parentRefined()));
    entry.replaceChildren(back(),heading,body);
    if(present&&hasPrescribed)presentButton.click();
   }
   function renderRoutines(){
-   selectNav('#/hub/routines');entry.replaceChildren(back(),make(d,'h1','My Routines'));
+   selectNav('#/hub/routines');entry.replaceChildren(back(),make(d,'h1',parentRefined()?'My Warm-Up':'My Routines'));
    for(const s of routines)entry.append(link(s.title,'#/hub/session/'+encodeURIComponent(s.id)));
    for(const s of sessions)for(const card of root.DuHubDelivery.routineCards(p,s)){
-    if(card.kind==='inline')entry.append(link(card.title+' · '+s.title,'#/hub/session/'+encodeURIComponent(s.id)));
+    if(card.kind==='inline'){
+      if(parentRefined())entry.append(button(card.title+' · Day '+(sessions.indexOf(s)+1),()=>renderWorkout(s.id,false,card)));
+      else entry.append(link(card.title+' · '+s.title,'#/hub/session/'+encodeURIComponent(s.id)));
+    }
    }
    if(entry.children.length===2)entry.append(make(d,'p','No separate routines assigned. Follow the warm-up in the prescribed workouts.','hub-note-card'));
   }
