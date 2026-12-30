@@ -26,16 +26,32 @@
     let revision=0, subjects=[];
     const node=(tag,label)=>{const el=document.createElement(tag);if(label)el.textContent=label;return el;};
     const button=(label,action)=>{const el=node('button',label);el.type='button';el.onclick=action;return el;};
-    const shell=node('main');shell.className='hub-shell founder-centre';
-    const bar=node('header');bar.className='founder-bar';
-    const content=node('section');content.className='founder-content';
-    const homeButton=button('Founder Review',load);
-    bar.append(homeButton,node('small','Read-only'),button('Sign out',signOut));
-    shell.append(bar,content);host.replaceChildren(shell);
+    const direct=Boolean(initialPreview);
+    const shell=node(direct?'div':'main');shell.className=direct?'hub-shell':'hub-shell founder-centre';
+    const bar=node('header');bar.className=direct?'hub-topbar':'founder-bar';
+    const content=node(direct?'div':'section');content.className=direct?'hub-wrap':'founder-content';
+    if(direct){
+      shell.dataset.athleteTheme='private';
+      const row=node('div');row.className='hub-wrap hub-topbar-row';
+      const brand=node('a','DU AIRLINES ');brand.className='hub-brand';brand.href='#/hub/athlete';brand.append(node('span','PERFORMANCE HUB'));
+      const menu=button('Menu',event=>{event.stopPropagation();menu.setAttribute('aria-expanded',String(nav.classList.toggle('open')));});
+      menu.className='hub-menu-button';menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-controls','hubNav');
+      const nav=node('nav');nav.className='hub-nav';nav.id='hubNav';nav.setAttribute('aria-label','Performance Hub');
+      for(const [label,route] of [['My Week','athlete'],['My Journey','journey'],['Your Routines','routines'],['Exercise Library','library'],['Feedback','feedback']]){
+        const link=node('a',label);link.href='#/hub/'+route;if(route==='athlete')link.setAttribute('aria-current','page');nav.append(link);
+      }
+      const logout=button('Log Out',event=>{event.stopPropagation();signOut();});logout.className='hub-logout';nav.append(logout);
+      row.append(brand,menu,nav);bar.append(row);
+      const main=node('main');main.className='hub-main';main.append(content);shell.append(bar,main);
+    }else{
+      bar.append(button('Founder Review',load),node('small','Read-only'),button('Sign out',signOut));
+      shell.append(bar,content);
+    }
+    host.replaceChildren(shell);
     const alive=id=>id===revision&&shell.isConnected&&current();
     function clear(){
       revision++;
-      content.replaceChildren();delete shell.dataset.schoolTheme;delete shell.dataset.athleteTheme;
+      content.replaceChildren();delete shell.dataset.schoolTheme;if(!direct)delete shell.dataset.athleteTheme;
       return revision;
     }
     async function load(){
@@ -48,7 +64,7 @@
         subjects=list.subjects;home();
       }catch{if(alive(id))unavailable();}
     }
-    function unavailable(){clear();content.append(node('h1','Review unavailable'),button('Try again',load));}
+    function unavailable(){clear();content.append(node('h1',direct?'Programme unavailable':'Review unavailable'),button('Try again',direct?()=>open(initialPreview.subject,undefined,true):load));}
     function home(){
       clear();
       const intro=node('section');intro.className='founder-intro';
@@ -86,20 +102,21 @@
       }else for(const s of people.filter(s=>!school||s.school===school))content.append(button(s.label,()=>open(s)));
     }
     async function open(subject,week,defaultPreview=false){
-      const id=clear();content.append(button('← Back',()=>select(subject.role,subject.school)),node('p','Loading published programme…'));
+      const id=clear();if(!direct)content.append(button('← Back',()=>select(subject.role,subject.school)));content.append(node('p',direct?'Loading your programme…':'Loading published programme…'));
       try{
         const result=await request({action:'founder-review',key:subject.key,...(week?{week}:{})});if(!alive(id))return;
         if(result.role!==subject.role||result.readOnly!==true||result.experience?.contentStatus!=='published')throw Error();
         const data=result.experience,role=roles[subject.role][1],p=data.programme;
         if(defaultPreview&&(role!=='parent'||!/^volleyball$/i.test(String(p?.sport||'').trim())))throw Error('Default preview unavailable');
-        const frame=node('section');frame.className='hub-shell';const main=node('div');main.className='hub-main';frame.append(main);
+        const frame=node('section');if(!direct)frame.className='hub-shell';const main=node('div');if(!direct)main.className='hub-main';frame.append(main);
         if(subject.school){
           frame.dataset.schoolTheme=data.branding?'institution':'saints';
           for(const [key,value] of Object.entries(data.branding?.palette||{}))frame.style.setProperty('--school-'+key,value);
         }
-        content.replaceChildren(button('← '+roles[subject.role][0],()=>select(subject.role,subject.school)),node('p',[subject.school,subject.label].filter(Boolean).join(' · ')),frame);
+        if(direct)content.replaceChildren(frame);
+        else content.replaceChildren(button('← '+roles[subject.role][0],()=>select(subject.role,subject.school)),node('p',[subject.school,subject.label].filter(Boolean).join(' · ')),frame);
         const metrics=[['Active athletes',data.roster?.length],['Assigned coaching staff',data.assignedCoaches?.length],['Programme weeks',p.totalWeeks]];
-        await root.Du400Preview.mountShared({...shared,main,isCurrent:()=>alive(id),review:{data,role,school:subject.school,label:subject.label,canCopy:['coach','private','school'].includes(role),metrics}});
+        await root.Du400Preview.mountShared({...shared,main,isCurrent:()=>alive(id),review:{data,role,school:subject.school,label:subject.label,athleteView:direct,canCopy:['coach','private','school'].includes(role),metrics}});
         if(!alive(id))return;
         if(role==='coach'||role==='director'){
           const details=node('details');details.append(node('summary','Team & attendance'));
@@ -109,7 +126,7 @@
           content.append(details);
           if(role==='director')content.append(node('p','Assigned coaches · '+(data.assignedCoaches||[]).join(', ')),node('p','Recorded exercise completions · '+(data.completionCount??'Unavailable')));
         }
-        if(data.history?.length){
+        if(!direct&&data.history?.length){
           const history=node('details');history.append(node('summary','Published programme history'));
           for(const number of data.history)history.append(button('Week '+number,()=>open(subject,number)));
           content.append(history);
