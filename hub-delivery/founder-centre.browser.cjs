@@ -31,7 +31,7 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
               window.calls.push(message);
               if(message.action==='founder-list')return {readOnly:true,subjects};
               if(message.action!=='founder-review')throw Error('Unexpected write');
-              if(message.key==='5')return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:3,totalWeeks:8,sport:'Football',title:'John — Football Development',weeklyObjective:'Redundant weekly focus',sessions:[{id:'volleyball',title:'Day 1 — Movement',day:'Day 1',requirement:'Mandatory',prescriptions:[{sectionTitle:'My Du Airlines Warm-Up'}]}]},athlete:{assessments:[{metric:'standing_vertical',value:20,unit:'in',date:'2026-09-21',baseline:18}]},exercises:[],toolkits:[]}};
+              if(message.key==='5')return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:3,totalWeeks:8,sport:'Football',title:'John — Football Development',weeklyObjective:'Redundant weekly focus',sessions:[{id:'volleyball',title:'Day 1 — Movement',day:'Day 1',requirement:'Mandatory',watch:'Stop painful exercise.',athleteNote:'Stop painful exercise.',prescriptions:[{sectionTitle:'My Du Airlines Warm-Up'}]}]},athlete:{assessments:[{metric:'standing_vertical',value:20,unit:'in',date:'2026-09-21',baseline:18}]},exercises:[],toolkits:[]}};
               if(message.key==='6')return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:14,totalWeeks:16,sport:'Volleyball',title:'Andria Torres — Volleyball Development',sessions:[0,1,2].map(i=>({id:'published-'+i,title:'Published day '+i,day:'Day '+(i+1)}))},athlete:{assessments:[{metric:'three_step_vertical',value:18,baseline:16,unit:'in',date:'2026-12-20'}]},exercises:[],toolkits:[]}};
               return {readOnly:true,role:subjects[Number(message.key)].role,experience:{
                 readOnly:true,contentStatus:'published',programme:{week:1,totalWeeks:1,title:'Fixture programme',sessions:[{id:'test',title:'Published day',day:'Day 1'}]},
@@ -142,7 +142,7 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         assert.equal(await guidance.count(),1);
         assert.equal(await guidance.getByText('Stop painful exercise.').isVisible(),false);
         await guidance.locator('summary').click();
-        await guidance.getByText('Stop painful exercise.').waitFor();
+        await guidance.getByText('Stop painful exercise.',{exact:true}).waitFor();assert.equal(await guidance.getByText('Stop painful exercise.',{exact:true}).count(),1,'saved and inline guidance is rendered once');
         await page.getByRole('heading',{name:'My Warm-Up',exact:true}).waitFor();
         await page.getByRole('button',{name:'Present workout',exact:true}).click();
         const modal=page.getByRole('dialog');await modal.getByRole('heading',{name:'Fixture ankle rock'}).waitFor();
