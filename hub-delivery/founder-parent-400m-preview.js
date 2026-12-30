@@ -179,7 +179,18 @@ async function mount({main,load,isCurrent}){
      const panel=Array.from(host.querySelectorAll('.ph-panel')).find(n=>n.querySelector('h2')?.textContent==='My Training Week');
      const feedback=host.querySelector('.ph-coach-feedback'),education=host.querySelector('.ph-coach-education');
      host.querySelector('.hub-premium-routines')?.remove();
-     if(progress)standard.after(progress);
+     if(progress){
+      const rows=Array.isArray(data.athlete?.assessments)?data.athlete.assessments:[];
+      const metricOrder=['three_step_vertical','broad_jump','standing_vertical'];
+      Array.from(progress.querySelectorAll('.ph-assessment-row')).forEach((card,i)=>{
+       const result=rows.find(row=>row.metric===metricOrder[i]);
+       if(result&&Number.isFinite(result.baseline)&&result.baseline>0){
+        const baselineDate=typeof result.baselineDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(result.baselineDate)?' · '+result.baselineDate:'';
+        card.firstElementChild?.append(make(d,'small','Baseline: '+result.baseline+' '+result.unit+baselineDate));
+       }
+      });
+      standard.after(progress);
+     }
      if(panel)(progress||standard).after(panel);
      if(feedback&&panel)panel.after(feedback);
      if(education&&panel)(feedback||panel).after(education);
