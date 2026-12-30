@@ -7,17 +7,17 @@ import {handlePrivateAthleteRequest} from '../functions/_shared/private-athlete-
 import {handleWeeklyCheckinAdmin} from '../functions/_shared/weekly-checkin-admin-handler.ts';
 const code=fs.readFileSync(new URL('../../hub-delivery/weekly-checkins.js',import.meta.url),'utf8');
 for(const audience of ['parent','private-athlete'])test(`${audience}: entry UI uses real handler/validation/SQL saves, conditional fields, retry, amendment and hold`,async()=>{
- const {db,scalar,ids}=await createCheckinFixture();
+ const {db,scalar,ids}=await createCheckinFixture({manualParent:true});
  try{
  await db.exec('update weekly_checkin_config set enabled=true');
  const user=audience==='parent'?ids.parent:ids.user,handler=audience==='parent'?handleParentRequest:handlePrivateAthleteRequest;
  const dom=new JSDOM('<main id="root"></main>',{url:'https://duairlineseliteacademy.com/#/hub/session/day',runScripts:'outside-only'});const w=dom.window;w.eval(code);
  let fail=false,ready=0,cleared=0,sent=[],session={mode:'account',audience};
- const now=audience==='parent'?'2026-11-15T16:00Z':'2026-11-13T16:00Z';
+ const now=audience==='parent'?'2026-11-18T16:00Z':'2026-11-13T16:00Z';
  const repo={weeklyCheckinState:(actor,role)=>scalar('select weekly_checkin_state($1,$2,$3)',[actor,role,now]),saveWeeklyCheckin:(actor,role,r,sub,p,rev,safety)=>scalar('select save_weekly_checkin($1,$2,$3,$4,$5,$6,$7,$8)',[actor,role,r,sub,p,rev,safety,now])};
  const root=w.document.getElementById('root');
  const ui=w.DuWeeklyCheckins.create({root,getSession:()=>session,clearTraining:()=>cleared++,onReady:()=>ready++,onLogout:()=>{session=null;ui.forget();},post:async body=>{sent.push(body);if(fail)throw Error('Temporarily unavailable');const response=await handler(new Request('https://example.invalid',{method:'POST',headers:{origin:'https://duairlineseliteacademy.com'},body:JSON.stringify(body)}),{verifyUser:async()=>({id:user}),repository:repo});const data=await response.json();if(!response.ok)throw Object.assign(Error(data.error),{code:data.code});return data;}});
- assert.equal(await ui.guard('/session/day'),true);assert.match(root.textContent,audience==='parent'?/Sunday check-in/:/End-of-week/);assert.equal(cleared,1);
+ if(audience==='parent'){assert.equal(await ui.guard('/session/day'),false);assert.equal(cleared,0);assert.equal(await scalar('select count(*)::int from feedback'),0);w.location.hash='#/hub/feedback';assert.equal(await ui.guard('/feedback'),true);root.querySelector('[data-wc-open-parent]').click();assert.match(root.textContent,/Athlete check-in/);}else{assert.equal(await ui.guard('/session/day'),true);assert.match(root.textContent,/End-of-week/);assert.equal(cleared,1);}
  const choose=(name,value)=>{const el=root.querySelector(`[name="${name}"][value="${value}"]`);assert.ok(el,`${name} ${value} exists`);el.checked=true;el.dispatchEvent(new w.Event('change',{bubbles:true}));};
  const fill=(name,value)=>{const el=root.querySelector(`[name="${name}"]`);assert.ok(el,name+' exists');el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}));};
  assert.equal(root.querySelectorAll('#mandatoryCheckinForm > fieldset').length,3);
@@ -42,5 +42,18 @@ for(const audience of ['parent','private-athlete'])test(`${audience}: entry UI u
  w.location.hash='#/hub/session/day';await ui.guard('/session/day');assert.match(root.textContent,/Unable to verify/);assert.ok(!root.querySelector('#mandatoryCheckinForm'));
  // A response arriving after logout must not render another person's draft/content.
  dom.window.close();
+ }finally{await db.close();}
+});
+
+// Manual parent reports: no auto-save, no overdue gate, cross-account isolation, and existing hold enforcement.
+test('manual parent report opens midweek without backlog and preserves safety and private cadence',async()=>{
+ const {db,scalar,state,save,ids}=await createCheckinFixture({manualParent:true});
+ try{await db.exec('update weekly_checkin_config set enabled=true');
+ const now='2026-11-18T16:00Z';const p=await state(now,'parent',ids.parent);assert.equal(p.due.length,0);assert.equal(p.requirements.length,1);const r=p.requirements[0];assert.equal(r.period_start,'2026-11-16');assert.equal(r.due_date,'2026-11-22');assert.equal(await scalar('select count(*)::int from feedback'),0);
+ const answer={formVersion:'2.0',completion:'all',challenge:'right',recovery:'unwell',symptoms:'Synthetic pain',painApplicable:'yes',severity:4,movement:'yes'};
+ await assert.rejects(()=>save(r.id,answer,'manual-parent-other-001',0,true,ids.other,'parent',now));
+ await save(r.id,answer,'manual-parent-test-0001',0,true,ids.parent,'parent',now);const held=await state(now,'parent',ids.parent);assert.equal(held.held,true);assert.equal(held.due.length,0);assert.equal(await scalar('select count(*)::int from feedback'),1);
+ const after=await state('2026-12-09T16:00Z','parent',ids.parent);assert.equal(after.requirements.length,2);assert.equal(after.due.length,0);assert.equal(after.held,true);
+ const privateState=await state('2026-11-13T16:00Z','private-athlete',ids.user);assert.ok(privateState.due.length>0);
  }finally{await db.close();}
 });
