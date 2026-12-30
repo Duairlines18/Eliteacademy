@@ -42,7 +42,14 @@ async function loadDashboard(targetOverride?:string, role="private-athlete", wee
  const toolkits=await repository.assignedToolkits(bundle.programme.id,'athlete_id',athlete.id,false);
  // No email, account IDs, feedback, completions or staff-only notes are returned.
  const {id:_id,school:_school,...programme}=shaped.programme;
- return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete',...(parent&&/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments:shapeVerifiedAssessments(athlete.personal_bests)}:{})},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number)} : {})};
+ // Founder-only draft assessments are injected privately at deployment, never in public assets.
+ // Only the already authorized targetOverride review path may see its own draft.
+ const draftMap=(config as {qaPreviewAssessments?:Record<string,unknown>}).qaPreviewAssessments;
+ const draft=targetOverride&&parent&&draftMap?draftMap[target]:undefined;
+ const currentAssessments=shapeVerifiedAssessments(athlete.personal_bests);
+ const previewAssessments=Array.isArray(draft)?shapeVerifiedAssessments({verified_assessments:draft.map(row=>({...row,published:true}))}):[];
+ const assessments=[...previewAssessments,...currentAssessments.filter(row=>!previewAssessments.some(item=>item.metric===row.metric))];
+ return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete',...(parent&&/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments}:{})},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number)} : {})};
 }
 // Separate opt-in review actions; existing parent preview remains unchanged.
 async function reviewRequest(request:Request,body:any){
