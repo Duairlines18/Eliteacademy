@@ -242,6 +242,8 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok(await main.getByText('45–60 seconds',{exact:false}).count()>0,'parent Quick View retains prescribed rest');
    ok(await main.getByRole('button',{name:'Quick View',exact:true}).count()===1,'parent still uses their own Quick View');
    ok(await main.getByRole('button',{name:'Guided Workout',exact:true}).count()===0,'parent day has no separate guided view');
+   ok(await main.locator('.hub-athlete-one-sheet .hub-athlete-sheet-actions').getByText('Today’s workout',{exact:true}).isVisible(),'ordinary parent route uses the established private-athlete sheet');
+   ok(await main.locator('.hub-athlete-one-sheet .hub-athlete-phase-heading').count()>0,'ordinary parent uses shared phase headings');
    const stepUp=main.locator('.hub-parent-quick-row').filter({hasText:'Step-Up'});
    ok(await stepUp.count()===1,'workout shows one row per prescription');
    ok(await stepUp.getByText('2 × 8/leg',{exact:true}).isVisible(),'dose is visible before opening technique');
@@ -343,7 +345,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    await launch.waitFor();
    failSave=true;
    await launch.click();
-   const dialog=page.getByRole('dialog',{name:'Exercise demos'});
+   const dialog=page.getByRole('dialog',{name:'Present workout'});
    const mark=dialog.getByRole('button',{name:'Mark Complete',exact:true});
    await dialog.getByRole('heading',{name:'Step-Up',exact:true}).waitFor();
    const layout=()=>dialog.evaluate(el=>{
