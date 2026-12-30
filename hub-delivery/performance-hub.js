@@ -93,7 +93,8 @@
     host.dataset.role=role;
     const refinedParent=role==='parent'&&/^volleyball$/i.test(String(p.sport||'').trim());
     if(refinedParent)host.dataset.parentRefined='true';else delete host.dataset.parentRefined;
-    const liveWeek14=refinedParent&&Number(p.week)===14&&p.title==='Andria Torres — Volleyball Development'&&typeof actions.daySections==='function'&&typeof actions.feedbackForm==='function'&&!host.closest('[data-founder-shared-preview]');
+    const reviewShell=Boolean(host.closest('[data-founder-shared-preview]'));
+    const liveWeek14=refinedParent&&Number(p.week)===14&&p.title==='Andria Torres — Volleyball Development'&&typeof actions.daySections==='function'&&(!reviewShell&&typeof actions.feedbackForm==='function'||reviewShell&&actions.readOnlyPublishedReview===true);
     if(liveWeek14)host.dataset.liveWeek14='true';else delete host.dataset.liveWeek14;
     const intro=element('header',null,'hub-athlete-compact-intro');
     intro.append(element('h1',director?'Programme Overview':coach&&model.greeting!=='Your coaching plan'&&!/^Hi, /i.test(model.greeting)?'Hi, '+model.greeting:model.greeting),element('h2',saintsLayout&&/four-week plyometric skills pilot/i.test(p.title)?'Four-week Horizontal Plyometric Skills Pilot':p.title),element('p',saintsCoach?'Coaching Command Centre':p.sport));

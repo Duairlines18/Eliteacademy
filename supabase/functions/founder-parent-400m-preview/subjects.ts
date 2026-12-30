@@ -64,6 +64,6 @@ export async function schoolProjection(client:any,subject:any) {
   const attendance = subject.identity.staff ? (await repository.readSchoolAttendance(subject.cohort.id,data.programme.id,data.programme.week))
     .filter((r:any)=>roster.has(r.athlete_id)).map((r:any)=>({name:roster.get(r.athlete_id),day:'Day '+r.session_number,status:r.status})) : [];
   return {formTier:data.athlete?.formTier,attendance,readOnly:true,contentStatus:'published',programme:data.programme,exercises:data.exercises,
-    toolkits:data.toolkits,branding:data.institutionalBrand,roster:data.roster?.map((a:any)=>({display_name:a.display_name})),
+    toolkits:data.toolkits,branding:data.institutionalBrand,schoolBrandContext:{id:subject.cohort.id,organizationId:subject.cohort.organization_id},roster:data.roster?.map((a:any)=>({display_name:a.display_name})),
     assignedCoaches:data.assignedCoaches,completionCount:data.completionSummary?.reduce((n:number,a:any)=>n+Number(a.recordedItems||0),0)};
 }

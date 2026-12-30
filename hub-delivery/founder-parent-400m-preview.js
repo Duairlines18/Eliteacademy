@@ -133,6 +133,7 @@ async function mount({main,load,isCurrent}){
   const link=(label,href)=>{const a=make(d,'a',label,'hub-button secondary');a.href=href;return a;};
   const byId=id=>p.sessions.find(s=>s.id===id&&!s.locked);
   const parentRefined=()=> (review?.role || (data===original?'private':'parent'))==='parent'&&/^volleyball$/i.test(String(p.sport||'').trim());
+  const publishedParent=()=>Boolean(review&&!candidate&&parentRefined()&&Number(p.week)===14&&p.title==='Andria Torres — Volleyball Development');
   const sections=s=>{
    const blocks=normalize(s,exercises,p).sections;
    if(review?.role!=='school')return blocks;
@@ -218,6 +219,7 @@ async function mount({main,load,isCurrent}){
    entry.replaceChildren(host,extras,links);
    root.DuPerformanceHub.mount(host,{role:review?.role || (data===original?'private':'parent'),programme:p,sessions,weeks:[{number:p.week,current:true}],metrics:review?.metrics,roster:data.roster,assessments:parentRefined()?data.athlete?.assessments:undefined,toolkits:data.toolkits,greeting:'Hi, '+(review?.label||data.athlete?.displayName||'Athlete'),canCopy:review ? review.canCopy : data===original,plyometricMovements:[]},{
     present:s=>renderWorkout(s.id,true),view:s=>renderWorkout(s.id),copyText,
+    ...(publishedParent()?{readOnlyPublishedReview:true,daySections:s=>allSections(s)}:{}),
     print:review?.role==='coach'?s=>{renderWorkout(s.id);root.print();}:null,
     lesson:(event,i,trigger)=>root.DuPerformanceHub.openAssignedLesson(host,data===original?event:{...event,founderLayoutSample:true},review?.role==='coach'?'coach':'athlete',i,trigger)
    });
@@ -228,7 +230,12 @@ async function mount({main,load,isCurrent}){
    if(review?.role==='school'&&!data.formTier)entry.append(make(d,'p','Training group pending. Group-specific prescriptions appear once assigned.'));
    if(parentRefined()){
     // Retain the existing read-only Founder progression navigation alongside verified results.
-    host.querySelector('.ph-parent-progress')?.append(link('View full progression','#/hub/journey'));
+    if(!publishedParent())host.querySelector('.ph-parent-progress')?.append(link('View full progression','#/hub/journey'));
+    if(publishedParent()){
+     const buttons=Array.from(host.querySelectorAll('.ph-days button'));
+     buttons.forEach((b,i)=>b.addEventListener('click',()=>{selectedDay=i;}));
+     if(selectedDay>0)buttons[selectedDay]?.click();
+    }
     if(candidate){
      const standard=host.querySelector('.hub-premium-standard')||intro;
      const progress=host.querySelector('.ph-parent-progress');
@@ -271,7 +278,7 @@ async function mount({main,load,isCurrent}){
   }
   function renderWorkout(id,present=false,warmupCard=null){
    const s=byId(id);if(!s)return;
-   if(candidate&&sessions.includes(s))selectedDay=sessions.indexOf(s);
+   if((candidate||publishedParent())&&sessions.includes(s))selectedDay=sessions.indexOf(s);
    selectNav(warmupCard||routines.includes(s)?'#/hub/routines':'#/hub/athlete');
    const heading=make(d,'div',undefined,'hub-athlete-session-title');
    heading.append(make(d,'h1',warmupCard?(warmupCard.sectionTitle==='After Training'?'After Training':'My Warm-Up'):(sessions.includes(s)?'Day '+(sessions.indexOf(s)+1)+' · ':'')+s.title),make(d,'p',warmupCard?'Day '+(sessions.indexOf(s)+1)+(warmupCard.sectionTitle==='After Training'?' · 5 min':' · 11 min'):s.duration||''));
@@ -327,7 +334,7 @@ async function mount({main,load,isCurrent}){
    else if(href.startsWith('#/hub/session/')){const id=decodeURIComponent(href.slice('#/hub/session/'.length));if(byId(id))renderWorkout(id);}
    else if(href==='#/hub/feedback'||href==='#/hub/coach-feedback'||href==='#/hub/journey'){
     if(candidate&&href==='#/hub/feedback'){renderDashboard();const checkin=entry.querySelector('[data-qa-checkin]');if(checkin){checkin.querySelector('details').open=true;checkin.scrollIntoView?.({block:'start'});}return true;}
-    if(candidate&&href==='#/hub/journey'){renderDashboard();const progress=entry.querySelector('.qa14-progress');if(progress){progress.querySelector('details').open=true;progress.scrollIntoView?.({block:'start'});}return true;}
+    if((candidate||publishedParent())&&href==='#/hub/journey'){renderDashboard();const progress=entry.querySelector('.qa14-progress');if(progress){progress.querySelector('details').open=true;progress.scrollIntoView?.({block:'start'});}return true;}
     selectNav(href);entry.replaceChildren(back(),make(d,'h1',href.endsWith('feedback')?'Athlete check-in':'My Journey'),make(d,'p','Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.','hub-note-card'));
    }else return false;
    return true;
