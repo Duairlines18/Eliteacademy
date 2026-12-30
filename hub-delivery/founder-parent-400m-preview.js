@@ -177,7 +177,7 @@ async function mount({main,load,isCurrent}){
    heading.append(make(d,'h1',warmupCard?'My Warm-Up':(sessions.includes(s)?'Day '+(sessions.indexOf(s)+1)+' · ':'')+s.title),make(d,'p',warmupCard?'Day '+(sessions.indexOf(s)+1):s.duration||''));
    const body=make(d,'section',undefined,'hub-section hub-field-session');
    const toolbar=make(d,'div',undefined,'hub-workout-toolbar');
-   const status=make(d,'p','Quick View · read-only');
+   const status=make(d,'p',review?.athleteView?'Quick View':'Quick View · read-only');
    const copy=button(d,'Copy Workout',async()=>{try{await root.navigator.clipboard.writeText(copyText(s));status.textContent='Copied.';}catch{const area=make(d,'textarea');area.value=copyText(s);area.readOnly=true;toolbar.append(area);area.select();}});
    toolbar.append(status);if(review ? review.canCopy : data===original)toolbar.append(copy);body.append(toolbar);
    if(data!==original && !s.items?.length && !s.prescriptions?.length){
@@ -224,7 +224,7 @@ async function mount({main,load,isCurrent}){
    else if(href==='#/hub/library')renderLibrary();
    else if(href.startsWith('#/hub/session/')){const id=decodeURIComponent(href.slice('#/hub/session/'.length));if(byId(id))renderWorkout(id);}
    else if(href==='#/hub/feedback'||href==='#/hub/coach-feedback'||href==='#/hub/journey'){
-    selectNav(href);entry.replaceChildren(back(),make(d,'h1',href.endsWith('feedback')?'Athlete check-in':'My Journey'),make(d,'p','Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.','hub-note-card'));
+    selectNav(href);entry.replaceChildren(back(),make(d,'h1',href.endsWith('feedback')?'Athlete check-in':'My Journey'),make(d,'p',review?.athleteView?'Feedback and completion history are unavailable in this account. No training records are changed.':'Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.','hub-note-card'));
    }else return false;
    return true;
   }
