@@ -111,6 +111,8 @@
   }
   // Only explicitly labelled, instruction-only general guidance is excluded from the movement sequence.
   function parentGuidanceSection(section){return /^before you start$/i.test(text(section?.title))&&Array.isArray(section.items)&&section.items.length>0&&section.items.every(item=>item.type==='instruction'&&!item.code&&!item.dosage&&!item.videoId&&!item.videoUrl&&!item.demos?.length);}
+  // Keep the first original wording; collapse repeated lines and equivalent separator punctuation only.
+  function parentGuidanceLines(notes){const seen=new Set(),lines=[];for(const note of notes||[])for(const line of String(note??'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean)){const key=line.replace(/[;·]/g,';').replace(/\s*;\s*/g,';').replace(/\s+/g,' ').trim();if(!seen.has(key)){seen.add(key);lines.push(line);}}return lines;}
   function parentWorkoutParts(sections){const guidance=[],workout=[];for(const section of sections||[]){if(parentGuidanceSection(section)){for(const item of section.items)guidance.push([item.title,item.rest,item.sessionCue||item.cue].filter(Boolean).join(' · '));}else workout.push(section);}return {guidance,workout};}
   function parentWarmupLabel(title){return /^my du airlines warm[ -]?up$/i.test(text(title))?'My Warm-Up':title;}
   // Presentation-only routine groups. Keep the original session IDs and completion keys.
@@ -128,7 +130,7 @@
       id:'routine:'+r.id,title:r.title||r.day||'My Warm-Up',kind:'single',sessions:[r]
     }));
     if(!cards.length&&(session.prescriptions||[]).some(rx=>rx.sectionTitle==='Air Zim Warm-Up'))cards.push({id:'air-zim:'+session.id,title:'Air Zim Warm-Up',kind:'inline',sectionTitle:'Air Zim Warm-Up',sessions:[session]});
-    if(!cards.length&&/^volleyball$/i.test(text(programme.sport))&&!session.locked){const title=(session.prescriptions||[]).map(rx=>rx.sectionTitle).find(t=>parentWarmupLabel(t)==='My Warm-Up'&&t!=='My Warm-Up');if(title)cards.push({id:'volleyball-warmup:'+session.id,title:'My Warm-Up',kind:'inline',sectionTitle:title,sessions:[session]});}
+    if(!cards.length&&!session.locked){const title=(session.prescriptions||[]).map(rx=>rx.sectionTitle).find(t=>parentWarmupLabel(t)==='My Warm-Up'&&t!=='My Warm-Up');if(title)cards.push({id:'volleyball-warmup:'+session.id,title:'My Warm-Up',kind:'inline',sectionTitle:title,sessions:[session]});}
     return cards;
   }
   function dayDetail(programme={},sessionId=''){
@@ -136,7 +138,7 @@
     const selected=overviewData.training.find(s=>s.id===sessionId);
     return selected?{session:selected,routines:routineCards(programme,selected)}:null;
   }
-  const api=Object.freeze({coachingParts,sessionCoaching,coachingRows,safeVideo,canCopy,copyWorkout,overview,explainDose,trainingHelp,displayRest,preparationFor,trainingSections,routineCards,dayDetail,parentGuidanceSection,parentWorkoutParts,parentWarmupLabel});
+  const api=Object.freeze({coachingParts,sessionCoaching,coachingRows,safeVideo,canCopy,copyWorkout,overview,explainDose,trainingHelp,displayRest,preparationFor,trainingSections,routineCards,dayDetail,parentGuidanceSection,parentGuidanceLines,parentWorkoutParts,parentWarmupLabel});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.DuHubDelivery=api;
 })(typeof globalThis==='object'?globalThis:this);
