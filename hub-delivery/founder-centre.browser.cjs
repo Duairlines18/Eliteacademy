@@ -175,6 +175,12 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         await page.getByRole('link',{name:'← Back to My Week',exact:true}).click();
         await page.getByRole('link',{name:'Open check-in',exact:true}).click();
         await page.getByText('Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.').waitFor();
+        const previewCalls=await page.evaluate(()=>window.calls.length);
+        const checkin=page.locator('[data-wc-preview]');
+        for(const [name,value] of Object.entries({completion:'all',challenge:'right',recovery:'good',duration:'30to45',enjoyment:'yes',favorite:'jumping'}))await checkin.locator('[name="'+name+'"][value="'+value+'"]').check();
+        await checkin.getByRole('button',{name:'Preview check-in'}).click();
+        await checkin.getByText('Preview complete. No feedback was sent or saved.').waitFor();
+        assert.equal(await page.evaluate(()=>window.calls.length),previewCalls);
         assert.equal(await page.evaluate(()=>location.hash),'');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
         // Private-athlete landing uses the same authorized read-only renderer, not a role mutation.
