@@ -29,3 +29,6 @@
 .wc-screen [data-wc-error]{color:#ffadad;white-space:pre-wrap}
 .wc-screen textarea{resize:vertical}
 @media(min-width:600px){.wc-options{grid-template-columns:1fr 1fr}.wc-option:last-child:nth-child(odd){grid-column:1/-1}}
+
+/* Compact emoji options keep the existing accessible radio controls and dark contrast. */
+.wc-emoji-field .wc-options{grid-template-columns:repeat(2,minmax(0,1fr))}.wc-emoji-field .wc-option{padding:9px 10px;gap:7px;font-size:.9rem;min-width:0;overflow-wrap:anywhere}.wc-emoji-field .wc-option:last-child:nth-child(odd){grid-column:1/-1}.wc-emoji{font-size:1.15em}.wc-field legend small{font-weight:400;color:#cad4cf}.wc-extra-questions .wc-field{margin:18px 0}.wc-inline-preview{min-height:0;padding:16px;border-radius:12px;max-width:660px;margin:auto}.wc-inline-preview form{max-width:100%}@media(max-width:340px){.wc-emoji-field .wc-options{grid-template-columns:1fr}}
