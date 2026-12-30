@@ -6,7 +6,7 @@ import {SupabaseHubRepository} from '../_shared/supabase-repository.ts';
 import {loadAccountAssignment,publishedWeek} from '../_shared/account-assignment.ts';
 import {evaluatePrivateAthleteEntitlement} from '../_shared/private-athlete-core.ts';
 import {accountHistory} from '../_shared/account-assignment.ts';
-import {evaluateParentEntitlement} from '../_shared/parent-core.ts';
+import {evaluateParentEntitlement,shapeVerifiedAssessments} from '../_shared/parent-core.ts';
 import {resolveReviewSubjects, schoolProjection} from './subjects.ts';
 import {bearerToken} from './handler.mjs';
 import {shapeBootstrap} from '../_shared/hub-core.ts';
@@ -24,7 +24,7 @@ async function loadDashboard(targetOverride?:string, role="private-athlete", wee
  if(!target||!/^[0-9a-f-]{36}$/i.test(target))return null;
  const client=adminClient();
  const result=await client.from('athletes')
-  .select('id,display_name,athlete_type,athlete_user_id,parent_user_id,programme_id,current_week,cohort_id,access_status,access_reason,payment_status,coach_note,exercise_substitutions')
+  .select('id,display_name,athlete_type,athlete_user_id,parent_user_id,programme_id,current_week,cohort_id,access_status,access_reason,payment_status,coach_note,exercise_substitutions,personal_bests')
   .eq('id',target).eq('athlete_type','private').maybeSingle();
  if(result.error)throw result.error;
  const athlete=result.data;
@@ -42,7 +42,7 @@ async function loadDashboard(targetOverride?:string, role="private-athlete", wee
  const toolkits=await repository.assignedToolkits(bundle.programme.id,'athlete_id',athlete.id,false);
  // No email, account IDs, feedback, completions or staff-only notes are returned.
  const {id:_id,school:_school,...programme}=shaped.programme;
- return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete'},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number)} : {})};
+ return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete',...(parent&&/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments:shapeVerifiedAssessments(athlete.personal_bests)}:{})},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number)} : {})};
 }
 // Separate opt-in review actions; existing parent preview remains unchanged.
 async function reviewRequest(request:Request,body:any){
