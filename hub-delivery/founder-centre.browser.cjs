@@ -50,6 +50,34 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
           const workout=page.locator('a[href="#/hub/session/test"]').first();
           await workout.click();
           await page.getByText('Quick View · read-only').waitFor();
+          // Compare identical prescriptions through the real private and parent sheet renderers
+          // and the actual founder preview. The only allowed differences here are role controls.
+          if(i<2){
+            const parity=await page.evaluate(()=>{
+              const sections=[{title:'My Warm-Up',order:0,items:[
+                {title:'Fixture ankle rock',dosage:'8/side',description:'Keep the heel down.',videoId:'abcdefghijk',key:'ankle'},
+                {title:'Fixture hip rotation',dosage:'6/side',description:'Move slowly.',key:'hip'}
+              ]}];
+              const day={id:'test',title:'Published day',day:'Day 1'};
+              const signature=sheet=>{
+                const copy=sheet.cloneNode(true);
+                for(const el of copy.querySelectorAll('[data-completion-toggle],[data-athlete-copy],[data-athlete-copy-status]'))el.remove();
+                for(const el of [copy,...copy.querySelectorAll('[class]')]){
+                  el.classList.remove('hub-parent-quick-view','hub-parent-quick-row','has-completion');
+                  if(!el.className)el.removeAttribute('class');
+                }
+                return copy.innerHTML;
+              };
+              const sheet=html=>{const div=document.createElement('div');div.innerHTML=html;return div.firstElementChild;};
+              const baseline=sheet(window.fixtureWorkoutUI.privateSheet(sections,day));
+              const parent=sheet(window.fixtureWorkoutUI.parentSheet(sections,day));
+              const founder=document.querySelector('.hub-athlete-one-sheet');
+              return {sameParent:signature(baseline)===signature(parent),sameFounder:signature(baseline)===signature(founder),
+                parentCompletion:parent.querySelectorAll('[data-completion-toggle]').length,
+                founderCompletion:founder.querySelectorAll('[data-completion-toggle]').length};
+            });
+            assert.deepEqual(parity,{sameParent:true,sameFounder:true,parentCompletion:2,founderCompletion:0},'identical shared workout layout and content with only authorized completion controls');
+          }
           const disclosure=page.locator('.hub-compact-movement-details').first();
           assert.equal(await disclosure.getAttribute('open'),null);
           assert.equal(await disclosure.getByText('Keep the heel down.',{exact:false}).isVisible(),false);
