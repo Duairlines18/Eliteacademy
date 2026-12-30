@@ -88,7 +88,7 @@ async function mount({main,load,isCurrent}){
 
  // Founder-only dashboard. The authenticated parent session and its HUB_STATE
  // remain unchanged: all review navigation and actions stay inside this shell.
- async function mountShared({main,load,isCurrent,normalize,standardHtml,routinesHtml,focusHtml,trainingSessions,assignedRoutines,review}){
+ async function mountShared({main,load,isCurrent,normalize,standardHtml,routinesHtml,focusHtml,trainingSessions,assignedRoutines,workoutUI,review}){
   if(!main||!isCurrent()||main.querySelector('[data-founder-shared-preview]'))return;
   const eligible=review ? {eligible:true} : await load('eligibility');
   if(eligible?.eligible!==true||!isCurrent()||!main.isConnected)return;
@@ -172,26 +172,43 @@ async function mount({main,load,isCurrent}){
    heading.append(make(d,'h1',(sessions.includes(s)?'Day '+(sessions.indexOf(s)+1)+' · ':'')+s.title),make(d,'p',s.duration||''));
    const body=make(d,'section',undefined,'hub-section hub-field-session');
    const toolbar=make(d,'div',undefined,'hub-workout-toolbar');
-   const status=make(d,'p',present?'Present workout · read-only':'Quick View · read-only');
+   const status=make(d,'p','Quick View · read-only');
    const copy=button(d,'Copy Workout',async()=>{try{await root.navigator.clipboard.writeText(copyText(s));status.textContent='Copied.';}catch{const area=make(d,'textarea');area.value=copyText(s);area.readOnly=true;toolbar.append(area);area.select();}});
    toolbar.append(status);if(review ? review.canCopy : data===original)toolbar.append(copy);body.append(toolbar);
    if(data!==original && !s.items?.length && !s.prescriptions?.length){
     body.append(make(d,'p','Layout sample only. No exercise prescriptions or demonstrations are published in this preview.','hub-note-card'));
     entry.replaceChildren(back(),heading,body);return;
    }
-   for(const note of [s.watch,s.athleteNote].filter(Boolean))body.append(make(d,'p',note,'hub-note-card'));
-   for(const section of allSections(s)){
-    const block=make(d,'section',undefined,'hub-workout-block');block.append(make(d,'h2',section.title));
-    for(const item of section.items){
-     const card=make(d,'article',undefined,'hub-compact-movement');card.append(make(d,'h3',item.title));
-     if(item.dosage)card.append(make(d,'p',item.dosage+(item.rest?' · Rest: '+item.rest:'')));
-     for(const [label,value] of root.DuHubDelivery.coachingRows(item))card.append(make(d,'p',label+': '+value));
-     const demos=Array.isArray(item.demos)?item.demos:[{title:item.title,url:item.videoUrl,id:item.videoId}];
-     for(const demo of demos){const url=root.DuHubDelivery.safeVideo(demo.url,demo.id);if(url){const a=link('View demo: '+(demo.title||item.title),url);a.target='_blank';a.rel='noopener noreferrer';card.append(a);}}
-     block.append(card);
-    }body.append(block);
+   // The founder uses the real workout components, never the active account's workout state.
+   if(!workoutUI || typeof workoutUI.compactMovement!=='function' || typeof workoutUI.sections!=='function' || typeof workoutUI.present!=='function'){
+    body.append(make(d,'p','Workout preview unavailable. Please reload.','hub-note-card'));entry.replaceChildren(back(),heading,body);return;
    }
-   entry.replaceChildren(back(),heading,body);
+   const blocks=workoutUI.sections(allSections(s));
+   const role=review?.role || (data===original?'private':'parent');
+   const presentButton=button(d,'Present workout',()=>{if(isCurrent()&&entry.isConnected)workoutUI.present(presentButton,{readOnly:true,role,day:s,sections:blocks});});
+   presentButton.className='hub-button secondary';presentButton.setAttribute('aria-haspopup','dialog');
+   const hasPrescribed=blocks.some(b=>!/Additional movement references/i.test(b.title)&&b.items.length);
+   presentButton.disabled=!hasPrescribed;toolbar.append(presentButton);
+   for(const note of [s.watch,s.athleteNote].filter(Boolean))body.append(make(d,'p',note,'hub-note-card'));
+   const sheet=make(d,'div',undefined,'hub-field-delivery hub-athlete-one-sheet'+(role==='parent'?' hub-parent-quick-view':''));
+   for(const section of blocks){
+    const reference=/Additional movement references/i.test(section.title);
+    const block=make(d,reference?'details':'section',undefined,reference?'hub-athlete-references':'hub-athlete-phase');
+    if(reference)block.append(make(d,'summary',section.title));
+    else {const head=make(d,'div',undefined,'hub-athlete-phase-heading');head.append(make(d,'h3',section.title));block.append(head);}
+    const list=make(d,'div',undefined,'hub-athlete-phase-list');
+    for(const item of section.items){
+     const row=make(d,'article',undefined,'hub-athlete-movement'+(role==='parent'?' hub-parent-quick-row':''));
+     const help=root.DuHubDelivery.trainingHelp([item.title,item.dosage,item.cue].join(' '));
+     // The shared renderer escapes content and validates demo URLs. No completion controls in review.
+     row.innerHTML=workoutUI.compactMovement(item);
+     if(help.length){const target=row.querySelector('.hub-compact-movement-body');if(target)target.append(make(d,'p',help.join(' '),'hub-term-help'));}
+     list.append(row);
+    }
+    block.append(list);sheet.append(block);
+   }
+   body.append(sheet);entry.replaceChildren(back(),heading,body);
+   if(present&&hasPrescribed)presentButton.click();
   }
   function renderRoutines(){
    selectNav('#/hub/routines');entry.replaceChildren(back(),make(d,'h1','My Routines'));
