@@ -11,27 +11,30 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         const page=await browser.newPage({viewport:{width,height:900}});
         const errors=[];
         page.on('pageerror',error=>errors.push(error.message));
-        await page.setContent('<div id="test"></div>');
+        await page.setContent('<div id="hub-root"><div id="test"></div></div>');
+        await page.addStyleTag({content:'html,body{margin:0}.hub-wrap{width:min(68rem,calc(100% - 2rem));margin-inline:auto}.hub-main{padding:2rem 0}.hub-shell{min-height:100vh}'});
+        await page.addStyleTag({path:'hub-delivery/performance-hub.css'});
         await page.addStyleTag({path:'hub-delivery/founder-review.css'});
-        for(const name of ['delivery','performance-hub','founder-parent-400m-preview','founder-review']){
+        for(const name of ['delivery','premium-v2','performance-hub','founder-parent-400m-preview','founder-review']){
           await page.addScriptTag({path:'hub-delivery/'+name+'.js'});
         }
         await installWorkoutUI(page);
         await page.evaluate(async()=>{
-          const subjects=['private-athlete','parent-athlete','school-athlete','school-coach','sports-director','parent-athlete'].map((role,i)=>({
+          const subjects=['private-athlete','parent-athlete','school-athlete','school-coach','sports-director','parent-athlete','parent-athlete'].map((role,i)=>({
             key:String(i),role,label:'Fixture '+i,...(i>=2&&i<5?{school:'Fixture School'}:{})
           }));
           window.calls=[];
           await DuFounderReview.mount({host:document.querySelector('#test'),current:()=>true,signOut:()=>{},auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
-            shared:{workoutUI:window.fixtureWorkoutUI,normalize:s=>s.id==='volleyball'?{sections:[{title:'Before you start',order:-1,items:[{title:'Stop painful exercise.',type:'instruction',key:'note'}]},{title:'My Du Airlines Warm-Up',order:0,items:[{title:'Fixture ankle rock',type:'exercise',dosage:'8/side',videoId:'abcdefghijk',key:'ankle'}]},{title:'Main session',order:1,items:[{title:'Fixture hip rotation',type:'exercise',dosage:'6/side',key:'hip'}]}]}:({sections:[{title:'My Warm-Up',order:0,items:[{title:'Fixture ankle rock',dosage:'8/side',description:'Keep the heel down.',videoId:'abcdefghijk',key:'ankle'},{title:'Fixture hip rotation',dosage:'6/side',description:'Move slowly.',key:'hip'}]}]}),standardHtml:'',routinesHtml:'<section class="hub-premium-routines"><h2>My Routines</h2><a href="#/hub/routines">Open routines</a></section>',focusHtml:value=>value?'<div class="hub-parent-week-focus">'+value+'</div>':'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]},
+            shared:{workoutUI:window.fixtureWorkoutUI,normalize:s=>s.id.startsWith('published-')?{sections:[{title:'My Du Airlines Warm-Up',order:0,items:[{title:'Fixture lateral pogos',type:'exercise',dosage:'1–2 × 10/side',videoId:'z7CrMdew4GM',key:'pogo'}]},{title:'Main session',order:1,items:[{title:'Fixture hip rotation',type:'exercise',dosage:'6/side',key:'hip'}]},{title:'After Training',order:2,items:[{title:'Recovery '+s.id,type:'exercise',dosage:'30 sec',key:'recovery'}]},{title:'Athletic Challenge',order:3,items:[{title:'Challenge '+s.id,type:'instruction',key:'challenge'}]}]}:s.id==='volleyball'?{sections:[{title:'Before you start',order:-1,items:[{title:'Stop painful exercise.',type:'instruction',key:'note'}]},{title:'My Du Airlines Warm-Up',order:0,items:[{title:'Fixture ankle rock',type:'exercise',dosage:'8/side',videoId:'abcdefghijk',key:'ankle'}]},{title:'Main session',order:1,items:[{title:'Fixture hip rotation',type:'exercise',dosage:'6/side',key:'hip'}]}]}:({sections:[{title:'My Warm-Up',order:0,items:[{title:'Fixture ankle rock',dosage:'8/side',description:'Keep the heel down.',videoId:'abcdefghijk',key:'ankle'},{title:'Fixture hip rotation',dosage:'6/side',description:'Move slowly.',key:'hip'}]}]}),standardHtml:'',routinesHtml:'<section class="hub-premium-routines"><h2>My Routines</h2><a href="#/hub/routines">Open routines</a></section>',focusHtml:value=>value?'<div class="hub-parent-week-focus">'+value+'</div>':'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]},
             request:async message=>{
               window.calls.push(message);
               if(message.action==='founder-list')return {readOnly:true,subjects};
               if(message.action!=='founder-review')throw Error('Unexpected write');
               if(message.key==='5')return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:13,totalWeeks:13,sport:'Volleyball',title:'Fixture volleyball',weeklyObjective:'Redundant weekly focus',sessions:[{id:'volleyball',title:'Day 1 — Movement',day:'Day 1',requirement:'Mandatory',prescriptions:[{sectionTitle:'My Du Airlines Warm-Up'}]}]},athlete:{assessments:[{metric:'standing_vertical',value:20,unit:'in',date:'2026-09-21',baseline:18}]},exercises:[],toolkits:[]}};
+              if(message.key==='6')return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:14,totalWeeks:16,sport:'Volleyball',title:'Andria Torres — Volleyball Development',sessions:[0,1,2].map(i=>({id:'published-'+i,title:'Published day '+i,day:'Day '+(i+1)}))},athlete:{assessments:[{metric:'three_step_vertical',value:18,baseline:16,unit:'in',date:'2026-12-20'}]},exercises:[],toolkits:[]}};
               return {readOnly:true,role:subjects[Number(message.key)].role,experience:{
                 readOnly:true,contentStatus:'published',programme:{week:1,totalWeeks:1,title:'Fixture programme',sessions:[{id:'test',title:'Published day',day:'Day 1'}]},
-                exercises:[],toolkits:[],attendance:[],roster:[],assignedCoaches:[]
+                exercises:[],toolkits:[],attendance:[],roster:[],assignedCoaches:[],schoolBrandContext:subjects[Number(message.key)].school?{id:'3e456205-257e-4954-a5cd-1eb163599bb3'}:undefined
               }};
             }});
         });
@@ -40,7 +43,7 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         const toolkit=page.getByRole('link',{name:/Digital Coaching Toolkits/});
         assert.equal(await toolkit.getAttribute('href'),'/hub/specialist-toolkits/');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-        assert.equal(await page.locator('.founder-stats strong').first().textContent(),'6');
+        assert.equal(await page.locator('.founder-stats strong').first().textContent(),'7');
         const labels=['Private Athletes','Parent-managed Athletes','School Athletes','School Coaches','Sports Directors'];
         const roles=['private','parent','school','coach','director'];
         for(let i=0;i<labels.length;i++){
@@ -48,6 +51,12 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
           if(i>=2)await page.getByRole('button',{name:'Fixture School'}).click();
           await page.getByRole('button',{name:'Fixture '+i}).click();
           await page.locator('.ph-hub[data-role="'+roles[i]+'"]').waitFor();
+          assert.equal(await page.locator('.founder-centre .hub-shell').count(),1);
+          assert.equal(await page.evaluate(()=>{const frame=document.querySelector('.founder-content>.hub-shell');return Math.abs(frame.getBoundingClientRect().width-document.documentElement.clientWidth)<2;}),true,'role shell spans the viewport');
+          if(i>=2){
+            assert.equal(await page.locator('.du-school-identity').count(),1);
+            assert.equal(await page.locator('.du-school-identity').evaluate(el=>{const template=document.createElement('template');template.innerHTML=DuPremiumV2.schoolBanner(DuPremiumV2.schoolBrand({id:'3e456205-257e-4954-a5cd-1eb163599bb3'}));return el.isEqualNode(template.content.firstElementChild);}),true,'exact shared crest and banner');
+          }
           const workout=page.locator('a[href="#/hub/session/test"]').first();
           await workout.click();
           await page.getByText('Quick View · read-only').waitFor();
@@ -147,6 +156,27 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         assert.equal(await page.locator('.hub-athlete-one-sheet').getByText('Fixture ankle rock',{exact:true}).count(),1);
         assert.deepEqual(errors,[]);
         assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.action==='founder-review').length),6);
+        // Published parent review uses the live renderer, not the candidate or legacy progress list.
+        await page.getByRole('button',{name:'Founder Review',exact:true}).click();
+        await page.getByRole('button',{name:'Parent-managed Athletes',exact:true}).click();
+        await page.getByRole('button',{name:'Fixture 6',exact:true}).click();
+        await page.locator('[data-live-week14="true"]').waitFor();
+        assert.equal(await page.locator('[data-qa-day-support], [data-qa-checkin], .ph-assessment-row').count(),0);
+        await page.locator('.qa14-progress-tiles').getByText('+12.5%',{exact:true}).waitFor();
+        await page.getByText('View full progression',{exact:true}).click();
+        await page.getByText('Started: 16 in',{exact:true}).waitFor();
+        await page.getByRole('button',{name:'Day 2',exact:true}).click();
+        await page.getByText('After Training · 5 min',{exact:true}).click();
+        await page.getByText('Recovery published-1',{exact:false}).waitFor();
+        await page.getByRole('link',{name:'Quick View',exact:true}).click();
+        await page.getByText('Quick View · read-only').waitFor();
+        await page.getByText('Fixture lateral pogos',{exact:true}).first().waitFor();
+        assert.equal(await page.locator('[data-completion-toggle]').count(),0);
+        await page.getByRole('link',{name:'← Back to My Week',exact:true}).click();
+        await page.getByRole('link',{name:'Open check-in',exact:true}).click();
+        await page.getByText('Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.').waitFor();
+        assert.equal(await page.evaluate(()=>location.hash),'');
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
         // Private-athlete landing uses the same authorized read-only renderer, not a role mutation.
         await page.evaluate(async()=>{
           const assert=(value,message)=>{if(!value)throw Error(message);};
