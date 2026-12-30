@@ -147,6 +147,47 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         assert.equal(await page.locator('.hub-athlete-one-sheet').getByText('Fixture ankle rock',{exact:true}).count(),1);
         assert.deepEqual(errors,[]);
         assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.action==='founder-review').length),6);
+        // Private-athlete landing uses the same authorized read-only renderer, not a role mutation.
+        await page.evaluate(async()=>{
+          const assert=(value,message)=>{if(!value)throw Error(message);};
+          const user={id:'fixture-qa',email:'qa.preview@example.test'};
+          const other={id:'fixture-other',email:'athlete@example.test'};
+          const parent={key:'parent-approved',role:'parent-athlete',label:'Andria Fixture'};
+          const subjects=[{key:'private-approved',role:'private-athlete',label:'Private Fixture'},parent];
+          let active=user, authChanged, calls=[];
+          const auth={getSession:async()=>({data:{session:{user:active}}}),onAuthStateChange:fn=>{authChanged=fn;return {data:{subscription:{unsubscribe(){}}}};}};
+          const current=()=>true;
+          const request=async message=>{
+            calls.push(message);
+            if(message.action==='founder-list')return {readOnly:true,subjects};
+            if(message.action!=='founder-review'||message.key!==parent.key)throw Error('Unexpected review or mutation');
+            return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:3,totalWeeks:5,sport:'Volleyball',sessions:[{id:'test',title:'Movement',day:'Day 1'}]},athlete:{assessments:[]},exercises:[],toolkits:[]}};
+          };
+          active=other;
+          assert(await DuFounderReview.qaDefault({auth,request,current})===null&&calls.length===0,'ordinary account never requests founder data');
+          active=user;
+          assert(await DuFounderReview.qaDefault({auth,request:async()=>{throw Error('Denied');},current})===null,'unapproved QA identity denied');
+          assert(await DuFounderReview.qaDefault({auth,request:async()=>({readOnly:true,subjects:[subjects[0]]}),current})===null,'missing approved parent fails closed');
+          assert(await DuFounderReview.qaDefault({auth,request:async()=>({readOnly:true,subjects:[parent,{...parent,key:'other'}]}),current})===null,'ambiguous parent fails closed');
+          assert(await DuFounderReview.qaDefault({auth,request:async()=>{active=other;return {readOnly:true,subjects};},current})===null,'account switch during lookup fails closed');
+          active=user;
+          const initialPreview=await DuFounderReview.qaDefault({auth,request,current});
+          assert(initialPreview?.subject.key===parent.key,'authorized Andria selected');
+          await DuFounderReview.mount({host:document.querySelector('#test'),current,auth,request,signOut:()=>{},initialPreview,
+            shared:{workoutUI:window.fixtureWorkoutUI,normalize:()=>({sections:[{title:'Main session',order:0,items:[{title:'Fixture movement',type:'exercise',dosage:'5',key:'movement'}]}]}),standardHtml:'',routinesHtml:'',focusHtml:()=>'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]}});
+          window.qaCalls=calls;window.qaAuthChange=()=>authChanged('SIGNED_IN',{user:other,expires_at:Math.floor(Date.now()/1000)+3600});
+        });
+        await page.locator('.ph-hub[data-parent-refined="true"]').waitFor();
+        await page.getByRole('heading',{name:'Hi, Andria Fixture'}).waitFor();
+        assert.equal(await page.locator('.ph-weeks > *').count(),3);
+        assert.equal(await page.locator('[data-completion-toggle]').count(),0);
+        assert.deepEqual(await page.evaluate(()=>window.qaCalls.map(x=>x.action)),['founder-list','founder-review']);
+        await page.getByRole('button',{name:'Founder Review',exact:true}).click();
+        await page.getByRole('heading',{name:'Founder Review Centre'}).waitFor();
+        await page.evaluate(()=>window.qaAuthChange());
+        await page.getByRole('heading',{name:'Review unavailable'}).waitFor();
+        assert.equal(await page.locator('.ph-hub').count(),0);
+        assert.deepEqual(errors,[]);
         await page.close();
         console.log(engine.name()+' '+width+'px: five role views plus volleyball parent refinement and workout navigation passed');
       }
