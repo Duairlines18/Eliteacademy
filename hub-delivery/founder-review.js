@@ -99,7 +99,7 @@
         }
         content.replaceChildren(button('← '+roles[subject.role][0],()=>select(subject.role,subject.school)),node('p',[subject.school,subject.label].filter(Boolean).join(' · ')),frame);
         const metrics=[['Active athletes',data.roster?.length],['Assigned coaching staff',data.assignedCoaches?.length],['Programme weeks',p.totalWeeks]];
-        await root.Du400Preview.mountShared({...shared,main,isCurrent:()=>alive(id),review:{data,role,school:subject.school,label:subject.label,canCopy:['coach','private','school'].includes(role),metrics}});
+        await root.Du400Preview.mountShared({...shared,main,isCurrent:()=>alive(id),review:{data,role,qaDefault:defaultPreview===true,school:subject.school,label:subject.label,canCopy:['coach','private','school'].includes(role),metrics}});
         if(!alive(id))return;
         if(role==='coach'||role==='director'){
           const details=node('details');details.append(node('summary','Team & attendance'));
