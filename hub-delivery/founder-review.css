@@ -36,3 +36,38 @@
 @media(max-width:370px){.founder-centre .founder-role-grid{grid-template-columns:1fr}.founder-centre .founder-role-tile{min-height:6rem}}
 
 .founder-centre .founder-studio{margin-top:.85rem;background:white}
+
+/* Week 14 QA candidate only; shared athlete and school styles stay untouched. */
+[data-founder-shared-preview] .qa14-checkin,[data-founder-shared-preview] .qa14-progress{color:#183c2c;background:#fff;border:1px solid #dbe5dc;border-radius:1rem;padding:clamp(.85rem,3vw,1.25rem)}
+[data-founder-shared-preview] .qa14-checkin h2,[data-founder-shared-preview] .qa14-progress h2{margin:0 0 .35rem;color:#183c2c}
+[data-founder-shared-preview] .qa14-checkin p,[data-founder-shared-preview] .qa14-progress p{color:#53685a;font-size:.9rem;margin:.35rem 0 .8rem}
+[data-founder-shared-preview] .qa14-disclosure>summary{cursor:pointer;color:#163e2d;background:#e8efeA;border-radius:.65rem;padding:.75rem;font-weight:650;min-height:44px}
+[data-founder-shared-preview] .qa14-feedback-form{display:grid;gap:.8rem;padding-top:.8rem}
+[data-founder-shared-preview] .qa14-feedback-form fieldset{margin:0;padding:0 0 .65rem;border:0;border-bottom:1px solid #e3eae4;min-width:0}
+[data-founder-shared-preview] .qa14-feedback-form legend{font-weight:650;margin-bottom:.45rem;color:#183c2c}
+[data-founder-shared-preview] .qa14-choices{display:flex;flex-wrap:wrap;gap:.4rem}
+[data-founder-shared-preview] .qa14-choices label{position:relative;display:inline-flex;flex:1 1 auto;min-width:0}
+[data-founder-shared-preview] .qa14-choices input{position:absolute;opacity:0;width:1px;height:1px}
+[data-founder-shared-preview] .qa14-choices span{display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;padding:.45rem .65rem;border:1px solid #cbdacf;border-radius:.65rem;background:#f2f6f2;color:#183c2c;font-size:.86rem;text-align:center}
+[data-founder-shared-preview] .qa14-choices input:checked+span{background:#163e2d;color:#fff;border-color:#163e2d}
+[data-founder-shared-preview] .qa14-choices input:focus-visible+span{outline:3px solid #397553;outline-offset:2px}
+[data-founder-shared-preview] .qa14-note{display:grid;gap:.4rem;font-weight:600;color:#183c2c}
+[data-founder-shared-preview] .qa14-note textarea{width:100%;box-sizing:border-box;background:#fff;color:#183c2c;border:1px solid #cbdacf;border-radius:.65rem;padding:.65rem;font:inherit}
+[data-founder-shared-preview] .qa14-safety{border-left:3px solid #a16d26;padding:.65rem;background:#fff6e7}
+[data-founder-shared-preview] .qa14-safety[hidden]{display:none!important}
+[data-founder-shared-preview] .qa14-progress-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin:.8rem 0}
+[data-founder-shared-preview] .qa14-progress-tile{padding:.65rem .4rem;background:#f2f6f2;border-radius:.65rem;display:grid;gap:.35rem;align-content:space-between;min-width:0;text-align:center;overflow-wrap:anywhere}
+[data-founder-shared-preview] .qa14-progress-tile small{font-size:.72rem;color:#425a4a}
+[data-founder-shared-preview] .qa14-progress-tile strong{font-size:clamp(1rem,4vw,1.4rem);font-variant-numeric:tabular-nums}
+[data-founder-shared-preview] .qa14-gain{color:#216340}
+[data-founder-shared-preview] .qa14-progress-cards{display:grid;gap:.6rem;margin-top:.7rem}
+[data-founder-shared-preview] .qa14-progress-metric{border:1px solid #dce6dd;background:#fbfdfb;border-radius:.75rem;padding:.8rem;min-width:0}
+[data-founder-shared-preview] .qa14-progress-metric h3{font-size:1rem;color:#183c2c;margin:0 0 .5rem}
+[data-founder-shared-preview] .qa14-comparison{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;font-size:.85rem;color:#183c2c}
+[data-founder-shared-preview] .qa14-comparison span:first-child{background:#e8efea;padding:.3rem .4rem;border-radius:.35rem}
+[data-founder-shared-preview] .qa14-bar-row{display:grid;grid-template-columns:3.2rem minmax(0,1fr) 4.6rem;align-items:center;gap:.4rem;margin-top:.45rem;color:#425a4a}
+[data-founder-shared-preview] .qa14-bar-row small:last-child{text-align:right;font-variant-numeric:tabular-nums}
+[data-founder-shared-preview] .qa14-bar-track{height:.5rem;border-radius:1rem;background:#e8efea;overflow:hidden}
+[data-founder-shared-preview] .qa14-bar-start{height:100%;background:#91b59b;border-radius:1rem}
+[data-founder-shared-preview] .qa14-bar-now{height:100%;background:#163e2d;border-radius:1rem}
+[data-founder-shared-preview] .qa14-session-note{font-size:.85rem;line-height:1.5;color:var(--hub-muted,#53685a);margin:.8rem 0}

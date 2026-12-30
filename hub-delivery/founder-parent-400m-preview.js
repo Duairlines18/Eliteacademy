@@ -149,6 +149,62 @@ async function mount({main,load,isCurrent}){
   const back=()=>link('← Back to My Week','#/hub/athlete');
   let selectedDay=0;
   const previewScores=new Map();
+  // QA-only controls: never read or write the athlete's live feedback.
+  function quickCheckin(){
+   const section=make(d,'section',undefined,'ph-panel qa14-checkin');
+   section.dataset.qaCheckin='true';
+   section.append(make(d,'h2','Athlete check-in'),make(d,'p','Your feedback helps Coach Du plan your next session. About 2 minutes.'));
+   const details=make(d,'details',undefined,'qa14-disclosure');
+   details.append(make(d,'summary','Open check-in'));
+   const form=make(d,'form',undefined,'qa14-feedback-form');
+   const questions=[
+    ['body','How is your body feeling?',[['great','😊 Great'],['okay','🙂 Okay'],['sore','😕 Sore'],['pain','Pain or unwell']]],
+    ['effort','How did the workout feel?',[['easy','Easy'],['right','Just right'],['hard','Hard'],['too-hard','Too hard']]],
+    ['duration','How long did it take?',[['under30','Under 30 min'],['30to45','30–45 min'],['over45','Over 45 min']]],
+    ['enjoyment','Did you enjoy the workout?',[['yes','👍 Yes'],['mixed','😐 Mixed'],['no','👎 No']]],
+    ['favorite','What did you like most?',[['movement','Movement'],['jumping','Jumping'],['strength','Strength'],['core','Core'],['none','Nothing yet']]]
+   ];
+   const warning=make(d,'p','Stop painful exercise and tell your parent or guardian and Coach Du. Use the existing safety reporting process.','qa14-safety');warning.hidden=true;warning.setAttribute('role','status');
+   for(const [name,label,options] of questions){
+    const field=make(d,'fieldset');field.append(make(d,'legend',label));
+    const choices=make(d,'div',undefined,'qa14-choices');
+    for(const [value,caption] of options){
+     const choice=make(d,'label'),input=make(d,'input');input.type='radio';input.name=name;input.value=value;input.required=true;
+     choice.append(input,make(d,'span',caption));choices.append(choice);
+    }
+    field.append(choices);form.append(field);if(name==='body')form.append(warning);
+   }
+   const note=make(d,'label','Anything Coach Du should know? (optional)','qa14-note');const textarea=make(d,'textarea');textarea.rows=2;textarea.maxLength=500;textarea.placeholder='A quick note';note.append(textarea);
+   const submit=make(d,'button','Preview check-in','hub-button ph-primary');submit.type='submit';
+   const status=make(d,'p','Read-only preview · answers are not sent or saved.','qa14-preview-status');status.setAttribute('role','status');
+   form.append(note,submit,status);form.addEventListener('change',()=>{warning.hidden=form.elements.body.value!=='pain';});
+   form.addEventListener('submit',event=>{event.preventDefault();status.textContent='Preview complete. No feedback was sent or saved.';});
+   details.append(form);section.append(details);return section;
+  }
+  function illustrativeProgress(progress){
+   progress.classList.add('qa14-progress');progress.replaceChildren(make(d,'h2','My Progress'),make(d,'p','See where you started and how far you’ve come.'));
+   const details=make(d,'details',undefined,'qa14-disclosure');const summary=make(d,'summary','View full progression');
+   const tiles=make(d,'div',undefined,'qa14-progress-tiles'),cards=make(d,'div',undefined,'qa14-progress-cards');
+   const rows=Array.isArray(data.athlete?.assessments)?data.athlete.assessments:[];
+   for(const [metric,label] of [['three_step_vertical','Three-step vertical'],['broad_jump','Broad jump'],['standing_vertical','Standing vertical']]){
+    const result=rows.find(row=>row?.metric===metric&&Number.isFinite(row.value)&&row.value>0&&['in','cm','m'].includes(row.unit)&&typeof row.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.date));
+    const baseline=result&&Number.isFinite(result.baseline)&&result.baseline>0?result.baseline:null;
+    const change=baseline===null?null:(result.value-baseline)/baseline*100;
+    const pct=change===null?'—':(change>0?'+':'')+change.toFixed(1)+'%';
+    const tile=make(d,'div',undefined,'qa14-progress-tile');tile.append(make(d,'small',label),make(d,'strong',pct,change>0?'qa14-gain':''));tiles.append(tile);
+    const card=make(d,'section',undefined,'qa14-progress-metric');card.append(make(d,'h3',label));
+    if(!result){card.append(make(d,'p','Awaiting recorded assessment'));cards.append(card);continue;}
+    const current=result.value+' '+result.unit;
+    if(baseline===null){card.append(make(d,'p','Now: '+current),make(d,'small','Baseline not recorded'));cards.append(card);continue;}
+    const line=make(d,'div',undefined,'qa14-comparison');line.append(make(d,'span','Started: '+baseline+' '+result.unit),make(d,'span','→'),make(d,'strong','Now: '+current),make(d,'strong',pct,change>0?'qa14-gain':''));card.append(line);
+    const max=Math.max(baseline,result.value);
+    for(const [name,value] of [['Started',baseline],['Now',result.value]]){
+     const row=make(d,'div',undefined,'qa14-bar-row'),track=make(d,'div',undefined,'qa14-bar-track'),fill=make(d,'div',undefined,name==='Now'?'qa14-bar-now':'qa14-bar-start');fill.style.width=100*value/max+'%';track.setAttribute('aria-hidden','true');track.append(fill);row.append(make(d,'small',name),track,make(d,'small',value+' '+result.unit));card.append(row);
+    }
+    cards.append(card);
+   }
+   progress.append(tiles);details.append(summary,cards);progress.append(details);
+  }
   function renderDashboard(){
    selectNav('#/hub/athlete');
    const host=make(d,'div',undefined,'ph-hub'),extras=make(d,'div');
@@ -179,21 +235,12 @@ async function mount({main,load,isCurrent}){
      const panel=Array.from(host.querySelectorAll('.ph-panel')).find(n=>n.querySelector('h2')?.textContent==='My Training Week');
      const feedback=host.querySelector('.ph-coach-feedback'),education=host.querySelector('.ph-coach-education');
      host.querySelector('.hub-premium-routines')?.remove();
-     if(progress){
-      const rows=Array.isArray(data.athlete?.assessments)?data.athlete.assessments:[];
-      const metricOrder=['three_step_vertical','broad_jump','standing_vertical'];
-      Array.from(progress.querySelectorAll('.ph-assessment-row')).forEach((card,i)=>{
-       const result=rows.find(row=>row.metric===metricOrder[i]);
-       if(result&&Number.isFinite(result.baseline)&&result.baseline>0){
-        const baselineDate=typeof result.baselineDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(result.baselineDate)?' · '+result.baselineDate:'';
-        card.firstElementChild?.append(make(d,'small','Baseline: '+result.baseline+' '+result.unit+baselineDate));
-       }
-      });
-      standard.after(progress);
-     }
-     if(panel)(progress||standard).after(panel);
-     if(feedback&&panel)panel.after(feedback);
-     if(education&&panel)(feedback||panel).after(education);
+     const checkin=quickCheckin();
+     feedback?.remove();
+     standard.after(checkin);
+     if(progress){illustrativeProgress(progress);checkin.after(progress);}
+     if(panel)(progress||checkin).after(panel);
+     if(education&&panel)panel.after(education);
      const tabs=panel?.querySelector('.ph-days'),detail=tabs?.nextElementSibling;
      function showDaySupport(i){
       if(!detail||!sessions[i])return;
@@ -207,8 +254,8 @@ async function mount({main,load,isCurrent}){
       const challenge=make(d,'details',undefined,'hub-parent-guidance');
       challenge.append(make(d,'summary','My Athletic Challenge · '+day.challenge),make(d,'p',day.goal),make(d,'small','QA practice score · not saved to athlete history'));
       const input=make(d,'input');input.type='number';input.min='0';if(day.max!==null)input.max=String(day.max);input.step='1';input.placeholder='Enter practice score';input.setAttribute('aria-label',day.challenge+' preview score');input.value=previewScores.get(i)||'';input.addEventListener('input',()=>previewScores.set(i,input.value));challenge.append(input);
-      const guidance=make(d,'details',undefined,'hub-parent-guidance');guidance.append(make(d,'summary','Training guidance'),make(d,'p',session.athleteNote));
-      group.append(challenge,guidance);detail.append(group);
+      const schedule=make(d,'p','Train on alternate days. Take a recovery day between workouts. Stop painful movements and tell your parent or Coach Du.','qa14-session-note');
+      group.append(challenge,schedule);detail.append(group);
      }
      const dayButtons=Array.from(tabs?.querySelectorAll('button')||[]);
      dayButtons.forEach((b,i)=>b.addEventListener('click',()=>showDaySupport(i)));
@@ -248,7 +295,8 @@ async function mount({main,load,isCurrent}){
    const hasPrescribed=(parentRefined()?root.DuHubDelivery.parentWorkoutParts(blocks).workout:blocks).some(b=>!/Additional movement references/i.test(b.title)&&b.items.length);
    presentButton.disabled=!hasPrescribed;toolbar.append(presentButton);
    const notes=[s.watch,s.athleteNote].filter(Boolean);
-   if(parentRefined()&&notes.length){const guidance=make(d,'details',undefined,'hub-parent-guidance');guidance.append(make(d,'summary','Coach guidance'));for(const note of notes)guidance.append(make(d,'p',note));body.append(guidance);}
+   if(candidate){body.append(make(d,'p','Move with control. Stop painful movements and tell your parent or Coach Du.','qa14-session-note'));}
+   else if(parentRefined()&&notes.length){const guidance=make(d,'details',undefined,'hub-parent-guidance');guidance.append(make(d,'summary','Coach guidance'));for(const note of notes)guidance.append(make(d,'p',note));body.append(guidance);}
    else for(const note of notes)body.append(make(d,'p',note,'hub-note-card'));
    // Reuse the complete private-athlete sheet with explicit read-only context.
    // No account state, completion controls or mutation handlers are passed.
@@ -278,6 +326,8 @@ async function mount({main,load,isCurrent}){
    else if(href==='#/hub/library')renderLibrary();
    else if(href.startsWith('#/hub/session/')){const id=decodeURIComponent(href.slice('#/hub/session/'.length));if(byId(id))renderWorkout(id);}
    else if(href==='#/hub/feedback'||href==='#/hub/coach-feedback'||href==='#/hub/journey'){
+    if(candidate&&href==='#/hub/feedback'){renderDashboard();const checkin=entry.querySelector('[data-qa-checkin]');if(checkin){checkin.querySelector('details').open=true;checkin.scrollIntoView?.({block:'start'});}return true;}
+    if(candidate&&href==='#/hub/journey'){renderDashboard();const progress=entry.querySelector('.qa14-progress');if(progress){progress.querySelector('details').open=true;progress.scrollIntoView?.({block:'start'});}return true;}
     selectNav(href);entry.replaceChildren(back(),make(d,'h1',href.endsWith('feedback')?'Athlete check-in':'My Journey'),make(d,'p','Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.','hub-note-card'));
    }else return false;
    return true;
