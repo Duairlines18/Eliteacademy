@@ -180,7 +180,7 @@ async function mount({main,load,isCurrent}){
     entry.replaceChildren(back(),heading,body);return;
    }
    // The founder uses the real workout components, never the active account's workout state.
-   if(!workoutUI || typeof workoutUI.compactMovement!=='function' || typeof workoutUI.sections!=='function' || typeof workoutUI.present!=='function'){
+   if(!workoutUI || typeof workoutUI.sheet!=='function' || typeof workoutUI.sections!=='function' || typeof workoutUI.present!=='function'){
     body.append(make(d,'p','Workout preview unavailable. Please reload.','hub-note-card'));entry.replaceChildren(back(),heading,body);return;
    }
    const blocks=workoutUI.sections(allSections(s));
@@ -190,24 +190,10 @@ async function mount({main,load,isCurrent}){
    const hasPrescribed=blocks.some(b=>!/Additional movement references/i.test(b.title)&&b.items.length);
    presentButton.disabled=!hasPrescribed;toolbar.append(presentButton);
    for(const note of [s.watch,s.athleteNote].filter(Boolean))body.append(make(d,'p',note,'hub-note-card'));
-   const sheet=make(d,'div',undefined,'hub-field-delivery hub-athlete-one-sheet'+(role==='parent'?' hub-parent-quick-view':''));
-   for(const section of blocks){
-    const reference=/Additional movement references/i.test(section.title);
-    const block=make(d,reference?'details':'section',undefined,reference?'hub-athlete-references':'hub-athlete-phase');
-    if(reference)block.append(make(d,'summary',section.title));
-    else {const head=make(d,'div',undefined,'hub-athlete-phase-heading');head.append(make(d,'h3',section.title));block.append(head);}
-    const list=make(d,'div',undefined,'hub-athlete-phase-list');
-    for(const item of section.items){
-     const row=make(d,'article',undefined,'hub-athlete-movement'+(role==='parent'?' hub-parent-quick-row':''));
-     const help=root.DuHubDelivery.trainingHelp([item.title,item.dosage,item.cue].join(' '));
-     // The shared renderer escapes content and validates demo URLs. No completion controls in review.
-     row.innerHTML=workoutUI.compactMovement(item);
-     if(help.length){const target=row.querySelector('.hub-compact-movement-body');if(target)target.append(make(d,'p',help.join(' '),'hub-term-help'));}
-     list.append(row);
-    }
-    block.append(list);sheet.append(block);
-   }
-   body.append(sheet);entry.replaceChildren(back(),heading,body);
+   // Reuse the complete private-athlete sheet with explicit read-only context.
+   // No account state, completion controls or mutation handlers are passed.
+   body.insertAdjacentHTML('beforeend',workoutUI.sheet(blocks,s,role));
+   entry.replaceChildren(back(),heading,body);
    if(present&&hasPrescribed)presentButton.click();
   }
   function renderRoutines(){

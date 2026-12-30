@@ -12,11 +12,11 @@ function source(name){
  return lines.slice(start,end+1).join('\n');
 }
 async function installWorkoutUI(page){
- const names=['escapeHtml','renderParentSessionNotes','workoutCoaching','flattenedWorkoutItems','deliverySections','schoolWorkoutSections','athleteWorkoutDemos','hubYoutubeEmbed','compactAthleteMovement','openAthleteWorkoutDemos'];
+ const names=['escapeHtml','renderParentSessionNotes','workoutCoaching','flattenedWorkoutItems','deliverySections','schoolWorkoutSections','athleteWorkoutDemos','hubYoutubeEmbed','compactAthleteMovement','openAthleteWorkoutDemos','schoolAthleteDelivery','hubPhaseRows','isSchoolWarmupSection','compactCompletionButton','renderParentQuickView'];
  const clickStart=html.indexOf("  root.addEventListener('click',event=>{\n    const button=event.target.closest('[data-athlete-inline-play]');");
  const clickEnd=html.indexOf("  document.addEventListener('submit'",clickStart);
  if(clickStart<0||clickEnd<0)throw Error('Shared inline demo handlers missing');
- const script=names.map(source).join('\n')+'\nconst root=document.querySelector("#hub-root")||document.querySelector("#test");\n'+html.slice(clickStart,clickEnd)+'\nwindow.fixtureWorkoutUI={compactMovement:compactAthleteMovement,sections:deliverySections,present:(trigger,review)=>openAthleteWorkoutDemos(trigger,true,review)};';
+ const script=names.map(source).join('\n')+'\nconst root=document.querySelector("#hub-root")||document.querySelector("#test");\n'+html.slice(clickStart,clickEnd)+'\nfunction isSchoolReferenceViewer(){return false;} function saintsAthletePilot(){return false;} function copyWorkoutAllowed(){return false;} function isWorkoutComplete(){return false;} function sectionPlaylistLinks(){return [];} function normalizedTitle(value){return String(value||\"\").toLowerCase();} window.fixtureWorkoutUI={compactMovement:compactAthleteMovement,sections:deliverySections,sheet:(sections,day,role)=>schoolAthleteDelivery(sections,day,\"quick\",{parent:role===\"parent\"}),privateSheet:(sections,day)=>schoolAthleteDelivery(sections,day,\"quick\"),parentSheet:renderParentQuickView,present:(trigger,review)=>openAthleteWorkoutDemos(trigger,true,review)};';
  await page.route(/https:\/\/(?:i\.ytimg\.com|www\.youtube-nocookie\.com)\//,route=>route.fulfill({status:200,body:''}));
  await page.addScriptTag({content:script});
 }
