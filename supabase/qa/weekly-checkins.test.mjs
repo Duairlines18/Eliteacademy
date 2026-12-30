@@ -24,3 +24,9 @@ test('unknown applicable pain is parent-only; unknown details never invent sympt
 test('notes are trimmed and unexpected identity/control fields never reach storage',()=>{const x=normalizeCheckin('start',{...base,note:' hi ',athleteId:'other',cleared:true},'parent');assert.equal(x.note,'hi');assert.equal(x.athleteId,undefined);assert.equal(x.cleared,undefined);});
 
 test('parent can report known pain with unknown severity without guessing',()=>{const x=normalizeCheckin('start',{...base,body:'pain',symptoms:'Child reports pain, location not known',painApplicable:'yes',severity:'unknown',movement:'unknown'},'parent');assert.equal(x.severity,'unknown');assert.throws(()=>normalizeCheckin('start',{...x},'private-athlete'));});
+
+test('parent emoji selections persist canonical values; old clients and private check-ins unchanged',()=>{
+ const extras={duration:'30to45',enjoyment:'yes',favorite:'jumping'};const result=normalizeCheckin('end',{...end,...extras},'parent');for(const [k,v] of Object.entries(extras))assert.equal(result[k],v);
+ for(const key of Object.keys(extras)){assert.throws(()=>normalizeCheckin('end',{...end,[key]:'invalid'},'parent'));assert.equal(normalizeCheckin('end',end,'parent')[key],undefined);assert.equal(normalizeCheckin('end',{...end,...extras},'private-athlete')[key],undefined);}
+ assert.equal(normalizeCheckin('end',{...end,enjoyment:'unknown'},'parent').enjoyment,'unknown');
+});

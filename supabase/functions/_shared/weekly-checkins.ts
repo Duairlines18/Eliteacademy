@@ -29,6 +29,11 @@ export function normalizeCheckin(kind: string, input: any, audience: string): Re
   const parent = audience === 'parent';
   const payload: Record<string,any> = {formVersion:'2.0',submittedBy:audience};
   for (const [key, values] of Object.entries(kind === 'start' ? START : END)) payload[key] = option(input[key],values,parent);
+  // Optional parent workout-experience answers are additive; old clients and historical reports remain valid.
+  if (kind === 'end' && parent) {
+    const extras = {duration:['under30','30to45','over45'],enjoyment:['yes','mixed','no'],favorite:['movement','jumping','strength','core','nothing']};
+    for (const [key, values] of Object.entries(extras)) if (input[key] !== undefined) payload[key] = option(input[key],values,true);
+  }
   // Older cached clients may still submit the retired end-of-week activity question.
   // Accept their explicit answer without requiring or inventing one for the shorter form.
   if (kind === 'end' && input.outside !== undefined) payload.outside = option(input.outside,['no','practice','match','both'],parent);

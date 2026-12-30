@@ -15,7 +15,8 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         await page.addStyleTag({content:'html,body{margin:0}.hub-wrap{width:min(68rem,calc(100% - 2rem));margin-inline:auto}.hub-main{padding:2rem 0}.hub-shell{min-height:100vh}'});
         await page.addStyleTag({path:'hub-delivery/performance-hub.css'});
         await page.addStyleTag({path:'hub-delivery/founder-review.css'});
-        for(const name of ['delivery','premium-v2','performance-hub','founder-parent-400m-preview','founder-review']){
+        await page.addStyleTag({path:'hub-delivery/weekly-checkins.css'});
+        for(const name of ['delivery','weekly-checkins','premium-v2','performance-hub','founder-parent-400m-preview','founder-review']){
           await page.addScriptTag({path:'hub-delivery/'+name+'.js'});
         }
         await installWorkoutUI(page);
@@ -175,6 +176,12 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         await page.getByRole('link',{name:'← Back to My Week',exact:true}).click();
         await page.getByRole('link',{name:'Open check-in',exact:true}).click();
         await page.getByText('Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.').waitFor();
+        const previewCalls=await page.evaluate(()=>window.calls.length);
+        const publishedCheckin=page.locator('[data-wc-preview]');
+        for(const [name,value] of Object.entries({completion:'all',challenge:'right',recovery:'good',duration:'30to45',enjoyment:'yes',favorite:'jumping'}))await publishedCheckin.locator('[name="'+name+'"][value="'+value+'"]').check();
+        await publishedCheckin.getByRole('button',{name:'Preview check-in'}).click();
+        await publishedCheckin.getByText('Preview complete. No feedback was sent or saved.').waitFor();
+        assert.equal(await page.evaluate(()=>window.calls.length),previewCalls);
         assert.equal(await page.evaluate(()=>location.hash),'');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
         // Private-athlete landing uses the same authorized read-only renderer, not a role mutation.

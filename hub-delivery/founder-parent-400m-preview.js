@@ -334,6 +334,7 @@ async function mount({main,load,isCurrent}){
    else if(href.startsWith('#/hub/session/')){const id=decodeURIComponent(href.slice('#/hub/session/'.length));if(byId(id))renderWorkout(id);}
    else if(href==='#/hub/feedback'||href==='#/hub/coach-feedback'||href==='#/hub/journey'){
     if(candidate&&href==='#/hub/feedback'){renderDashboard();const checkin=entry.querySelector('[data-qa-checkin]');if(checkin){checkin.querySelector('details').open=true;checkin.scrollIntoView?.({block:'start'});}return true;}
+    if(publishedParent()&&href==='#/hub/feedback'&&root.DuWeeklyCheckins?.mountParentPreview){selectNav(href);const formHost=make(d,'div');entry.replaceChildren(back(),make(d,'h1','Athlete check-in'),formHost);root.DuWeeklyCheckins.mountParentPreview(formHost);return true;}
     if((candidate||publishedParent())&&href==='#/hub/journey'){renderDashboard();const progress=entry.querySelector('.qa14-progress');if(progress){progress.querySelector('details').open=true;progress.scrollIntoView?.({block:'start'});}return true;}
     selectNav(href);entry.replaceChildren(back(),make(d,'h1',href.endsWith('feedback')?'Athlete check-in':'My Journey'),make(d,'p','Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.','hub-note-card'));
    }else return false;
