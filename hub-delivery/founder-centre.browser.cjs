@@ -222,6 +222,24 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         await page.getByRole('heading',{name:'Review unavailable'}).waitFor();
         assert.equal(await page.locator('.ph-hub').count(),0);
         assert.deepEqual(errors,[]);
+        // Real parent dashboard renderer: no Founder Review shell or preview mutation handlers.
+        await page.evaluate(()=>{
+          document.body.innerHTML='<div id="hub-root"><div class="hub-shell" data-athlete-theme="private"><div class="hub-main"><div class="hub-wrap"><div class="ph-hub"></div><section class="hub-premium-standard"><h2>Weekly Standard</h2></section><section class="hub-premium-routines"><h2>Routines</h2><a href="#/hub/routines">Open</a></section><div class="hub-field-links"><a href="#/hub/feedback">Feedback</a></div></div></div></div></div>';
+          const host=document.querySelector('.ph-hub'),sessions=['Move Strong','Move Fast','Move Explosive'].map((title,i)=>({id:'real-'+i,title,duration:'44 min'}));
+          DuPerformanceHub.mount(host,{role:'parent',programme:{title:'Andria Torres — Volleyball Development',sport:'Volleyball',week:14,totalWeeks:16},sessions,weeks:[{number:14,current:true}],assessments:[{metric:'three_step_vertical',value:18,baseline:16,unit:'in',date:'2026-12-20'}],greeting:'Hi, Athlete',canCopy:false,toolkits:[]},{present:()=>{},feedbackForm:()=>'',daySections:s=>[{title:'My Du Airlines Warm-Up',items:[{title:'Warm-up '+s.id,dosage:'8 reps'}]},{title:'After Training',items:[{title:'Recovery '+s.id,dosage:'30 sec'}]},{title:'Athletic challenge',items:[{title:'Challenge '+s.id}]}]});
+          const standard=document.querySelector('.hub-premium-standard'),routines=document.querySelector('.hub-premium-routines'),intro=host.querySelector('.hub-athlete-compact-intro');intro.after(standard);standard.after(routines);DuPerformanceHub.finishSaintsCoach(host);
+        });
+        await page.locator('[data-live-week14="true"]').waitFor();
+        assert.equal(await page.getByRole('link',{name:'Open check-in',exact:true}).getAttribute('href'),'#/hub/feedback');
+        assert.equal(await page.locator('[data-founder-shared-preview]').count(),0);
+        await page.locator('.qa14-progress-tiles').getByText('+12.5%',{exact:true}).waitFor();
+        await page.getByText('View full progression',{exact:true}).click();
+        await page.getByText('Started: 16 in',{exact:true}).waitFor();
+        await page.getByRole('button',{name:'Day 2',exact:true}).click();
+        await page.getByText('After Training · 5 min',{exact:true}).click();
+        await page.getByText('Recovery real-1',{exact:true}).waitFor();
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        assert.deepEqual(errors,[]);
         await page.close();
         console.log(engine.name()+' '+width+'px: five role views plus volleyball parent refinement and workout navigation passed');
       }
