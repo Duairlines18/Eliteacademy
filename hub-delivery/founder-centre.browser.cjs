@@ -74,9 +74,13 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
           await modal.getByRole('button',{name:'Close'}).click();
           await modal.waitFor({state:'detached'});
           await page.getByRole('link',{name:/Back to My Week/}).click();
-          await page.getByRole('button',{name:'Present workout',exact:true}).click();
-          await page.getByRole('dialog').waitFor();
-          await page.getByRole('dialog').getByRole('button',{name:'Close'}).click();
+          // Director dashboards deliberately expose session links rather than presentation actions.
+          if(roles[i]!=='director'){
+            await page.getByRole('button',{name:'Present workout',exact:true}).click();
+            await page.getByRole('dialog').waitFor();
+            await page.getByRole('dialog').getByRole('button',{name:'Close'}).click();
+            await page.getByRole('dialog').waitFor({state:'detached'});
+          }else assert.equal(await page.getByRole('button',{name:'Present workout',exact:true}).count(),0);
           assert.equal(await page.evaluate(()=>location.hash),'');
           await page.getByRole('button',{name:'Founder Review',exact:true}).click();
         }
