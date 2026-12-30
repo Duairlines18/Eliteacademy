@@ -13,7 +13,7 @@ const {chromium}=require('playwright');
    localStorage.setItem('duAirlinesHubSessionV3',JSON.stringify({mode:'account',role:'athlete',audience}));
    window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'synthetic'}}})}})};
   },{audience,base});
-  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));let checks=0,bootstraps=0,visits=0,due=false;
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));let checks=0,bootstraps=0,visits=0,due=false,held=false;
   const exercise={code:'STR01',title:'Split Squat',videoId:'abcdefghijk',description:'Controlled movement.',coachingCues:'Cue: Stay tall. Avoid: Rushing.',active:true};
   const day={id:'day-1',day:'Monday',title:'Navigation Strength',prescriptions:Array.from({length:20},()=>({exerciseCode:exercise.code,dosage:'2 × 6',rest:'60 sec'}))};
   let releaseHistory;
@@ -23,7 +23,7 @@ const {chromium}=require('playwright');
    if(!url.includes('/functions/v1/'))return route.abort();
    const body=request.postDataJSON()||{};let data={};
    if(body.action==='checkin-state'){
-    checks++;await new Promise(r=>setTimeout(r,120));data={checkins:{enabled:true,held:false,requirements:[],due:due?[{id:'next',kind:'start',week_number:10,period_start:'2026-11-16',revision:0}]:[]}};
+    checks++;await new Promise(r=>setTimeout(r,120));const requirement={id:'next',kind:audience==='parent'?'end':'start',calendar_weekly:audience==='parent',week_number:10,period_start:'2026-11-16',due_date:audience==='parent'?'2026-11-22':'2026-11-16',revision:0};data={checkins:{enabled:true,today:'2026-11-16',held,requirements:due?[requirement]:[],due:due&&audience!=='parent'?[requirement]:[]}};
    }
    if(body.action==='profile')data={onboardingComplete:true,onboarding:{sportPathway:'Track',primaryGoals:['Speed'],trainingEnvironment:'Home',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Approved\nCurrent pain / injury / restriction: None\nPrevious significant injuries: None'}};
    if(body.action==='bootstrap'){bootstraps++;data={contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:'synthetic',displayName:'Synthetic'},delivery:{model:audience,copyWorkout:true},programme:{id:'synthetic',week:10,totalWeeks:10,title:'Navigation programme',sessions:[day]},exercises:[exercise]};}
@@ -117,10 +117,24 @@ const {chromium}=require('playwright');
   assert.equal(visits,2,'focus and workout navigation do not send duplicate visits');
   assert.equal(bootstraps,1,'fresh programme is retained on focus');
   assert.deepEqual(await page.evaluate(()=>window.__navigationFlashes),[],'navigation never flashes loading/check-in screens');
-  due=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.locator('#mandatoryCheckinForm').waitFor();
-  assert.equal(await workout.count(),0,'new mandatory check-in blocks training');
+  due=true;
+  const dueCheck=page.waitForResponse(response=>response.request().method()==='POST'&&response.request().postDataJSON()?.action==='checkin-state');
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await dueCheck;
+  if(audience==='parent'){
+   await page.waitForLoadState('networkidle');
+   assert.equal(await page.locator('#mandatoryCheckinForm').count(),0,'parent check-in does not open automatically');
+   await dashboard.click();await workout.waitFor();
+   assert.equal(await page.locator('#mandatoryCheckinForm').count(),0,'unsubmitted parent check-in does not block workouts');
+   await page.evaluate(()=>location.hash='#/hub/feedback');await page.locator('[data-wc-open-parent]').click();await page.locator('#mandatoryCheckinForm').waitFor();
+   await page.evaluate(()=>location.hash='#/hub/session/day-1');await workout.waitFor();
+   held=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByRole('heading',{name:'Coach Du needs to review this'}).waitFor();
+   assert.equal(await workout.count(),0,'reported-pain safety hold still blocks parent training');
+  }else{
+   await page.locator('#mandatoryCheckinForm').waitFor();
+   assert.equal(await workout.count(),0,'new mandatory private-athlete check-in blocks training');
+  }
   assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  console.log(`${audience} ${width}px: open, Back to Week, browser Back/Forward and focus have no loading flashes; due check-in remains enforced`);
+  console.log(`${audience} ${width}px: open, Back to Week, browser Back/Forward and focus have no loading flashes; ${audience==='parent'?'voluntary check-in and safety hold verified':'due check-in remains enforced'}`);
   await context.close();
  }}finally{await browser.close();await new Promise(r=>server.close(r))}
 })().catch(error=>{console.error(error);process.exitCode=1});
