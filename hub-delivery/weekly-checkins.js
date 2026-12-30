@@ -14,9 +14,28 @@
    ['recovery','How did your body feel after training this week?','How did your child’s body feel after training this week?',[['good','Good — recovering well'],['sore','Normal muscle soreness'],['fatigued','Unusually tired / struggling to recover'],['unwell','Pain, injury or illness']]],
   ],
  };
+ const parentExtras=[
+  ['duration','How long did a typical workout take?',[['under30','Under 30 min'],['30to45','30–45 min'],['over45','Over 45 min']]],
+  ['enjoyment','Did your child enjoy the workouts?',[['yes','Yes'],['mixed','Mixed'],['no','No']]],
+  ['favorite','What did your child enjoy most?',[['movement','Movement'],['jumping','Jumping'],['strength','Strength'],['core','Core'],['nothing','Nothing yet']]],
+ ];
+ const emoji={completion:{all:'✅',most:'👍',some:'➖',none:'○'},challenge:{easy:'😌',right:'👌',manageable:'💪',difficult:'😩'},recovery:{good:'😊',sore:'🙂',fatigued:'😕',unwell:'⚠️'},duration:{under30:'⏱️','30to45':'⏱️',over45:'⏱️'},enjoyment:{yes:'👍',mixed:'😐',no:'👎'},favorite:{movement:'🏃',jumping:'⬆️',strength:'💪',core:'🎯',nothing:'○'}};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function safety(v){return ['pain','unwell'].includes(v.body)||v.recovery==='unwell'||v.incompleteReason==='pain';}
- function radios(name,title,options,value,parent,unknown=true){const list=parent&&unknown?[...options,UNKNOWN]:options;return '<fieldset class="wc-field"><legend>'+esc(title)+'</legend><div class="wc-options">'+list.map(([id,label])=>'<label class="wc-option"><input type="radio" name="'+esc(name)+'" value="'+id+'" required '+(value===id?'checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</div></fieldset>';}
+ function radios(name,title,options,value,parent,unknown=true,optional=false){
+  const list=parent&&unknown?[...options,UNKNOWN]:options,icons=parent&&emoji[name];
+  return '<fieldset class="wc-field'+(icons?' wc-emoji-field':'')+'"><legend>'+esc(title)+(optional?' <small>(optional)</small>':'')+'</legend><div class="wc-options">'+list.map(([id,label])=>'<label class="wc-option"><input type="radio" name="'+esc(name)+'" value="'+id+'" '+(optional?'':'required ')+(value===id?'checked':'')+'><span>'+(icons?'<span class="wc-emoji" aria-hidden="true">'+(icons[id]||'❔')+'</span> ':'')+esc(label)+'</span></label>').join('')+'</div></fieldset>';
+ }
+ function extraQuestions(value){return '<div class="wc-extra-questions">'+parentExtras.map(([name,title,opts])=>radios(name,title,opts,value[name],true,true,true)).join('')+'</div>';}
+ function questionFields(kind,isParent,value){return fields[kind].map(([name,athleteTitle,parentTitle,opts])=>radios(name,isParent?parentTitle:athleteTitle,opts,value[name],isParent)).join('')+(kind==='end'&&isParent?extraQuestions(value):'');}
+ function mountParentPreview(host){
+  host.innerHTML='<div class="wc-screen wc-inline-preview"><p class="wc-sub">About 1 minute · Parent or guardian check-in</p><form data-wc-preview>'+questionFields('end',true,{})+'<div data-wc-conditions></div><label class="wc-text">Anything sport-related or anything else Coach Du should know? <small>(optional)</small><textarea name="note" maxlength="1000" rows="2"></textarea></label><button type="submit" class="wc-primary">Preview check-in</button><p role="status" data-wc-preview-status>Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.</p></form></div>';
+  const el=host.querySelector('form');let draft={};
+  el.addEventListener('input',()=>{draft={...draft,...read(el)};});
+  el.addEventListener('change',()=>{draft={...draft,...read(el)};el.querySelector('[data-wc-conditions]').innerHTML=conditions('end',draft,true);});
+  el.addEventListener('click',e=>{if(e.target.closest('[data-wc-symptoms-unknown]')){el.querySelector('[name=symptoms]').value='Not sure — need to ask my child';draft={...draft,...read(el)};}});
+  el.addEventListener('submit',e=>{e.preventDefault();el.querySelector('[data-wc-preview-status]').textContent='Preview complete. No feedback was sent or saved.';});
+ }
  function textfield(name,title,value,max=300){return '<label class="wc-text">'+esc(title)+'<input name="'+name+'" maxlength="'+max+'" value="'+esc(value)+'" required></label>';}
  function read(form){const value={formVersion:'2.0'};for(const [key,v] of new FormData(form))value[key]=v;if(value.severity!==undefined&&value.severity!==''&&value.severity!=='unknown')value.severity=Number(value.severity);return value;}
  function conditions(kind,value,parent){let html='';
@@ -49,7 +68,7 @@
    drafts.set(requirement.id,activeDraft);
    const value=activeDraft.value,kind=requirement.kind,isParent=parent();
    const title=kind==='start'?'Start-of-week check-in':isParent?'Sunday check-in':'End-of-week check-in';
-   shell(title,'<p class="wc-sub">'+(isParent?'Week of '+esc(requirement.period_start)+' · Sunday '+esc(requirement.due_date):'Week '+esc(requirement.week_number)+' · '+esc(requirement.period_start))+'<br>About 1 minute'+(isParent?'. Answer from what your child told you or what you observed. If you do not know, choose “Not sure”.':'. Honest answers help Coach Du plan your training.')+'</p>'+(kind==='end'?'<p>You can report the week so far if training is unfinished, then update it later.</p>':'')+'<form id="mandatoryCheckinForm">'+fields[kind].map(([name,athleteTitle,parentTitle,opts])=>radios(name,isParent?parentTitle:athleteTitle,opts,value[name],isParent)).join('')+'<div data-wc-conditions>'+conditions(kind,value,isParent)+'</div><label class="wc-text">'+(kind==='start'?'Anything else Coach Du should know?':'Anything sport-related or anything else Coach Du should know?')+' <small>(optional)</small><textarea name="note" maxlength="1000" rows="3">'+esc(value.note)+'</textarea></label><p data-wc-error role="alert"></p><button type="submit" class="wc-primary">'+(requirement.submitted_at?'Save updated check-in':'Submit check-in')+'</button></form>');
+   shell(title,'<p class="wc-sub">'+(isParent?'Week of '+esc(requirement.period_start)+' · Sunday '+esc(requirement.due_date):'Week '+esc(requirement.week_number)+' · '+esc(requirement.period_start))+'<br>About 1 minute'+(isParent?'. Answer from what your child told you or what you observed. If you do not know, choose “Not sure”.':'. Honest answers help Coach Du plan your training.')+'</p>'+(kind==='end'?'<p>You can report the week so far if training is unfinished, then update it later.</p>':'')+'<form id="mandatoryCheckinForm">'+questionFields(kind,isParent,value)+'<div data-wc-conditions>'+conditions(kind,value,isParent)+'</div><label class="wc-text">'+(kind==='start'?'Anything else Coach Du should know?':'Anything sport-related or anything else Coach Du should know?')+' <small>(optional)</small><textarea name="note" maxlength="1000" rows="3">'+esc(value.note)+'</textarea></label><p data-wc-error role="alert"></p><button type="submit" class="wc-primary">'+(requirement.submitted_at?'Save updated check-in':'Submit check-in')+'</button></form>');
    const el=container.querySelector('#mandatoryCheckinForm');
    function remember(){activeDraft.value={...activeDraft.value,...read(el)};}
    el.onclick=e=>{if(e.target.closest('[data-wc-symptoms-unknown]')){el.querySelector('[name=symptoms]').value='Not sure — need to ask my child';remember();}};
@@ -91,5 +110,5 @@
   function forget(){version++;identity='';state=null;drafts.clear();active=null;activeDraft=null;}
   return {guard,eligible,forget,get enabled(){return state?.enabled===true;}};
  }
- root.DuWeeklyCheckins={create,fields};
+ root.DuWeeklyCheckins={create,fields,mountParentPreview};
 })(globalThis);
