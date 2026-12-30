@@ -232,3 +232,16 @@
 #hub-root .ph-progress .duj-pb{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.65rem}
 #hub-root .ph-progress .duj-pb div{display:grid;gap:.2rem}
 #hub-root .ph-progress button{color:#fff;background:#183c30}
+
+/* Scoped volleyball parent refinement; all other Hub roles remain unchanged. */
+.ph-hub[data-parent-refined="true"] .ph-parent-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.7rem}
+.ph-hub[data-parent-refined="true"] .ph-parent-actions>*{width:100%;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:650;margin:0;padding:.55rem .4rem}
+.ph-hub[data-parent-refined="true"] .ph-parent-actions .ph-primary{background:#142d24;color:white;border-color:#142d24}
+.ph-hub[data-parent-refined="true"] .ph-weeks>*{flex:1 1 0;min-width:0}
+.ph-hub[data-parent-refined="true"] .ph-assessment-row{display:flex;justify-content:space-between;align-items:center;gap:.65rem;padding:.8rem 0;border-top:1px solid var(--hub-line)}
+.ph-hub[data-parent-refined="true"] .ph-assessment-row small{display:block;color:var(--hub-muted);font-size:.78rem}
+.ph-hub[data-parent-refined="true"] .ph-assessment-value{text-align:right;flex-shrink:0}
+.ph-hub[data-parent-refined="true"] .ph-assessment-value strong{color:#142d24}
+.hub-parent-guidance{border:1px solid var(--hub-line);border-radius:.65rem;padding:.65rem .8rem;margin:.5rem 0;font-size:.9rem}
+.hub-parent-guidance summary{font-weight:650;cursor:pointer}
+.hub-parent-guidance p{font-size:.9rem;line-height:1.5;margin:.5rem 0}

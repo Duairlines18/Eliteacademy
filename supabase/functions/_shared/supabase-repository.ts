@@ -16,7 +16,7 @@ const PARENT_ATHLETE_FIELDS = [
   'full_name', 'display_name', 'cohort_id', 'programme_id', 'current_week', 'access_status', 'paid',
   'access_reason', 'payment_status', 'programme_start_date',
   'coach_note', 'exercise_substitutions',
-  'onboarding_complete', 'onboarding_data',
+  'onboarding_complete', 'onboarding_data', 'personal_bests',
 ].join(',');
 
 // The interim client is deliberately dynamic; callers may supply a typed result explicitly.

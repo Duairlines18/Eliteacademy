@@ -18,16 +18,17 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         }
         await installWorkoutUI(page);
         await page.evaluate(async()=>{
-          const subjects=['private-athlete','parent-athlete','school-athlete','school-coach','sports-director'].map((role,i)=>({
-            key:String(i),role,label:'Fixture '+i,...(i>=2?{school:'Fixture School'}:{})
+          const subjects=['private-athlete','parent-athlete','school-athlete','school-coach','sports-director','parent-athlete'].map((role,i)=>({
+            key:String(i),role,label:'Fixture '+i,...(i>=2&&i<5?{school:'Fixture School'}:{})
           }));
           window.calls=[];
           await DuFounderReview.mount({host:document.querySelector('#test'),current:()=>true,signOut:()=>{},auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
-            shared:{workoutUI:window.fixtureWorkoutUI,normalize:()=>({sections:[{title:'My Warm-Up',order:0,items:[{title:'Fixture ankle rock',dosage:'8/side',description:'Keep the heel down.',videoId:'abcdefghijk',key:'ankle'},{title:'Fixture hip rotation',dosage:'6/side',description:'Move slowly.',key:'hip'}]}]}),standardHtml:'',routinesHtml:'',focusHtml:()=>'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]},
+            shared:{workoutUI:window.fixtureWorkoutUI,normalize:s=>s.id==='volleyball'?{sections:[{title:'Before you start',order:-1,items:[{title:'Stop painful exercise.',type:'instruction',key:'note'}]},{title:'My Du Airlines Warm-Up',order:0,items:[{title:'Fixture ankle rock',type:'exercise',dosage:'8/side',videoId:'abcdefghijk',key:'ankle'}]},{title:'Main session',order:1,items:[{title:'Fixture hip rotation',type:'exercise',dosage:'6/side',key:'hip'}]}]}:({sections:[{title:'My Warm-Up',order:0,items:[{title:'Fixture ankle rock',dosage:'8/side',description:'Keep the heel down.',videoId:'abcdefghijk',key:'ankle'},{title:'Fixture hip rotation',dosage:'6/side',description:'Move slowly.',key:'hip'}]}]}),standardHtml:'',routinesHtml:'<section class="hub-premium-routines"><h2>My Routines</h2><a href="#/hub/routines">Open routines</a></section>',focusHtml:value=>value?'<div class="hub-parent-week-focus">'+value+'</div>':'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]},
             request:async message=>{
               window.calls.push(message);
               if(message.action==='founder-list')return {readOnly:true,subjects};
               if(message.action!=='founder-review')throw Error('Unexpected write');
+              if(message.key==='5')return {readOnly:true,role:'parent-athlete',experience:{readOnly:true,contentStatus:'published',programme:{week:13,totalWeeks:13,sport:'Volleyball',title:'Fixture volleyball',weeklyObjective:'Redundant weekly focus',sessions:[{id:'volleyball',title:'Day 1 — Movement',day:'Day 1',requirement:'Mandatory',prescriptions:[{sectionTitle:'My Du Airlines Warm-Up'}]}]},athlete:{assessments:[{metric:'standing_vertical',value:20,unit:'in',date:'2026-09-21',baseline:18}]},exercises:[],toolkits:[]}};
               return {readOnly:true,role:subjects[Number(message.key)].role,experience:{
                 readOnly:true,contentStatus:'published',programme:{week:1,totalWeeks:1,title:'Fixture programme',sessions:[{id:'test',title:'Published day',day:'Day 1'}]},
                 exercises:[],toolkits:[],attendance:[],roster:[],assignedCoaches:[]
@@ -39,7 +40,7 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
         const toolkit=page.getByRole('link',{name:/Digital Coaching Toolkits/});
         assert.equal(await toolkit.getAttribute('href'),'/hub/specialist-toolkits/');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-        assert.equal(await page.locator('.founder-stats strong').first().textContent(),'5');
+        assert.equal(await page.locator('.founder-stats strong').first().textContent(),'6');
         const labels=['Private Athletes','Parent-managed Athletes','School Athletes','School Coaches','Sports Directors'];
         const roles=['private','parent','school','coach','director'];
         for(let i=0;i<labels.length;i++){
@@ -112,10 +113,42 @@ const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
           assert.equal(await page.evaluate(()=>location.hash),'');
           await page.getByRole('button',{name:'Founder Review',exact:true}).click();
         }
+        await page.getByRole('button',{name:'Parent-managed Athletes',exact:true}).click();
+        await page.getByRole('button',{name:'Fixture 5',exact:true}).click();
+        const refined=page.locator('.ph-hub[data-parent-refined="true"]');await refined.waitFor();
+        assert.equal(await refined.locator('.ph-weeks > *').count(),3);
+        assert.equal(await refined.locator('.ph-weeks [aria-current]').textContent(),'W13');
+        assert.equal(await refined.locator('.ph-week-unavailable').count(),2);
+        assert.equal(await refined.getByText('Mandatory',{exact:true}).count(),0);
+        assert.equal(await page.getByText('Redundant weekly focus',{exact:true}).count(),0);
+        await refined.getByRole('heading',{name:'My Progress'}).waitFor();
+        await refined.getByText('20 in',{exact:true}).waitFor();
+        assert.equal(await refined.getByText('Awaiting recorded assessment',{exact:true}).count(),2);
+        await refined.getByRole('link',{name:'Quick View',exact:true}).click();
+        const guidance=page.locator('.hub-parent-guidance');
+        assert.equal(await guidance.count(),1);
+        assert.equal(await guidance.getByText('Stop painful exercise.').isVisible(),false);
+        await guidance.locator('summary').click();
+        await guidance.getByText('Stop painful exercise.').waitFor();
+        await page.getByRole('heading',{name:'My Warm-Up',exact:true}).waitFor();
+        await page.getByRole('button',{name:'Present workout',exact:true}).click();
+        const modal=page.getByRole('dialog');await modal.getByRole('heading',{name:'Fixture ankle rock'}).waitFor();
+        assert.equal(await modal.locator('[data-presentation-complete]').count(),0);
+        assert.equal(await modal.getByRole('heading',{name:'Stop painful exercise.'}).count(),0);
+        await modal.getByRole('button',{name:'Next'}).click();
+        await modal.getByRole('heading',{name:'Fixture hip rotation'}).waitFor();
+        assert.equal(await modal.getByRole('button',{name:'Next'}).isDisabled(),true);
+        await modal.getByRole('button',{name:'Close'}).click();
+        await page.getByRole('link',{name:/Back to My Week/}).click();
+        await refined.getByRole('link',{name:'Warm-Up →',exact:true}).click();
+        await page.getByRole('button',{name:'My Warm-Up · Day 1',exact:true}).click();
+        await page.getByRole('heading',{name:'Fixture ankle rock'}).count();
+        assert.equal(await page.locator('.hub-athlete-one-sheet').getByText('Fixture hip rotation',{exact:true}).count(),0);
+        assert.equal(await page.locator('.hub-athlete-one-sheet').getByText('Fixture ankle rock',{exact:true}).count(),1);
         assert.deepEqual(errors,[]);
-        assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.action==='founder-review').length),5);
+        assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.action==='founder-review').length),6);
         await page.close();
-        console.log(engine.name()+' '+width+'px: five synthetic role views and workout navigation passed');
+        console.log(engine.name()+' '+width+'px: five role views plus volleyball parent refinement and workout navigation passed');
       }
     }finally{await browser.close();}
   }

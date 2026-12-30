@@ -118,6 +118,23 @@ export function shapeParentProfile(athlete: any) {
   };
 }
 
+// Project only coach-verified, explicitly published assessment values from the existing
+// admin-controlled personal_bests field. Never expose raw CRM notes or identifiers.
+export function shapeVerifiedAssessments(personalBests: any) {
+  const rows=personalBests?.verified_assessments;
+  if(!Array.isArray(rows))return [];
+  const date=(v:any)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v&&Date.parse(v)<=Date.now();
+  const positive=(v:any)=>typeof v==='number'&&Number.isFinite(v)&&v>0;
+  const allowed=['three_step_vertical','broad_jump','standing_vertical'];
+  return allowed.flatMap(metric=>{
+    const valid=rows.filter(row=>row&&row.metric===metric&&row.status==='verified'&&row.published===true&&row.source==='coach_assessment'&&positive(row.value)&&['in','cm','m'].includes(row.unit)&&date(row.date));
+    valid.sort((a,b)=>b.date.localeCompare(a.date));
+    const latest=valid[0];if(!latest)return [];
+    const baseline=valid.slice().reverse().find(row=>row.unit===latest.unit&&row.date<latest.date);
+    return [{metric,value:latest.value,unit:latest.unit,date:latest.date,...(baseline?{baseline:baseline.value}: {})}];
+  });
+}
+
 export function shapeParentBootstrap(athlete: any, bundle: any): Record<string, unknown> {
   const { role: _role, ...programmePayload } = shapeBootstrap({ role: 'athlete', ...bundle });
   return {
@@ -132,6 +149,7 @@ export function shapeParentBootstrap(athlete: any, bundle: any): Record<string, 
     athlete: {
       displayName: athlete?.display_name || '',
       fullName: athlete?.full_name || '',
+      ...(/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments:shapeVerifiedAssessments(athlete?.personal_bests)}:{}),
     },
     pathway: { id: bundle.programme.id, name: bundle.programme.name },
     ...programmePayload,
