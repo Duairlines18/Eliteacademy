@@ -3,13 +3,14 @@ import {makePreviewApi,parentVerifier} from './handler.mjs';
 import {createFounderReview,resolveFounderConfig,scopedFounderSubjects} from '../_shared/founder-review-core.mjs';
 import {adminClient} from '../_shared/runtime.ts';
 import {SupabaseHubRepository} from '../_shared/supabase-repository.ts';
-import {loadAccountAssignment,publishedWeek} from '../_shared/account-assignment.ts';
+import {loadAccountAssignment,publishedWeek,accountSchedule} from '../_shared/account-assignment.ts';
 import {evaluatePrivateAthleteEntitlement} from '../_shared/private-athlete-core.ts';
 import {accountHistory} from '../_shared/account-assignment.ts';
 import {evaluateParentEntitlement,shapeVerifiedAssessments} from '../_shared/parent-core.ts';
 import {resolveReviewSubjects, schoolProjection} from './subjects.ts';
 import {bearerToken} from './handler.mjs';
-import {shapeBootstrap} from '../_shared/hub-core.ts';
+import {shapeBootstrap,prepareBundleForDelivery} from '../_shared/hub-core.ts';
+import {prepareAccountAdjustments} from '../_shared/account-adjustments.ts';
 // Injected privately at deployment; never commit identity or athlete content.
 import * as config from './private-config.mjs';
 const url=Deno.env.get('SUPABASE_URL')||'';
@@ -34,9 +35,16 @@ async function loadDashboard(targetOverride?:string, role="private-athlete", wee
  if (parent ? !athlete.parent_user_id || evaluateParentEntitlement(athlete) !== 'ACTIVE'
             : !athlete.athlete_user_id || athlete.parent_user_id || evaluatePrivateAthleteEntitlement(athlete) !== 'ACTIVE') return null;
  const repository=new SupabaseHubRepository(client);
- const history = targetOverride ? (await accountHistory(athlete,repository)).filter((w:any)=>Date.parse(w.published_at)<=Date.now()) : [];
- if (week !== undefined && !history.some((w:any)=>w.week_number===week)) return null;
- const bundle=await loadAccountAssignment(athlete,repository,week);
+ const now=Date.now();
+ const history = targetOverride ? (await accountHistory(athlete,repository)).filter((w:any)=>Date.parse(w.published_at)<=now) : [];
+ const currentWeek=Number(athlete.programme_id?athlete.current_week:(await repository.findCohortContext(athlete.cohort_id))?.current_week);
+ const next = targetOverride && !parent && athlete.programme_id
+   ? (await accountSchedule(athlete,repository)).filter((w:any)=>Number(w.week_number)===currentWeek+1&&Date.parse(w.published_at)<=now) : [];
+ const isNext=week!==undefined&&next.some((w:any)=>w.week_number===week);
+ if (week !== undefined && week!==currentWeek && !history.some((w:any)=>w.week_number===week) && !isNext) return null;
+ const bundle=isNext
+   ? await (async()=>{const loaded=prepareBundleForDelivery(await repository.loadAssignedVisibleWeek(athlete,week!));return loaded?prepareAccountAdjustments(loaded,athlete,repository):null;})()
+   : await loadAccountAssignment(athlete,repository,week===currentWeek?undefined:week);
  if(!bundle||!publishedWeek(bundle.week)||(targetOverride && !(Date.parse(bundle.week.published_at)<=Date.now())))return null;
  const shaped=shapeBootstrap({role:'athlete',...bundle});
  const toolkits=await repository.assignedToolkits(bundle.programme.id,'athlete_id',athlete.id,false);
@@ -44,7 +52,7 @@ async function loadDashboard(targetOverride?:string, role="private-athlete", wee
  const {id:_id,school:_school,...programme}=shaped.programme;
  // Published review must use the same verified assessments as the real parent account.
  const assessments=shapeVerifiedAssessments(athlete.personal_bests);
- return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete',...(parent&&/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments}:{})},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number)} : {})};
+ return {readOnly:true,contentStatus:'published',athlete:{displayName:athlete.display_name||'Athlete',...(parent&&/^volleyball$/i.test(String(bundle.programme.sport||'').trim())?{assessments}:{})},programme,exercises:shaped.exercises,toolkits,...(targetOverride ? {history:history.map((w:any)=>w.week_number),currentWeek,publishedAt:bundle.week.published_at,publishedWeeks:[...new Set([currentWeek,...history.map((w:any)=>w.week_number),...next.map((w:any)=>w.week_number)])].filter(Number.isSafeInteger).sort((a,b)=>a-b)} : {})};
 }
 // Separate opt-in review actions; existing parent preview remains unchanged.
 async function reviewRequest(request:Request,body:any){
@@ -62,7 +70,7 @@ async function reviewRequest(request:Request,body:any){
   const {data,error}=await client.auth.getUser(t);return error?null:data.user;
  },subjects:async()=>scopedFounderSubjects(configuration,await resolveReviewSubjects(adminClient(),configuration.scope)),
  loadPublished:async(subject:any,week?:number)=>subject.school
-   ? schoolProjection(adminClient(),subject)
+   ? schoolProjection(adminClient(),subject,week)
    : loadDashboard(subject.internalId,subject.role,week)});
 
  try{return reply(200,await review(token,body.action==='founder-list'?{action:'list'}:{...body,action:'review'}));}catch{return reply(403,{error:'Review unavailable'});}

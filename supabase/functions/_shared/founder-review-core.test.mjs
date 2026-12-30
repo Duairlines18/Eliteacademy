@@ -41,3 +41,11 @@ activeSubjects=unpinned;
 await assert.rejects(()=>pinnedReview(id(1),{action:'review',key:privateKey}));
 assert.equal(scopedLoads,1);
 console.log('Deployment-only configuration, role pins, absent/malformed config, ordinary-account denial and future school membership exclusion passed');
+
+// A selected week is forwarded only after the same identity and subject gate, for all roles.
+const weekReads=[];
+const weekReview=createFounderReview({...deps,subjects:async()=>subjects.map(s=>({...s,...(['school-athlete','school-coach','sports-director'].includes(s.role)?{school:'Fixture School'}:{})})),loadPublished:async(s,w)=>{weekReads.push([s.role,w]);return w===1?{readOnly:true,contentStatus:'published'}:null;}});
+for(const s of subjects){await weekReview('founder',{action:'review',key:s.key,week:1});await assert.rejects(()=>weekReview('founder',{action:'review',key:s.key,week:99}));}
+for(const w of [0,-1,1.2,'1',null])await assert.rejects(()=>weekReview('founder',{action:'review',key:'subject-2',week:w}));
+await assert.rejects(()=>weekReview('ordinary-parent',{action:'review',key:'subject-2',week:1}));
+assert.equal(weekReads.length,10);

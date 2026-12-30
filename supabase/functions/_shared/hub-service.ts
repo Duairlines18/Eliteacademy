@@ -114,8 +114,11 @@ export async function bootstrapHub(args: any) {
 }
 
 // Identity and cohort must already be resolved by the calling authorization boundary.
-export async function readSchoolDashboard(repository: any, {session,athlete,staff,institution}: any, publishedBy?: number) {
-  const bundle = prepareBundleForDelivery(await repository.loadCurrentProgramme(session.cohort_id));
+export async function readSchoolDashboard(repository: any, {session,athlete,staff,institution}: any, publishedBy?: number, requestedWeek?: number) {
+  // Historical reviews use the existing cohort-scoped published-week loader.
+  const bundle = prepareBundleForDelivery(await (requestedWeek===undefined
+    ? repository.loadCurrentProgramme(session.cohort_id)
+    : repository.loadProgrammeWeek(session.cohort_id,requestedWeek)));
   if (!bundle) {
     throw new Error(PROGRAMME_PENDING_MESSAGE);
   }
@@ -134,7 +137,7 @@ export async function readSchoolDashboard(repository: any, {session,athlete,staf
     assignedCoaches: performanceHubPilot && staff?.access_profile==='sports_director' ? await repository.assignedCoaches?.(session.cohort_id) ?? null : null,
     toolkits: performanceHubPilot && bundle.week && staff?.access_profile!=='sports_director'
       ? await repository.assignedToolkits?.(bundle.programme.id,'cohort_id',session.cohort_id,Boolean(staff),...(institution ? [institution.toolkits.filter((t: any)=>staff || !t.coachOnly).map((t: any)=>t.editionId)] : [])) ?? [] : [],
-    completionSummary: staff?.access_profile==='sports_director' ? await repository.schoolCompletionSummary(session.cohort_id,bundle.programme.id,bundle.cohort.current_week) : null,
+    completionSummary: staff?.access_profile==='sports_director' ? await repository.schoolCompletionSummary(session.cohort_id,bundle.programme.id,bundle.week?.week_number??bundle.cohort.current_week) : null,
     accessMode: athlete || staff ? 'identified-school' : 'shared-school',
     athlete: athlete ? { id: athlete.id, displayName: athlete.display_name, formTier: athlete.form_tier || null,
       testing: athlete.onboarding_data?.testing_placeholder === true } : null,
