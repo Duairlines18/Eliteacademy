@@ -2113,7 +2113,7 @@ footer,
 <link rel="stylesheet" href="/hub-delivery/performance-hub.css?v=20261222-volleyball-review"><script src="/hub-delivery/performance-hub.js?v=20261222-volleyball-review"></script>
 <script src="/hub-delivery/premium-v2.js?v=20261202-saints"></script>
 <link rel="stylesheet" href="/hub-delivery/founder-review.css?v=20261229-v2">
-<script src="/hub-delivery/founder-parent-400m-preview.js?v=20261229-review"></script>
+<script src="/hub-delivery/founder-parent-400m-preview.js?v=20261229-workout-parity"></script>
 <script src="/hub-delivery/founder-review.js?v=20261229-v2"></script>
 <link rel="stylesheet" href="/hub-delivery/delivery.css?v=20261122-compact-athlete-demo">
 <link rel="stylesheet" href="/parent-qa/session-card-polish.css">
@@ -4854,32 +4854,34 @@ document.addEventListener('click',function(e){
       (showGuided?'<button type="button" class="hub-button secondary" data-workout-mode="guided" aria-pressed="'+(mode==='guided')+'">Guided Workout</button>':'')+'</div>';
   }
 
-  function openAthleteWorkoutDemos(trigger,fullWorkout=false){
-    if(session()?.role!=='athlete')return;
-    const parentDay=HUB_STATE.audience==='parent';
-    const routine=parentDay?routineCardSelection():null;
-    const day=routine?.day||programme()?.sessions?.find(item=>item.id===currentWorkoutSessionId());
+  function openAthleteWorkoutDemos(trigger,fullWorkout=false,review=null){
+    const readOnly=review!==null;
+    if(readOnly ? review.readOnly!==true : session()?.role!=='athlete')return;
+    const parentDay=readOnly?review.role==='parent':HUB_STATE.audience==='parent';
+    const routine=!readOnly&&parentDay?routineCardSelection():null;
+    const day=readOnly?review.day:(routine?.day||programme()?.sessions?.find(item=>item.id===currentWorkoutSessionId()));
     if(!day)return;
-    const standalone=assignedRoutines().includes(day);
-    if(!parentDay&&!privateSelfServeViewer()&&!isSchoolReferenceViewer())return;
-    const workout=normalizeWorkoutSession(day,EXERCISES,{...programme(),separateWarmups:true});
-    if(!routine&&requiresGroupSelection(workout))return;
-    const visible=visibleNormalizedSections(workout);
-    const sections=isSchoolReferenceViewer()?schoolWorkoutSections(visible):visible;
-    const items=parentDay
+    const standalone=!readOnly&&assignedRoutines().includes(day);
+    if(!readOnly&&!parentDay&&!privateSelfServeViewer()&&!isSchoolReferenceViewer())return;
+    const workout=readOnly?null:normalizeWorkoutSession(day,EXERCISES,{...programme(),separateWarmups:true});
+    if(!readOnly&&!routine&&requiresGroupSelection(workout))return;
+    const visible=readOnly?review.sections:visibleNormalizedSections(workout);
+    const sections=(readOnly?review.role==='school':isSchoolReferenceViewer())?schoolWorkoutSections(visible):visible;
+    const items=readOnly?flattenedWorkoutItems(deliverySections(sections).filter(section=>!/Additional movement references/i.test(section.title))).map(item=>({item,videos:athleteWorkoutDemos(item)})):
+      parentDay
       ? (routine?routineCardItems(routine.card):flattenedWorkoutItems(sections).map(item=>({...item,sessionKey:workout.id})))
         .map(item=>({item,videos:athleteWorkoutDemos(item)}))
       : fullWorkout ? flattenedWorkoutItems(deliverySections(privateCompleteWorkoutSections(programme(),day,sections)).filter(section=>!/Additional movement references/i.test(section.title))).map(item=>({item,videos:athleteWorkoutDemos(item)}))
       : flattenedWorkoutItems(deliverySections(sections).filter(section=>!/Additional movement references/i.test(section.title)))
         .flatMap(item=>athleteWorkoutDemos(item).map(video=>({item,videos:[video]})));
     const dialog=document.createElement('dialog');
-    dialog.className='hub-private-presentation'+(parentDay?' hub-parent-presentation':isSchoolReferenceViewer()?' hub-school-presentation':'');
+    dialog.className='hub-private-presentation'+(parentDay?' hub-parent-presentation':(readOnly?review.role==='school':isSchoolReferenceViewer())?' hub-school-presentation':'');
     dialog.setAttribute('aria-labelledby','hubPrivatePresentationTitle');
     const route=location.hash;
     dialog.dataset.workoutRoute=route;
     const sessionNotes=parentDay?(routine?routineCardNotes(routine.card,day):[day.watch,day.athleteNote].filter(Boolean)):[];
-    const complete=entry=>isWorkoutComplete(entry.item.sessionKey,entry.item.key);
-    const nextIncomplete=parentDay?items.findIndex(entry=>!complete(entry)):0;
+    const complete=entry=>!readOnly&&isWorkoutComplete(entry.item.sessionKey,entry.item.key);
+    const nextIncomplete=!readOnly&&parentDay?items.findIndex(entry=>!complete(entry)):0;
     let index=nextIncomplete<0?Math.max(0,items.length-1):nextIncomplete,videoIndex=0,saving=false,changed=false;
     function render(){
       const entry=items[index],video=entry?.videos[videoIndex];
@@ -4890,7 +4892,7 @@ document.addEventListener('click',function(e){
       const demoOptions=entry?.videos.length>1?'<div class="hub-parent-demo-options" role="group" aria-label="Exercise videos">'+
         entry.videos.map((clip,i)=>'<button type="button" class="hub-button secondary" data-presentation-clip="'+i+'" aria-pressed="'+(i===videoIndex)+'">'+escapeHtml(clip.title)+'</button>').join('')+'</div>':'';
       const notes=renderParentSessionNotes(sessionNotes,Boolean(dialog.querySelector('details.hub-parent-session-notes')?.open));
-      const completed=parentDay&&entry&&complete(entry);
+      const completed=!readOnly&&parentDay&&entry&&complete(entry);
       const exerciseTitle=entry?'<h3>'+escapeHtml(entry.item.title)+'</h3>':'';
       const videoTitle=video&&video.title!==entry.item.title?'<p>'+escapeHtml(video.title)+'</p>':'';
       const dose=entry?'<p class="hub-private-dose">'+[entry.item.dosage,entry.item.rest?'Rest: '+entry.item.rest:''].filter(Boolean).map(escapeHtml).join(' · ')+'</p>':'';
@@ -4899,13 +4901,13 @@ document.addEventListener('click',function(e){
         ? '<div class="hub-parent-demo-heading">'+exerciseTitle+dose+'</div>'+
           (video?'<div class="hub-parent-demo-player">'+videoStage+videoTitle+demoOptions+'</div>':'')+
           '<div class="hub-parent-demo-details">'+(video?'':'<p>No demo linked for this step.</p>')+notes+coaching+'</div>'
-        : videoStage+(HUB_STATE.performanceHubPilot===true?demoOptions:'')+'<div>'+exerciseTitle+videoTitle+dose+coaching+'</div>';
+        : videoStage+((readOnly||HUB_STATE.performanceHubPilot===true)?demoOptions:'')+'<div>'+exerciseTitle+videoTitle+dose+coaching+'</div>';
       dialog.innerHTML='<header><div><h2 id="hubPrivatePresentationTitle">'+(fullWorkout?'Present workout':'Exercise demos')+'</h2>'+
         (entry?'<p aria-live="polite">'+(index+1)+' of '+items.length+'</p>':'')+
         '</div><button type="button" class="hub-button secondary" data-presentation-close autofocus>Close</button></header>'+
         (entry?'<div class="hub-private-presentation-body'+(video?'':' no-video')+'">'+content+'</div>'+
           '<footer><button type="button" class="hub-button secondary" data-presentation-step="-1"'+(!index?' disabled':'')+'>Previous</button>'+
-          (parentDay?'<button type="button" class="hub-button'+(completed?' secondary':'')+'" data-presentation-complete aria-pressed="'+Boolean(completed)+'">'+(completed?'Undo complete':'Mark Complete')+'</button>':'')+
+          (!readOnly&&parentDay?'<button type="button" class="hub-button'+(completed?' secondary':'')+'" data-presentation-complete aria-pressed="'+Boolean(completed)+'">'+(completed?'Undo complete':'Mark Complete')+'</button>':'')+
           '<button type="button" class="hub-button'+(parentDay?' secondary':'')+'" data-presentation-step="1"'+(index+1===items.length?' disabled':'')+'>Next</button></footer>':
           '<p class="hub-private-presentation-empty">No videos are linked to this workout yet.</p>');
     }
@@ -4917,6 +4919,7 @@ document.addEventListener('click',function(e){
       if(saving)return;
       if(button.hasAttribute('data-presentation-close')){dialog.close();return;}
       if(button.hasAttribute('data-presentation-complete')){
+        if(readOnly)return;
         const entry=items[index],next=!complete(entry);
         saving=true;
         button.disabled=true;
@@ -5779,7 +5782,7 @@ document.addEventListener('click',function(e){
     const active=session(),stamp=sessionStamp(),main=root.querySelector('.hub-main .hub-wrap');
     if(active?.mode==='account'&&HUB_STATE.audience==='parent'&&window.Du400Preview){
       const isCurrent=()=>stamp===sessionStamp()&&HUB_STATE.audience==='parent'&&!!main?.isConnected&&['#/hub','#/hub/','#/hub/athlete','#/hub/staff'].includes(location.hash);
-      void window.Du400Preview.mountShared({main,isCurrent,load:action=>authEdgePost('founder-parent-400m-preview',{action},stamp),normalize:normalizeWorkoutSession,standardHtml:weeklyStandard(),routinesHtml:routinesShortcut(),focusHtml:weeklyFocus,trainingSessions,assignedRoutines}).catch(()=>{});
+      void window.Du400Preview.mountShared({main,isCurrent,load:action=>authEdgePost('founder-parent-400m-preview',{action},stamp),normalize:normalizeWorkoutSession,standardHtml:weeklyStandard(),routinesHtml:routinesShortcut(),focusHtml:weeklyFocus,trainingSessions,assignedRoutines,workoutUI:{compactMovement:compactAthleteMovement,sections:deliverySections,present:(trigger,review)=>openAthleteWorkoutDemos(trigger,true,review)}}).catch(()=>{});
     }
     return result;
   }
@@ -5896,7 +5899,7 @@ document.addEventListener('click',function(e){
       };
       await window.DuFounderReview.mount({host:root,current:stillCurrent,signOut,
         auth:accountClient().auth, request:body=>authEdgePost('founder-parent-400m-preview',body,renderStamp),
-        shared:{normalize:normalizeWorkoutSession,standardHtml:weeklyStandard(),routinesHtml:routinesShortcut(),focusHtml:weeklyFocus,trainingSessions,assignedRoutines}});
+        shared:{normalize:normalizeWorkoutSession,standardHtml:weeklyStandard(),routinesHtml:routinesShortcut(),focusHtml:weeklyFocus,trainingSessions,assignedRoutines,workoutUI:{compactMovement:compactAthleteMovement,sections:deliverySections,present:(trigger,review)=>openAthleteWorkoutDemos(trigger,true,review)}}});
       return;
     }
     if(route==='/login'){renderRoleSelect();window.scrollTo(0,0);return;}

@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
+const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
 (async()=>{
  const {makePreviewApi}=await import('../supabase/functions/founder-parent-400m-preview/handler.mjs');
  let reads=0;
@@ -35,10 +36,11 @@ const {chromium,webkit}=require('playwright');
    page.on('pageerror',e=>errors.push(e.message));
    await page.setContent('<div id="hub-root"><div class="hub-shell"><header><nav class="hub-nav"><a href="#/hub/athlete">My Week</a><a href="#/hub/routines">Your Routines</a><a href="#/hub/feedback">Feedback</a></nav></header><main class="hub-main"><div class="hub-wrap"><p>Ordinary parent content</p></div></main></div></div>');
    for(const script of scripts)await page.addScriptTag({path:path.resolve(script)});
+   await installWorkoutUI(page);
    await page.evaluate(async volleyball=>{
     const main=document.querySelector('.hub-main .hub-wrap');
     const data={readOnly:true,contentStatus:'published',athlete:{displayName:'Fixture athlete'},programme:{title:'400m programme',week:1,totalWeeks:4,sessions:Array.from({length:5},(_,i)=>({id:'day'+i,title:'Training '+(i+1),day:'Day '+(i+1)}))},exercises:[],toolkits:[{id:'400',title:'400m toolkit',navigation:[['understand']]}]};
-    const options={main,isCurrent:()=>true,normalize:s=>({sections:[{title:'Main',items:[{title:'Prescribed '+s.title,dosage:'30 min'}]}]}),standardHtml:'<section class="hub-premium-standard"><h2>Standard</h2></section>',routinesHtml:'<section class="hub-premium-routines"><h2>Routines</h2><p>Original athlete routine marker</p><a href="#/hub/routines">Routines</a></section>',focusHtml:()=>'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]};
+    const options={main,isCurrent:()=>true,workoutUI:window.fixtureWorkoutUI,normalize:s=>({sections:[{title:'Main',items:[{title:'Prescribed '+s.title,dosage:'30 min'}]}]}),standardHtml:'<section class="hub-premium-standard"><h2>Standard</h2></section>',routinesHtml:'<section class="hub-premium-routines"><h2>Routines</h2><p>Original athlete routine marker</p><a href="#/hub/routines">Routines</a></section>',focusHtml:()=>'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]};
     await Du400Preview.mountShared({...options,load:async()=>({eligible:false})});
     if(!main.textContent.includes('Ordinary parent content'))throw Error('Ordinary parent changed');
     window.reviewCalls=[];

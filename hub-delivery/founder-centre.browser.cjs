@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
+const {installWorkoutUI}=require('./founder-workout-fixture.cjs');
 (async()=>{
   const browsers=process.env.FOUNDER_CHROMIUM_PATH?[chromium]:[chromium,webkit];
   for(const engine of browsers){
@@ -15,13 +16,14 @@ const {chromium,webkit}=require('playwright');
         for(const name of ['delivery','performance-hub','founder-parent-400m-preview','founder-review']){
           await page.addScriptTag({path:'hub-delivery/'+name+'.js'});
         }
+        await installWorkoutUI(page);
         await page.evaluate(async()=>{
           const subjects=['private-athlete','parent-athlete','school-athlete','school-coach','sports-director'].map((role,i)=>({
             key:String(i),role,label:'Fixture '+i,...(i>=2?{school:'Fixture School'}:{})
           }));
           window.calls=[];
           await DuFounderReview.mount({host:document.querySelector('#test'),current:()=>true,signOut:()=>{},auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
-            shared:{normalize:()=>({sections:[]}),standardHtml:'',routinesHtml:'',focusHtml:()=>'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]},
+            shared:{workoutUI:window.fixtureWorkoutUI,normalize:()=>({sections:[{title:'My Warm-Up',order:0,items:[{title:'Fixture ankle rock',dosage:'8/side',description:'Keep the heel down.',videoId:'abcdefghijk',key:'ankle'},{title:'Fixture hip rotation',dosage:'6/side',description:'Move slowly.',key:'hip'}]}]}),standardHtml:'',routinesHtml:'',focusHtml:()=>'',trainingSessions:p=>p.sessions,assignedRoutines:()=>[]},
             request:async message=>{
               window.calls.push(message);
               if(message.action==='founder-list')return {readOnly:true,subjects};
@@ -48,6 +50,37 @@ const {chromium,webkit}=require('playwright');
           const workout=page.locator('a[href="#/hub/session/test"]').first();
           await workout.click();
           await page.getByText('Quick View · read-only').waitFor();
+          const disclosure=page.locator('.hub-compact-movement-details').first();
+          assert.equal(await disclosure.getAttribute('open'),null);
+          assert.equal(await disclosure.getByText('Keep the heel down.',{exact:false}).isVisible(),false);
+          await disclosure.locator('summary').click();
+          await disclosure.getByText('Keep the heel down.',{exact:false}).waitFor();
+          await disclosure.locator('[data-athlete-inline-play]').click();
+          assert.equal(await disclosure.locator('iframe').count(),1);
+          await disclosure.locator('summary').click();
+          await disclosure.locator('iframe').waitFor({state:'detached'});
+          assert.equal(await page.locator('[data-completion-toggle]').count(),0);
+          await page.getByRole('button',{name:'Present workout',exact:true}).click();
+          const modal=page.getByRole('dialog');await modal.waitFor();
+          await modal.getByRole('heading',{name:'Fixture ankle rock'}).waitFor();
+          assert.equal(await modal.locator('[data-presentation-complete]').count(),0);
+          await modal.getByRole('button',{name:'Next'}).click();
+          await modal.getByRole('heading',{name:'Fixture hip rotation'}).waitFor();
+          assert.equal(await modal.getByRole('button',{name:'Next'}).isDisabled(),true);
+          await modal.getByRole('button',{name:'Previous'}).click();
+          await modal.getByRole('heading',{name:'Fixture ankle rock'}).waitFor();
+          await modal.getByRole('button',{name:'Play demo'}).click();
+          assert.equal(await modal.locator('iframe').count(),1);
+          await modal.getByRole('button',{name:'Close'}).click();
+          await modal.waitFor({state:'detached'});
+          await page.getByRole('link',{name:/Back to My Week/}).click();
+          // Director dashboards deliberately expose session links rather than presentation actions.
+          if(roles[i]!=='director'){
+            await page.getByRole('button',{name:'Present workout',exact:true}).click();
+            await page.getByRole('dialog').waitFor();
+            await page.getByRole('dialog').getByRole('button',{name:'Close'}).click();
+            await page.getByRole('dialog').waitFor({state:'detached'});
+          }else assert.equal(await page.getByRole('button',{name:'Present workout',exact:true}).count(),0);
           assert.equal(await page.evaluate(()=>location.hash),'');
           await page.getByRole('button',{name:'Founder Review',exact:true}).click();
         }
