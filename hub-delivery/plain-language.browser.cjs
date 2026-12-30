@@ -71,7 +71,12 @@ const {chromium}=require('playwright');
    ok(await dashboard.getByText('Mandatory',{exact:true}).count()===0,'redundant requirement removed');ok(await page.getByText('Redundant weekly focus',{exact:true}).count()===0,'redundant focus removed');
    await dashboard.getByRole('heading',{name:'My Progress'}).waitFor();await dashboard.getByText('20 in',{exact:true}).waitFor();ok(await dashboard.getByText('Awaiting recorded assessment',{exact:true}).count()===2,'missing results not invented');
    await dashboard.getByRole('link',{name:'Quick View',exact:true}).click();await page.locator('.hub-athlete-one-sheet').waitFor();
-   await page.goto(base+'/#/hub/routines');await page.getByRole('link',{name:/My Warm-Up/}).first().click();await page.getByText('Ankle Rock',{exact:true}).first().waitFor();ok(await page.locator('.hub-athlete-one-sheet').getByText('Split Squat',{exact:true}).count()===0,'warm-up route only displays assigned preparation');
+   await page.goto(base+'/#/hub/routines');
+   const warmupLink=page.locator('a.hub-card[href="#/hub/routines/day/d1/0"]');await warmupLink.waitFor();ok((await warmupLink.innerText()).includes('My Warm-Up'),'assigned warm-up card resolves to scoped routine');
+   await warmupLink.click();await page.waitForURL('**/#/hub/routines/day/d1/0');
+   await page.locator('.hub-athlete-session-title h1').filter({hasText:'My Warm-Up'}).waitFor();
+   const warmupSheet=page.locator('.hub-field-session .hub-athlete-one-sheet');await warmupSheet.getByText('Ankle Rock',{exact:true}).waitFor();
+   ok(await warmupSheet.getByText('Split Squat',{exact:true}).count()===0,'warm-up route only displays assigned preparation');
   }
   ok(errors.length===0,`${variant}/${width}: no browser errors: ${errors}`);
   await context.close();

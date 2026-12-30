@@ -215,7 +215,7 @@
     const privateAthlete=host.dataset.athleteLayout==='private';
     const athlete=host.dataset.athleteLayout==='saints'||privateAthlete;
     if(host.dataset.coachLayout!=='saints'&&!athlete)return;
-    const shell=host.closest('.hub-shell'),intro=host.querySelector('.hub-athlete-compact-intro'),standard=host.querySelector('.hub-premium-standard'),routines=host.querySelector('.hub-premium-routines'),panel=host.querySelector('.ph-panel'),education=host.querySelector('.ph-coach-education');
+    const shell=host.closest('.hub-shell'),intro=host.querySelector('.hub-athlete-compact-intro'),standard=host.querySelector('.hub-premium-standard'),routines=host.querySelector('.hub-premium-routines'),panel=host.querySelector('.ph-panel:not(.ph-parent-progress)'),education=host.querySelector('.ph-coach-education');
     if(standard){
       const heading=standard.querySelector('h2');const words=['Trust','Composure','Gratitude','Execute'];
       const marks=['M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M9 12l2 2 4-4','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M12 11h.01','M12 21 3 12C-1 5 7 1 12 7c5-6 13-2 9 5z','M13 2 4 14h7l-1 8 10-12h-7z'];

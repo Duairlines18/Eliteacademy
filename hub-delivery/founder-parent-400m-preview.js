@@ -160,6 +160,10 @@ async function mount({main,load,isCurrent}){
    else {if(standard)intro.after(standard);if(routine)(standard||intro).after(routine);}
    root.DuPerformanceHub.finishSaintsCoach(host);
    if(review?.role==='school'&&!data.formTier)entry.append(make(d,'p','Training group pending. Group-specific prescriptions appear once assigned.'));
+   if(parentRefined()){
+    // Retain the existing read-only Founder progression navigation alongside verified results.
+    host.querySelector('.ph-parent-progress')?.append(link('View full progression','#/hub/journey'));
+   }
    if(data!==original&&!parentRefined()){
     const progress=make(d,'section',undefined,'duj ph-progress');
     progress.append(make(d,'h2','My Progress'),make(d,'p','Verified assessment results will appear here after Coach Du approves and publishes them. No results are included in this layout sample.'),link('View full progression','#/hub/journey'));
