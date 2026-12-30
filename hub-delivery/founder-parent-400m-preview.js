@@ -132,8 +132,8 @@ async function mount({main,load,isCurrent}){
   if (review) main.replaceChildren(entry); else main.replaceChildren(notice,toggle,entry);
   const link=(label,href)=>{const a=make(d,'a',label,'hub-button secondary');a.href=href;return a;};
   const byId=id=>p.sessions.find(s=>s.id===id&&!s.locked);
-  const parentRefined=()=> (review?.role || (data===original?'private':'parent'))==='parent'&&/^volleyball$/i.test(String(p.sport||'').trim());
-  const publishedParent=()=>Boolean(review&&!candidate&&parentRefined()&&Number(p.week)===14&&p.title==='Andria Torres — Volleyball Development');
+  const parentRefined=()=> (review?.role || (data===original?'private':'parent'))==='parent';
+  const publishedParent=()=>Boolean(review&&!candidate&&parentRefined()&&data.contentStatus==='published');
   const sections=s=>{
    const blocks=normalize(s,exercises,p).sections;
    if(review?.role!=='school')return blocks;
@@ -219,7 +219,7 @@ async function mount({main,load,isCurrent}){
    entry.replaceChildren(host,extras,links);
    root.DuPerformanceHub.mount(host,{role:review?.role || (data===original?'private':'parent'),programme:p,sessions,weeks:[{number:p.week,current:true}],metrics:review?.metrics,roster:data.roster,assessments:parentRefined()?data.athlete?.assessments:undefined,toolkits:data.toolkits,greeting:'Hi, '+(review?.label||data.athlete?.displayName||'Athlete'),canCopy:review ? review.canCopy : data===original,plyometricMovements:[]},{
     present:s=>renderWorkout(s.id,true),view:s=>renderWorkout(s.id),copyText,
-    ...(publishedParent()?{readOnlyPublishedReview:true,daySections:s=>allSections(s)}:{}),
+    ...(publishedParent()?{readOnlyPublishedReview:true,daySections:s=>sections(s),dayRoutineLinks:s=>root.DuHubDelivery.routineCards(p,s).map((card,i)=>({title:card.title,sectionTitle:card.sectionTitle,href:'#/hub/routines/day/'+encodeURIComponent(s.id)+'/'+i}))}:{}),
     print:review?.role==='coach'?s=>{renderWorkout(s.id);root.print();}:null,
     lesson:(event,i,trigger)=>root.DuPerformanceHub.openAssignedLesson(host,data===original?event:{...event,founderLayoutSample:true},review?.role==='coach'?'coach':'athlete',i,trigger)
    });
@@ -281,7 +281,7 @@ async function mount({main,load,isCurrent}){
    if((candidate||publishedParent())&&sessions.includes(s))selectedDay=sessions.indexOf(s);
    selectNav(warmupCard||routines.includes(s)?'#/hub/routines':'#/hub/athlete');
    const heading=make(d,'div',undefined,'hub-athlete-session-title');
-   heading.append(make(d,'h1',warmupCard?(warmupCard.sectionTitle==='After Training'?'After Training':'My Warm-Up'):(sessions.includes(s)?'Day '+(sessions.indexOf(s)+1)+' · ':'')+s.title),make(d,'p',warmupCard?'Day '+(sessions.indexOf(s)+1)+(warmupCard.sectionTitle==='After Training'?' · 5 min':' · 11 min'):s.duration||''));
+   heading.append(make(d,'h1',warmupCard?(warmupCard.title|| (warmupCard.sectionTitle==='After Training'?'After Training':'My Warm-Up')):(sessions.includes(s)?'Day '+(sessions.indexOf(s)+1)+' · ':'')+s.title),make(d,'p',warmupCard?'Day '+(sessions.indexOf(s)+1):s.duration||''));
    const body=make(d,'section',undefined,'hub-section hub-field-session');
    const toolbar=make(d,'div',undefined,'hub-workout-toolbar');
    const status=make(d,'p','Quick View · read-only');
@@ -295,7 +295,7 @@ async function mount({main,load,isCurrent}){
    if(!workoutUI || typeof workoutUI.sheet!=='function' || typeof workoutUI.sections!=='function' || typeof workoutUI.present!=='function'){
     body.append(make(d,'p','Workout preview unavailable. Please reload.','hub-note-card'));entry.replaceChildren(back(),heading,body);return;
    }
-   const blocks=workoutUI.sections(warmupCard?sections(s).filter(section=>section.title===warmupCard.sectionTitle):allSections(s));
+   const blocks=workoutUI.sections(warmupCard?(warmupCard.sessions||[s]).flatMap(source=>sections(source).filter(section=>!warmupCard.sectionTitle||section.title===warmupCard.sectionTitle)):parentRefined()?normalize(s,exercises,{...p,separateWarmups:true}).sections:allSections(s));
    const role=review?.role || (data===original?'private':'parent');
    const presentButton=button(d,'Present workout',()=>{if(isCurrent()&&entry.isConnected)workoutUI.present(presentButton,{readOnly:true,role,refinedParent:parentRefined(),day:candidate?{...s,watch:'',athleteNote:''}:s,sections:blocks});});
    presentButton.className='hub-button secondary';presentButton.setAttribute('aria-haspopup','dialog');
@@ -303,11 +303,11 @@ async function mount({main,load,isCurrent}){
    presentButton.disabled=!hasPrescribed;toolbar.append(presentButton);
    const notes=[s.watch,s.athleteNote].filter(Boolean);
    if(candidate){body.append(make(d,'p','Move with control. Stop painful movements and tell your parent or Coach Du.','qa14-session-note'));}
-   else if(parentRefined()&&notes.length){const guidance=make(d,'details',undefined,'hub-parent-guidance');guidance.append(make(d,'summary','Coach guidance'));for(const note of notes)guidance.append(make(d,'p',note));body.append(guidance);}
+   else if(parentRefined()){/* The shared sheet renders consolidated coaching guidance. */}
    else for(const note of notes)body.append(make(d,'p',note,'hub-note-card'));
    // Reuse the complete private-athlete sheet with explicit read-only context.
    // No account state, completion controls or mutation handlers are passed.
-   body.insertAdjacentHTML('beforeend',workoutUI.sheet(blocks,s,role,parentRefined()));
+   body.insertAdjacentHTML('beforeend',workoutUI.sheet(blocks,candidate?{...s,watch:'',athleteNote:''}:s,role,parentRefined()));
    entry.replaceChildren(back(),heading,body);
    if(present&&hasPrescribed)presentButton.click();
   }
@@ -330,6 +330,7 @@ async function mount({main,load,isCurrent}){
   function handleRoute(href){
    if(['#/hub','#/hub/','#/hub/athlete'].includes(href))renderDashboard();
    else if(href==='#/hub/routines')renderRoutines();
+   else if(href.startsWith('#/hub/routines/day/')){const match=href.match(/^#\/hub\/routines\/day\/([^/]+)\/(\d+)$/);if(!match)return false;const s=sessions.find(day=>day.id===decodeURIComponent(match[1]));const card=s&&root.DuHubDelivery.routineCards(p,s)[Number(match[2])];if(!card)return false;renderWorkout(s.id,false,card);}
    else if(href==='#/hub/library')renderLibrary();
    else if(href.startsWith('#/hub/session/')){const id=decodeURIComponent(href.slice('#/hub/session/'.length));if(byId(id))renderWorkout(id);}
    else if(href==='#/hub/feedback'||href==='#/hub/coach-feedback'||href==='#/hub/journey'){
