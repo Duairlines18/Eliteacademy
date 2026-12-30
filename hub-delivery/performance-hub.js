@@ -65,10 +65,26 @@
     if(saintsAthlete){host.dataset.athleteLayout='saints';host.closest('.hub-shell').dataset.saintsAthleteHome='true';}
     if(saintsCoach){host.dataset.coachLayout='saints';host.closest('.hub-shell').dataset.saintsCoachHome='true';}
     host.dataset.role=role;
+    const refinedParent=role==='parent'&&/^volleyball$/i.test(String(p.sport||'').trim());
+    if(refinedParent)host.dataset.parentRefined='true';else delete host.dataset.parentRefined;
     const intro=element('header',null,'hub-athlete-compact-intro');
     intro.append(element('h1',director?'Programme Overview':coach&&model.greeting!=='Your coaching plan'&&!/^Hi, /i.test(model.greeting)?'Hi, '+model.greeting:model.greeting),element('h2',saintsLayout&&/four-week plyometric skills pilot/i.test(p.title)?'Four-week Horizontal Plyometric Skills Pilot':p.title),element('p',saintsCoach?'Coaching Command Centre':p.sport));
     if(premiumLayout){intro.prepend(element('small',role==='parent'?'Parent Performance Hub':privateAthlete?'Private Performance Hub':saintsCoach?'Coaching Command Centre':'Athlete Development','ph-coach-eyebrow'));intro.querySelector('p').textContent='Week '+p.week+' of '+p.totalWeeks+(p.phase?' · '+p.phase:'');}
     host.replaceChildren(intro);
+    if(refinedParent){
+      const progress=element('section',null,'ph-panel ph-parent-progress');
+      progress.setAttribute('aria-label','My Progress');progress.append(element('h2','My Progress'));
+      const rows=Array.isArray(model.assessments)?model.assessments:[];
+      for(const [key,label] of [['three_step_vertical','Three-step vertical'],['broad_jump','Broad jump'],['standing_vertical','Standing vertical']]){
+        const card=element('div',null,'ph-assessment-row'),description=element('div');
+        const result=rows.find(row=>row?.metric===key&&Number.isFinite(row.value)&&row.value>0&&['in','cm','m'].includes(row.unit)&&typeof row.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.date));
+        description.append(element('strong',label),element('small',result?'Latest assessment · '+result.date:'Awaiting recorded assessment'));
+        const value=element('div',null,'ph-assessment-value');value.append(element('strong',result?result.value+' '+result.unit:'—'));
+        if(result&&Number.isFinite(result.baseline)&&result.baseline>0){const change=Math.round((result.value-result.baseline)*100)/100;value.append(element('small',(change>0?'+':'')+change+' '+result.unit+' from baseline'));}
+        card.append(description,value);progress.append(card);
+      }
+      host.append(progress);
+    }
     if(premiumLayout){
       const jumpRoutines=saintsCoach && (model.toolkits||[]).some(t=>['LJ','TJ'].includes(t.id));
       const routines=host.closest('.hub-shell')?.querySelector('.hub-premium-routines');
@@ -117,8 +133,9 @@
     const weeks=element('nav',null,'ph-tabs ph-weeks');weeks.setAttribute('aria-label','Programme weeks');
     const weekStatus=element('p',null,'ph-week-status');weekStatus.setAttribute('role','status');
     const available=new Map(model.weeks.map(w=>[Number(w.number),w]));
-    const count=Math.max(Number(p.totalWeeks)||0,...available.keys(),1);
-    for(let number=1;number<=count;number++){
+    const start=refinedParent?Math.max(1,Number(p.week)||1):1;
+    const count=refinedParent?start+2:Math.max(Number(p.totalWeeks)||0,...available.keys(),1);
+    for(let number=start;number<=count;number++){
       const week=available.get(number);
       if(week?.current||week?.href){const a=element('a','W'+number);if(week.current)a.setAttribute('aria-current','page');else a.href=week.href;weeks.append(a);}
       else {const b=button('W'+number,()=>{weekStatus.textContent='Week '+number+' is not available yet. Only published, assigned training can be opened.';});b.className='ph-week-unavailable';b.setAttribute('aria-label','W'+number+' — unavailable');if(premiumLayout){const lock=element('span','', 'ph-lock');lock.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';b.append(lock);}weeks.append(b);}
@@ -163,12 +180,12 @@
       status.replaceChildren();detail.replaceChildren(element('h3',s.title||'Training session'));
       if(role==='school'||(coach&&!saintsCoach))detail.append(element('p',(s.sessionKind?s.sessionKind==='optional':/\b(optional|extra)\b/i.test([s.requirement,s.title,s.day].join(' ')))?'Optional home day':'Coached session','ph-session-kind'));
       const athleticDevelopment=(model.toolkits||[]).some(t=>t.id==='ATHLETIC_PERFORMANCE');
-      if(!saintsLayout)[s.duration,s.focus===s.objective && privateAthlete && athleticDevelopment?'':s.focus,s.requirement].filter(Boolean).forEach(t=>detail.append(element('p',t)));
+      if(!saintsLayout)[s.duration,refinedParent?'':s.focus===s.objective && privateAthlete && athleticDevelopment?'':s.focus,refinedParent&&/^mandatory$/i.test(String(s.requirement||'').trim())?'':s.requirement].filter(Boolean).forEach(t=>detail.append(element('p',t)));
       const why=s.why?.trim() || s.objective?.trim();
-      if(privateAthlete && athleticDevelopment && why){
+      if(privateAthlete && athleticDevelopment && why&&!refinedParent){
         const purpose=element('p');purpose.append(element('strong','Why this matters'),document.createTextNode(' · '+why));detail.append(purpose);
       }
-      const view=element('a',coach?'View coaching session →':'View workout →','hub-button ph-primary');
+      const view=element('a',coach?'View coaching session →':refinedParent?'Quick View':'View workout →','hub-button ph-primary');
       view.href='#/hub/session/'+encodeURIComponent(s.id);
       const copies=element('div',null,'ph-grid ph-copy'+(premiumLayout?' ph-coach-actions':''));
       if(saintsAthlete)copies.append(button('Copy Workout',()=>copy([s])));else if(privateAthlete)copies.append(button('Copy Workout',()=>copy([s])),button('Copy week',()=>copy(sessions)));else copies.append(button('Copy day',()=>copy([s])),button('Copy week',()=>copy(sessions)));
@@ -176,7 +193,8 @@
       if(!model.canCopy)copies.replaceChildren();
       const actionHost=premiumLayout?copies:detail;
       if(model.canCopy||premiumLayout)detail.append(copies);
-      actionHost.append(button('Present workout',()=>actions.present(s)));
+      const present=button('Present workout',()=>actions.present(s));
+      if(refinedParent){view.className='hub-button secondary';present.className='hub-button ph-primary';const pair=element('div',null,'ph-parent-actions');pair.append(present,view);detail.append(pair);}else actionHost.append(present);
       if(coach && actions.print)actionHost.append(button('Print workout',()=>actions.print(s)));
       if(coach&&!saintsCoach&&actions.attendance)actionHost.append(button('Attendance register',actions.attendance));
       if(saintsCoach&&actions.printWeek){const printWeek=button('Print week',actions.printWeek);printWeek.className='ph-print-week';detail.append(printWeek);}
@@ -209,7 +227,12 @@
       const anchor=(athleticPerformance && routines)||feedbackRow||standard||intro;
       anchor.after(education);}else panel.before(education);}
     const focus=shell.querySelector('.hub-parent-week-focus'),attendance=shell.querySelector('#ph-attendance');
-    if(focus){if(privateAthlete&&panel)panel.before(focus);else host.append(focus);}
+    if(focus){if(host.dataset.parentRefined==='true')focus.remove();else if(privateAthlete&&panel)panel.before(focus);else host.append(focus);}
+    if(host.dataset.parentRefined==='true'){
+      const progress=host.querySelector('.ph-parent-progress');
+      if(progress)(host.querySelector('.ph-coach-feedback')||standard||intro).after(progress);
+      if(routines){const heading=routines.querySelector('h2'),link=routines.querySelector('a');if(heading)heading.textContent='My Warm-Up';if(link)link.textContent='Warm-Up →';routines.setAttribute('aria-label','My Warm-Up');const caption=routines.querySelector('.ph-routine-caption');if(caption)caption.textContent='Prepare for your workout';if(progress)progress.after(routines);}
+    }
     if(attendance){const summary=attendance.querySelector('summary');if(summary)summary.textContent='Team & Attendance';host.append(attendance);}
     if(links)host.append(links);
   }
