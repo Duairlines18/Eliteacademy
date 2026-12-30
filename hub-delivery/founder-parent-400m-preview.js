@@ -106,7 +106,7 @@ async function mount({main,load,isCurrent}){
   }
   if(!isCurrent()||!main.isConnected||main.querySelector('[data-founder-shared-preview]')||data?.readOnly!==true||data?.contentStatus!=='published'||!Array.isArray(data.programme?.sessions)||!Array.isArray(data.exercises)||!Array.isArray(data.toolkits))return;
   const d=main.ownerDocument,shell=main.closest('.hub-shell');
-  const original=data; const candidate=review?.qaDefault===true&&review.role==='parent'&&/^volleyball$/i.test(String(data.programme.sport||'').trim())&&Number(data.programme.week)===13&&data.programme.sessions.length>=3; let p=candidate?qaCandidate(data.programme):data.programme;
+  const original=data; const candidate=review?.qaDefault===true&&data.previewCandidate===true&&review.role==='parent'&&/^volleyball$/i.test(String(data.programme.sport||'').trim())&&Number(data.programme.week)===13&&data.programme.sessions.length>=3; let p=candidate?qaCandidate(data.programme):data.programme;
   if(!shell||!root.DuPerformanceHub||!root.DuHubDelivery)return;
   let exercises=data.exercises.map(ex=>({...ex,coachingNote:ex.coachingCues||'',dosage:ex.defaultDosage||''}));
   if(candidate){const library=new Map(exercises.map(ex=>[ex.code,ex]));exercises=[...exercises.filter(ex=>!qaWeek14.ex.some(item=>item.code===ex.code)),...qaWeek14.ex.map(ex=>({...library.get(ex.code),...ex,description:library.get(ex.code)?.description?.trim()||qaMovementInstructions[ex.code]||''}))];}
@@ -219,7 +219,7 @@ async function mount({main,load,isCurrent}){
    entry.replaceChildren(host,extras,links);
    root.DuPerformanceHub.mount(host,{role:review?.role || (data===original?'private':'parent'),programme:p,sessions,weeks:[{number:p.week,current:true}],metrics:review?.metrics,roster:data.roster,assessments:parentRefined()?data.athlete?.assessments:undefined,toolkits:data.toolkits,greeting:'Hi, '+(review?.label||data.athlete?.displayName||'Athlete'),canCopy:review ? review.canCopy : data===original,plyometricMovements:[]},{
     present:s=>renderWorkout(s.id,true),view:s=>renderWorkout(s.id),copyText,
-    ...(publishedParent()?{readOnlyPublishedReview:true,daySections:s=>sections(s),dayRoutineLinks:s=>root.DuHubDelivery.routineCards(p,s).map((card,i)=>({title:card.title,sectionTitle:card.sectionTitle,href:'#/hub/routines/day/'+encodeURIComponent(s.id)+'/'+i}))}:{}),
+    ...(publishedParent()?{readOnlyPublishedReview:true,daySections:s=>normalize(s,exercises,{...p,separateWarmups:true}).sections,dayRoutineLinks:s=>root.DuHubDelivery.routineCards(p,s).map((card,i)=>({title:card.title,sectionTitle:card.sectionTitle,href:'#/hub/routines/day/'+encodeURIComponent(s.id)+'/'+i}))}:{}),
     print:review?.role==='coach'?s=>{renderWorkout(s.id);root.print();}:null,
     lesson:(event,i,trigger)=>root.DuPerformanceHub.openAssignedLesson(host,data===original?event:{...event,founderLayoutSample:true},review?.role==='coach'?'coach':'athlete',i,trigger)
    });
@@ -297,17 +297,17 @@ async function mount({main,load,isCurrent}){
    }
    const blocks=workoutUI.sections(warmupCard?(warmupCard.sessions||[s]).flatMap(source=>sections(source).filter(section=>!warmupCard.sectionTitle||section.title===warmupCard.sectionTitle)):parentRefined()?normalize(s,exercises,{...p,separateWarmups:true}).sections:allSections(s));
    const role=review?.role || (data===original?'private':'parent');
-   const presentButton=button(d,'Present workout',()=>{if(isCurrent()&&entry.isConnected)workoutUI.present(presentButton,{readOnly:true,role,refinedParent:parentRefined(),day:candidate?{...s,watch:'',athleteNote:''}:s,sections:blocks});});
+   const presentButton=button(d,'Present workout',()=>{if(isCurrent()&&entry.isConnected)workoutUI.present(presentButton,{readOnly:true,role,refinedParent:parentRefined(),day:candidate?{...s,watch:'',athleteNote:''}:parentRefined()?{...s,watch:notes.join('\n'),athleteNote:''}:s,sections:blocks});});
    presentButton.className='hub-button secondary';presentButton.setAttribute('aria-haspopup','dialog');
    const hasPrescribed=(parentRefined()?root.DuHubDelivery.parentWorkoutParts(blocks).workout:blocks).some(b=>!/Additional movement references/i.test(b.title)&&b.items.length);
    presentButton.disabled=!hasPrescribed;toolbar.append(presentButton);
-   const notes=[s.watch,s.athleteNote].filter(Boolean);
+   const notes=root.DuHubDelivery.parentGuidanceLines([s.watch,s.athleteNote,...(warmupCard?.sessions||[]).flatMap(source=>[source.watch,source.athleteNote])]);
    if(candidate){body.append(make(d,'p','Move with control. Stop painful movements and tell your parent or Coach Du.','qa14-session-note'));}
    else if(parentRefined()){/* The shared sheet renders consolidated coaching guidance. */}
    else for(const note of notes)body.append(make(d,'p',note,'hub-note-card'));
    // Reuse the complete private-athlete sheet with explicit read-only context.
    // No account state, completion controls or mutation handlers are passed.
-   body.insertAdjacentHTML('beforeend',workoutUI.sheet(blocks,candidate?{...s,watch:'',athleteNote:''}:s,role,parentRefined()));
+   body.insertAdjacentHTML('beforeend',workoutUI.sheet(blocks,candidate?{...s,watch:'',athleteNote:''}:parentRefined()?{...s,watch:notes.join('\n'),athleteNote:''}:s,role,parentRefined()));
    entry.replaceChildren(back(),heading,body);
    if(present&&hasPrescribed)presentButton.click();
   }
@@ -336,7 +336,7 @@ async function mount({main,load,isCurrent}){
    else if(href==='#/hub/feedback'||href==='#/hub/coach-feedback'||href==='#/hub/journey'){
     if(candidate&&href==='#/hub/feedback'){renderDashboard();const checkin=entry.querySelector('[data-qa-checkin]');if(checkin){checkin.querySelector('details').open=true;checkin.scrollIntoView?.({block:'start'});}return true;}
     if(publishedParent()&&href==='#/hub/feedback'&&root.DuWeeklyCheckins?.mountParentPreview){selectNav(href);const formHost=make(d,'div');entry.replaceChildren(back(),make(d,'h1','Athlete check-in'),formHost);root.DuWeeklyCheckins.mountParentPreview(formHost);return true;}
-    if((candidate||publishedParent())&&href==='#/hub/journey'){renderDashboard();const progress=entry.querySelector('.qa14-progress');if(progress){progress.querySelector('details').open=true;progress.scrollIntoView?.({block:'start'});}return true;}
+    if((candidate||publishedParent())&&href==='#/hub/journey'){renderDashboard();const progress=entry.querySelector('.qa14-progress');if(progress){const details=progress.querySelector('details');if(details)details.open=true;progress.scrollIntoView?.({block:'start'});}return true;}
     selectNav(href);entry.replaceChildren(back(),make(d,'h1',href.endsWith('feedback')?'Athlete check-in':'My Journey'),make(d,'p','Read-only founder preview. Athlete feedback and completion history are not accessed or changed here.','hub-note-card'));
    }else return false;
    return true;
