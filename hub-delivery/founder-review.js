@@ -91,7 +91,7 @@
         const result=await request({action:'founder-review',key:subject.key,...(week?{week}:{})});if(!alive(id))return;
         if(result.role!==subject.role||result.readOnly!==true||result.experience?.contentStatus!=='published')throw Error();
         const data=result.experience,role=roles[subject.role][1],p=data.programme;
-        if(defaultPreview&&(role!=='parent'||!/^volleyball$/i.test(String(p?.sport||'').trim())))throw Error('Default preview unavailable');
+        if(defaultPreview&&role!=='parent')throw Error('Default preview unavailable');
         const frame=node('section');frame.className='hub-shell';const main=node('div');main.className='hub-main';const wrap=node('div');wrap.className='hub-wrap';const experience=node('div');wrap.append(experience);main.append(wrap);frame.append(main);
         if(subject.school){
           // Use the same authorized cohort/config branding helper as the access-code shell.
