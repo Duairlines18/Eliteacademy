@@ -20,7 +20,7 @@ export function projectLongJumpV22(design,existing,exercises,role,validatedMedia
  const src=typeof v.src==='string'&&/^\/assets\/[A-Za-z0-9/_-]+\.(mp4|webm)$/i.test(v.src)&&!v.src.includes('..')?v.src:null;
  if(source&&youtubeId!==source.video_id)return null;
  return youtubeId?{verified:true,youtubeId,attribution:str(v.attribution)}:src?{verified:true,src,attribution:str(v.attribution)}:null;};
- const video=(v,title)=>{const id=str(v?.id);if(!/^lj-[a-z0-9-]+$/.test(id))fail();return {id,title:str(v.title||title||'Technical demonstration'),status:'pending-approved-media',...(mediaFor(id)||{})};};
+ const video=(v,title)=>{const id=str(v?.id);if(!/^lj-[a-z0-9-]+$/.test(id))fail();const asset=mediaFor(id);return {id,title:str(v.title||title||'Technical demonstration'),status:asset?'verified':'pending-approved-media',...(asset||{})};};
  const videos=(slots,capacity=3)=>{const valid=slots.filter(Boolean);if(!valid.length)return [];const extra=[];for(let i=valid.length;i<capacity;i++){const id=valid[0].id+'-additional-'+(i+1);const asset=mediaFor(id);if(asset)extra.push({id,title:'Additional demonstration',...asset});}return [...valid,...extra];};
  const phases=exact(design?.phases,PHASES).map(p=>({id:p.id,name:str(p.name),goal:str(p.goal),cues:texts(p.cues,3),detail:str(p.detail),why:str(p.why),watch:str(p.watch),video:video(p.video),videos:videos([video(p.video)])}));
  const phasePhotos={};for(const id of PHASES){const v=validatedPhotos[id];if(v?.event==='LJ'&&v?.phase===id&&v?.rightsValidated===true&&v?.contentValidated===true&&typeof v.webp==='string'&&v.webp.length<=400000&&/^UklGR[A-Za-z0-9+/]+={0,2}$/.test(v.webp))phasePhotos[id]=v.webp;}
