@@ -300,7 +300,7 @@
   }
   function openAssignedLesson(host,event,role,index,trigger){
     const pages=['understand','visualise','apply','competition','plan','reflect'];
-    const page=index===6&&event?.id==='TJ'&&event.tjVersion==='2.2.0'?'event':pages[index];
+    const page=index===6&&((event?.id==='TJ'&&event.tjVersion==='2.2.0')||(event?.id==='LJ'&&event.ljVersion==='2.2.0'))?'event':pages[index];
     if(!page||page!=='event'&&!event?.navigation?.some(n=>n[0]===page))return;
     const dialog=element('dialog',null,'ph-lesson'),toolbar=element('div',null,'ph-lesson-toolbar');
     const status=element('span','Loading lesson…','ph-lesson-status');status.setAttribute('role','status');
