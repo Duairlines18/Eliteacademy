@@ -122,3 +122,18 @@ body[data-founder-toolkit] .hub-button.primary span{color:inherit}
 .tj-v22 .lj-final-contacts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tj-v22 .lj-provisional{border-style:dashed}
 @media(max-width:360px){.tj-v22 .lj-photo-fallback{aspect-ratio:16/9}}
+
+
+/* Horizontal jumps learning guides: inherit the existing institution theme. */
+.hj-learning-guide{margin-block:12px;min-width:0;overflow-wrap:anywhere}
+.hj-learning-guide>summary{cursor:pointer;min-height:44px;padding:10px 4px;line-height:1.45}
+.hj-learning-guide>summary span{font-size:.82rem;color:var(--muted,var(--text));margin-inline-end:.6em}
+.hj-learning-guide>summary strong{color:var(--lesson-accent,var(--gold-soft))}
+.hj-learning-guide>summary:focus-visible{outline:2px solid var(--lesson-accent,var(--gold-soft));outline-offset:3px;border-radius:4px}
+.hj-guide-body{padding-block:8px 0;min-width:0}
+.hj-guide-points{padding:0!important;margin:0 0 16px!important;list-style:none!important}
+.hj-guide-points li{display:grid;grid-template-columns:1.25em minmax(0,1fr);gap:8px;align-items:start;margin-block:8px}
+.hj-guide-points li>span:first-child{color:var(--lesson-accent,var(--gold-soft));font-weight:800}
+.hj-guide-cue{border-inline-start:3px solid var(--lesson-accent,var(--gold-soft));padding-inline-start:12px;margin-block:14px}
+.hj-guide-cue h4,.hj-guide-body h4{margin-block:10px 4px}
+.hj-guide-cue p{font-weight:600}
