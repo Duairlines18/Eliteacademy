@@ -18,8 +18,8 @@ export const base=(event,role)=>(event==='TJ'?TJ:LJ).projected(role);
 export function design(event){
  const data=structuredClone((event==='TJ'?TJ:LJ).fixtureDesign);
  const ids=[...shared,...Array.from({length:event==='TJ'?5:8},(_,i)=>event+'-0'+(i+1))];
- data.learningGuides={sharedIds:shared,items:Object.fromEntries(ids.map(id=>[id,{id,title:'Fixture '+id,keyPoints:['Fixture point '+id,'Fixture <b>literal</b>'],whatToLookFor:'Fixture observation '+id,remember:'Fixture cue '+id,videoAssetKey:'horizontal-jumps/'+id,existingMediaSlotIds:id===S(1)?[event.toLowerCase()+'-phase-approach']:[],privateRecordingGuide:'PRIVATE_FIXTURE'}]))};
- for(const [section,rows] of Object.entries(mappings[event]))for(const lesson of data[section])lesson.learningGuideIds=rows[lesson.id];
+ data.learningGuides={sharedIds:[...shared],items:Object.fromEntries(ids.map(id=>[id,{id,title:'Fixture '+id,keyPoints:['Fixture point '+id,'Fixture <b>literal</b>'],whatToLookFor:'Fixture observation '+id,remember:'Fixture cue '+id,videoAssetKey:'horizontal-jumps/'+id,existingMediaSlotIds:id===S(1)?[event.toLowerCase()+'-phase-approach']:[],privateRecordingGuide:'PRIVATE_FIXTURE'}]))};
+ for(const [section,rows] of Object.entries(mappings[event]))for(const lesson of data[section])lesson.learningGuideIds=[...rows[lesson.id]];
  return data;
 }
 export const candidate=(event,role,registry)=>addHorizontalLearningGuides(base(event,role),design(event),registry);
