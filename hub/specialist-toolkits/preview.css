@@ -59,3 +59,36 @@ body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"
 body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) .tj-phase-row:has(.tj-phase-photo){align-items:start}
 
 body[data-assigned-toolkit][data-athlete-theme="private"]{--lesson-accent:#142d24;--lesson-tint:#f7f6f2;--line:#dedcd4;--gold:#826b38;--gold-soft:#142d24;--muted:#535c55;--text:#202321;background:#fff;color:#202321}
+
+
+/* Triple Jump 2.2: only the new version; use inherited academy/institution tokens. */
+.tj-v22 .learning-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tj-v22 .tj-v22-phase{grid-template-columns:minmax(0,40%) minmax(0,1fr)!important;align-items:start;gap:12px}
+.tj-v22 .tj-v22-phase .tj-phase-photo,.tj-v22 .tj-v22-phase .tj-phase-photo-wide{grid-column:auto;aspect-ratio:4/5;width:100%;max-height:none;height:auto;object-fit:contain;background:var(--ink)}
+.tj-v22 .tj-v22-phase:has(.tj-phase-photo-wide)>div{grid-column:auto}
+.tj-v22 .tj-v22-nav,.tj-v22 .tj-v22-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.tj-v22 .tj-v22-nav button{white-space:normal;min-height:44px;min-width:0}
+.tj-v22 .tj-v22-nav button:disabled{opacity:.55;cursor:not-allowed}
+.tj-v22 .tj-progress{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0 12px}
+.tj-v22 .tj-progress span{height:5px;background:var(--line);border-radius:5px}
+.tj-v22 .tj-progress .active{background:var(--gold-soft)}
+.tj-v22 .tj-v22-lessons{display:grid;gap:6px;margin-bottom:12px}
+.tj-v22 .tj-v22-lessons button{min-height:44px;text-align:left;white-space:normal}
+.tj-v22 .tj-v22-lessons [aria-pressed=true]{background:var(--gold-soft);color:var(--ink)}
+body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) .tj-v22 .tj-v22-lessons [aria-pressed=true]{background:var(--lesson-accent);color:white}
+.tj-v22 .tj-arm-sequence{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tj-v22 .tj-exercise{margin:6px 0;min-width:0}
+.tj-v22 .tj-exercise summary{display:block;cursor:pointer;min-height:44px;overflow-wrap:anywhere}
+.tj-v22 .tj-exercise summary small{display:block;font-weight:400;font-size:.82rem;color:var(--muted);line-height:1.4}
+.tj-v22 .tj-pending{border-style:dashed}
+.tj-v22 .tj-screen-title:focus{outline:none}
+.tj-v22 .tj-screen-title:focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px}
+.tj-v22 .tj-details summary{display:flex;align-items:center;min-height:44px}
+.tj-v22 .tj-details summary:before{content:"›";margin-right:8px;font-size:1.2em}
+.tj-v22 .tj-details[open]>summary:before{transform:rotate(90deg)}
+.tj-v22 .tj-paths .resource-tile>span{flex:1;min-width:0}
+.tj-v22 .tj-paths .resource-tile small{display:block}
+.tj-v22 :is(button,summary):focus-visible{outline:2px solid var(--gold-soft);outline-offset:2px}
+.tj-v22 .tj-visual-lesson,.tj-v22 .tj-v22-path{overflow-wrap:anywhere}
+@media(max-width:640px){.tj-v22 .learning-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.tj-v22 .tj-v22-phase{grid-template-columns:minmax(0,36%) minmax(0,1fr)!important;gap:8px}.tj-v22 .tj-v22-comparison{grid-template-columns:1fr}.tj-v22 .tj-v22-phase ul{padding-left:15px}}
