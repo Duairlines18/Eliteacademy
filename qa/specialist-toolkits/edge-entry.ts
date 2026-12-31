@@ -5,11 +5,13 @@ import postgres from 'npm:postgres@3.4.7';
 import {makeQaApi} from './api-handler.mjs';
 import {projectTripleJumpV22} from './tj-v22-projection.mjs';
 import {projectLongJumpV22} from './lj-v22-projection.mjs';
+import {addHorizontalLearningGuides} from './horizontal-v221-projection.mjs';
 import {founderVerifier} from './auth.mjs';
 import * as privateConfig from './private-config.mjs';
 import {createEditorApi} from './editor-core.mjs';
 import {createEditorStore} from './editor-store.mjs';
 const allowedId=privateConfig.allowedId;
+const horizontalMedia=(privateConfig as {horizontalJumpGuideMedia?:Record<string,unknown>}).horizontalJumpGuideMedia||{};
 import {events} from './private-projection.mjs';
 import {phasePhotos} from './private-phase-photos.mjs';
 const url=Deno.env.get('SUPABASE_URL')||'';
@@ -48,11 +50,11 @@ Deno.serve(async request=>{
  const loadTripleJumpV22=async(role:string)=>{
   if(!sql||!['coach','athlete'].includes(role))throw Error('Preview unavailable');
   return sql.begin('read only',async tx=>{
-   const designs=await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='triple-jump-cloud-matrix' and version='2.2.0' and md5((content->'approvedDesign')::text)='5d9cb6eb461b45c7b8aa36f8b1825d15'`;
+   const designs=await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='triple-jump-cloud-matrix' and version='2.2.1' and md5((content->'approvedDesign')::text)='8bccc939763ab8fdb847639983c2eeda'`;
    const editions=await tx`select athlete_content,coach_content from public.hub_toolkit_editions where event_key='TJ' and version='saints-existing-catalogue-2.1.0' and published_at<=now()`;
    const exercises=await tx`select code,name,active,video_id from public.exercises where active=true and code in ('ACC04','PLY01','PLY02','PLY05','PLY17','POST01','RUN01','SPR01','SPR02','TJ01','TJ02','TJ03','TJ04','TJ05','TJ06')`;
    if(designs.length!==1||editions.length!==1)throw Error('Preview unavailable');
-   return projectTripleJumpV22(designs[0].design,role==='coach'?editions[0].coach_content:editions[0].athlete_content,exercises,role);
+   return addHorizontalLearningGuides(projectTripleJumpV22(designs[0].design,role==='coach'?editions[0].coach_content:editions[0].athlete_content,exercises,role),designs[0].design,horizontalMedia);
   });
  };
  // Same restricted identity gate and read-only, version-pinned design projection.
@@ -61,11 +63,11 @@ Deno.serve(async request=>{
   // Deployment-only optional registry; no private assets or credentials in GitHub.
   const mediaConfig=privateConfig as {longJumpMedia?:Record<string,unknown>,longJumpPhasePhotos?:Record<string,unknown>};
   return sql.begin('read only',async tx=>{
-   const designs=await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='long-jump-cloud-matrix' and version='2.2.0' and md5((content->'approvedDesign')::text)='d0f4defd421740b0cbd45790acdff51b'`;
+   const designs=await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='long-jump-cloud-matrix' and version='2.2.1' and md5((content->'approvedDesign')::text)='2019c1ecae537b19bbee2f1a1353c1fc'`;
    const editions=await tx`select athlete_content,coach_content from public.hub_toolkit_editions where event_key='LJ' and version='saints-existing-catalogue-2.1.0' and published_at<=now()`;
    const exercises=await tx`select code,name,active,video_id from public.exercises where active=true and code in ('LJ01','ACC04','PLY01','PLY02','PLY05','RUN01','SPR01','POST01')`;
    if(designs.length!==1||editions.length!==1)throw Error('Preview unavailable');
-   return projectLongJumpV22(designs[0].design,role==='coach'?editions[0].coach_content:editions[0].athlete_content,exercises,role,mediaConfig.longJumpMedia||{},mediaConfig.longJumpPhasePhotos||{});
+   return addHorizontalLearningGuides(projectLongJumpV22(designs[0].design,role==='coach'?editions[0].coach_content:editions[0].athlete_content,exercises,role,mediaConfig.longJumpMedia||{},mediaConfig.longJumpPhasePhotos||{}),designs[0].design,horizontalMedia);
   });
  };
  return makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22})(request);
