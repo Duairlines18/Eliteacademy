@@ -10,7 +10,7 @@ function fixture(audience='parent',role='athlete'){
  const ctx={DuHubDelivery:require('./delivery.js'),HUB_STATE:{audience,contentStatus:'published'},root:{innerHTML:''},
   programme:()=>ctx.p,session:()=>({role}),escapeHtml:s=>String(s??'').replace(/</g,'&lt;'),encodeURIComponent,
   shell:s=>s,pageHead:(label,title,desc,back)=>`<a href="${back}">${label}</a><h1>${title}</h1>${desc}`,
-  renderWorkoutExperience:s=>{ctx.rendered=s;return '<button data-workout-mode="guided">Guided Workout</button><a href="https://youtu.be/abcdefghijk">Watch demo</a>';},
+  renderWorkoutExperience:s=>{ctx.rendered=s;return (audience==='parent'&&role==='athlete'?ctx.renderParentSessionNotes([s.watch,s.athleteNote],false):'')+'<button data-workout-mode="guided">Guided Workout</button><a href="https://youtu.be/abcdefghijk">Watch demo</a>';},
   isSchoolReferenceViewer:()=>audience==='school',schoolGroup:()=> 'Form 2',groupPicker:()=>'<select>Form 2</select>',
   isSaintsSchool:()=>false,routineTrainingReturn:()=>'',assignedAirZim:()=>null,renderNotFound:()=>{ctx.root.innerHTML='Not found';},airZimTool:()=>''};
  ctx.p={sessions:[{id:'warm',day:'Game Warm-Up',title:'Standard Warm-Up',watch:'Keep comfortable',prescriptions:[{exerciseCode:'WU01',dosage:'2 x 8'}]},{id:'d1',day:'Day 1',title:'Core + Mobility'}]};
@@ -31,6 +31,7 @@ test('routine detail preserves the assigned workout renderer and guidance withou
   const c=fixture(audience,role);c.api.renderRoutine(c.p.sessions[0]);
   assert.match(c.root.innerHTML,/← Your Routines/);assert.match(c.root.innerHTML,/#\/hub\/routines/);
   assert.match(c.root.innerHTML,/Keep comfortable/);
+  assert.equal(c.root.innerHTML.match(/Keep comfortable/g).length,1,'routine guidance appears exactly once');
   assert.match(c.root.innerHTML,/Guided Workout/);
   assert.match(c.root.innerHTML,/Watch demo/);
   assert.doesNotMatch(c.root.innerHTML,/Day 1|Choose training day|Core \+ Mobility/);
