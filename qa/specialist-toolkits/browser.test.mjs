@@ -226,3 +226,5 @@ try{
 
 // Exercise the same assigned renderer using the new protected projection.
 await import('./tj-v22.browser.mjs');
+
+await import('./lj-v22.browser.mjs');
