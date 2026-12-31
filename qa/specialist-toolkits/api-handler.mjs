@@ -1,6 +1,6 @@
 // Read-only, QA-only API. No toolkit material is sent before the identity gate.
 const allowedOrigins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
-export function makeQaApi({verify,events,phasePhotos,loadDrafts}){
+export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22}){
  return async request=>{
   const origin=request.headers.get('origin')||'';
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -34,7 +34,13 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts}){
     const projection=id=>rows.find(r=>r.event_key===id)[role+'_content'];
     preview=[...selected.map(e=>['100','200'].includes(e.id)?projection(e.id):e),projection('PLYO')];
    }
-   const projected=phasePhotos?preview.map(event=>event.id==='TJ'?{...event,phasePhotos}:event):preview;
+   // Only the founder-verified draft action may retrieve the exact new edition.
+   if(body?.action==='draft_catalogue'&&typeof loadTripleJumpV22==='function'){
+    const tj=await loadTripleJumpV22(role);
+    if(tj?.id!=='TJ'||tj.role!==role||tj.tjVersion!=='2.2.0')return reply(503,{error:'Triple Jump candidate unavailable.'});
+    preview=preview.map(event=>event.id==='TJ'?tj:event);
+   }
+   const projected=phasePhotos?preview.map(event=>event.id==='TJ'&&event.tjVersion!=='2.2.0'?{...event,phasePhotos}:event):preview;
    return reply(200,{role,version:'2.1.0',events:projected,...(body?.action==='draft_catalogue'?{draftPreview:true}:{})});
   }catch{return reply(503,{error:'Preview unavailable.'})}
  };
