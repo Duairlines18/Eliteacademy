@@ -4,8 +4,12 @@ import {createClient} from 'npm:@supabase/supabase-js@2.95.0';
 import postgres from 'npm:postgres@3.4.7';
 import {makeQaApi} from './api-handler.mjs';
 import {projectTripleJumpV22} from './tj-v22-projection.mjs';
+import {projectLongJumpV22} from './lj-v22-projection.mjs';
 import {founderVerifier} from './auth.mjs';
-import {allowedId} from './private-config.mjs';
+import * as privateConfig from './private-config.mjs';
+import {createEditorApi} from './editor-core.mjs';
+import {createEditorStore} from './editor-store.mjs';
+const allowedId=privateConfig.allowedId;
 import {events} from './private-projection.mjs';
 import {phasePhotos} from './private-phase-photos.mjs';
 const url=Deno.env.get('SUPABASE_URL')||'';
@@ -34,6 +38,10 @@ Deno.serve(async request=>{
   if(!sql)throw Error('Preview unavailable');
   return sql.begin('read only',tx=>tx`select event_key,version,athlete_content,coach_content,published_at from public.hub_toolkit_editions where version='2.1.0' and event_key in ('100','200','PLYO') and (published_at is null or published_at<=now()) order by event_key`);
  };
+ // The distinct studio route is selected without parsing any unauthenticated body.
+ if(new URL(request.url).searchParams.get('studio')==='1'){
+  return createEditorApi({enabled:(privateConfig as {toolkitEditorEnabled?:boolean}).toolkitEditorEnabled===true&&Boolean(sql),verify,store:sql?createEditorStore(sql):null})(request);
+ }
  // Read-only exact version, pinned to the founder-approved design fingerprint.
  // The prototype and historical diagnostic/simulator fields are never queried
  // by the customer-facing projection. Reuse the existing authorised photographs.
@@ -47,5 +55,18 @@ Deno.serve(async request=>{
    return projectTripleJumpV22(designs[0].design,role==='coach'?editions[0].coach_content:editions[0].athlete_content,exercises,role);
   });
  };
- return makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22})(request);
+ // Same restricted identity gate and read-only, version-pinned design projection.
+ const loadLongJumpV22=async(role:string)=>{
+  if(!sql||!['coach','athlete'].includes(role))throw Error('Preview unavailable');
+  // Deployment-only optional registry; no private assets or credentials in GitHub.
+  const mediaConfig=privateConfig as {longJumpMedia?:Record<string,unknown>,longJumpPhasePhotos?:Record<string,unknown>};
+  return sql.begin('read only',async tx=>{
+   const designs=await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='long-jump-cloud-matrix' and version='2.2.0' and md5((content->'approvedDesign')::text)='d0f4defd421740b0cbd45790acdff51b'`;
+   const editions=await tx`select athlete_content,coach_content from public.hub_toolkit_editions where event_key='LJ' and version='saints-existing-catalogue-2.1.0' and published_at<=now()`;
+   const exercises=await tx`select code,name,active,video_id from public.exercises where active=true and code in ('LJ01','ACC04','PLY01','PLY02','PLY05','RUN01','SPR01','POST01')`;
+   if(designs.length!==1||editions.length!==1)throw Error('Preview unavailable');
+   return projectLongJumpV22(designs[0].design,role==='coach'?editions[0].coach_content:editions[0].athlete_content,exercises,role,mediaConfig.longJumpMedia||{},mediaConfig.longJumpPhasePhotos||{});
+  });
+ };
+ return makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22})(request);
 });
