@@ -26,13 +26,13 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
     if(typeof loadTripleJumpV22!=='function')return reply(503,{error:'Triple Jump candidate unavailable.'});
     const event=await loadTripleJumpV22(role);
     if(event?.id!=='TJ'||event.role!==role||event.tjVersion!=='2.2.0')return reply(503,{error:'Triple Jump candidate unavailable.'});
-    return reply(200,{role,version:'2.2.0',event,draftPreview:true});
+    return reply(200,{role,version:event.learningGuidesVersion||'2.2.0',event,draftPreview:true});
    }
    if(body?.action==='long_jump_candidate'){
     if(typeof loadLongJumpV22!=='function')return reply(503,{error:'Long Jump candidate unavailable.'});
     const event=await loadLongJumpV22(role);
     if(event?.id!=='LJ'||event.role!==role||event.ljVersion!=='2.2.0')return reply(503,{error:'Long Jump candidate unavailable.'});
-    return reply(200,{role,version:'2.2.0',event,draftPreview:true});
+    return reply(200,{role,version:event.learningGuidesVersion||'2.2.0',event,draftPreview:true});
    }
    const selected=events[role];
    if(!Array.isArray(selected)||selected.length!==5)return reply(503,{error:'Preview unavailable.'});
