@@ -48,15 +48,15 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Ari
 .tj-flagship .tj-video summary{cursor:pointer;list-style:none;min-height:44px}.tj-flagship .tj-video summary::-webkit-details-marker{display:none}.tj-flagship .tj-media img{width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:5px}.tj-flagship .tj-player iframe,.tj-flagship .tj-player video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:var(--ink)}
 
 /* Assigned Saints coach lessons only. No change to academy QA or other recipients. */
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]){--green:#fff;--green-2:#fff;--green-3:var(--lesson-tint,#fff3f3);--ink:#f5f2ef;--muted:#515b55;--gold:var(--lesson-accent,#901a2d);--gold-soft:var(--lesson-accent,#901a2d);--text:#202b25;--line:#d9d0d0;color-scheme:light;padding:clamp(.75rem,3vw,1.25rem)}
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) #specialist-app{max-width:780px;margin:auto}
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) :is(h1,h2){font-family:inherit;line-height:1.25;letter-spacing:-.015em}
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) .hub-card{box-shadow:none;border-radius:12px}
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) :is(.hub-button.primary,.role-toggle [aria-pressed=true],.contact-grid .last,.week-tabs [aria-pressed=true],.tj-phase-tabs [aria-pressed=true]){background:var(--lesson-accent,#901a2d);color:#fff}
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) :is(.hub-button.primary,.contact-grid .last) span{color:inherit}
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) :is(.tj-media,.takeaway,.resource-tile){background:var(--lesson-tint,#fff3f3)}
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) .hub-card summary{min-height:44px}
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) .tj-phase-row:has(.tj-phase-photo){align-items:start}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]){--green:#fff;--green-2:#fff;--green-3:var(--lesson-tint,#fff3f3);--ink:#f5f2ef;--muted:#515b55;--gold:var(--lesson-accent,#901a2d);--gold-soft:var(--lesson-accent,#901a2d);--text:#202b25;--line:#d9d0d0;color-scheme:light;padding:clamp(.75rem,3vw,1.25rem)}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]) #specialist-app{max-width:780px;margin:auto}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]) :is(h1,h2){font-family:inherit;line-height:1.25;letter-spacing:-.015em}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]) .hub-card{box-shadow:none;border-radius:12px}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]) :is(.hub-button.primary,.role-toggle [aria-pressed=true],.contact-grid .last,.week-tabs [aria-pressed=true],.tj-phase-tabs [aria-pressed=true]){background:var(--lesson-accent,#901a2d);color:#fff}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]) :is(.hub-button.primary,.contact-grid .last) span{color:inherit}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]) :is(.tj-media,.takeaway,.resource-tile){background:var(--lesson-tint,#fff3f3)}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]) .hub-card summary{min-height:44px}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]) .tj-phase-row:has(.tj-phase-photo){align-items:start}
 
 body[data-assigned-toolkit][data-athlete-theme="private"]{--lesson-accent:#142d24;--lesson-tint:#f7f6f2;--line:#dedcd4;--gold:#826b38;--gold-soft:#142d24;--muted:#535c55;--text:#202321;background:#fff;color:#202321}
 
@@ -75,7 +75,7 @@ body[data-assigned-toolkit][data-athlete-theme="private"]{--lesson-accent:#142d2
 .tj-v22 .tj-v22-lessons{display:grid;gap:6px;margin-bottom:12px}
 .tj-v22 .tj-v22-lessons button{min-height:44px;text-align:left;white-space:normal}
 .tj-v22 .tj-v22-lessons [aria-pressed=true]{background:var(--gold-soft);color:var(--ink)}
-body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]) .tj-v22 .tj-v22-lessons [aria-pressed=true]{background:var(--lesson-accent);color:white}
+:is(body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"]),body[data-founder-toolkit]) .tj-v22 .tj-v22-lessons [aria-pressed=true]{background:var(--lesson-accent);color:white}
 .tj-v22 .tj-arm-sequence{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tj-v22 .tj-exercise{margin:6px 0;min-width:0}
 .tj-v22 .tj-exercise summary{display:block;cursor:pointer;min-height:44px;overflow-wrap:anywhere}
@@ -92,3 +92,26 @@ body[data-assigned-toolkit]:is([data-school-theme],[data-athlete-theme="private"
 .tj-v22 .tj-visual-lesson,.tj-v22 .tj-v22-path{overflow-wrap:anywhere}
 @media(max-width:640px){.tj-v22 .learning-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.tj-v22 .tj-v22-phase{grid-template-columns:minmax(0,36%) minmax(0,1fr)!important;gap:8px}.tj-v22 .tj-v22-comparison{grid-template-columns:1fr}.tj-v22 .tj-v22-phase ul{padding-left:15px}}
+
+/* Founder catalogue shares the delivery palette; assigned institutions retain their own accent. */
+body[data-founder-toolkit]{--lesson-accent:#163e2d;--lesson-tint:#e8efea;--line:#d7e0d9;background:#fff;color:#202b25;padding:0}
+body[data-founder-toolkit] .qa-wrap{max-width:780px;padding:clamp(.75rem,3vw,1.25rem) clamp(.75rem,3vw,1.25rem) 3rem}
+body[data-founder-toolkit] .qa-wrap nav{font-size:.85rem;line-height:1.6;padding-bottom:.75rem;border-bottom:1px solid var(--line)}
+body[data-founder-toolkit] .qa-top h1{font-size:clamp(1.4rem,4vw,1.85rem)}
+body[data-founder-toolkit] .tiles:not(.learning-grid) .tile{background:var(--lesson-tint)}
+body[data-founder-toolkit] .learning-tile{background:var(--lesson-tint)!important}
+body[data-founder-toolkit] .week-tabs [aria-pressed=true] small{color:inherit}
+body[data-founder-toolkit] .hub-button.primary span{color:inherit}
+/* Only v2.2 lessons: preserve the full original photo, especially wide step/landing frames. */
+.tj-v22 .tj-v22-phase .tj-phase-photo{aspect-ratio:4/5;object-fit:contain;align-self:start}
+.tj-v22 .tj-v22-phase .tj-phase-photo-wide{grid-column:1/-1;aspect-ratio:16/9;max-height:320px;object-fit:contain}
+.tj-v22 .tj-v22-phase:has(.tj-phase-photo-wide)>div{grid-column:1/-1}
+.tj-v22 .tj-video-group{margin:14px 0;min-width:0}
+.tj-v22 .tj-video-group>h4{margin:0 0 6px;font-size:.9rem;color:var(--text)}
+.tj-v22 .tj-video-slots{display:grid;gap:6px}
+.tj-v22 .tj-video-group .tj-media{margin:0;min-width:0;min-height:62px;align-items:center}
+.tj-v22 .tj-reserved-video{border-style:dashed;display:flex;gap:10px;background:var(--green-3);color:var(--text)}
+.tj-v22 .tj-reserved-video svg,.tj-v22 .tj-pending svg{flex:0 0 22px;width:22px;height:22px;color:var(--gold-soft)}
+.tj-v22 .tj-video-group small{color:var(--muted)}
+@media(min-width:640px){.tj-v22 .tj-video-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.tj-v22 .tj-video-slots>.tj-video{grid-column:1/-1}}
+@media(max-width:360px){.tj-v22 .tj-v22-phase{grid-template-columns:1fr!important}.tj-v22 .tj-v22-phase .tj-phase-photo{max-height:260px;aspect-ratio:auto}.tj-v22 .tj-v22-phase .tj-phase-photo-wide{aspect-ratio:16/9}}
