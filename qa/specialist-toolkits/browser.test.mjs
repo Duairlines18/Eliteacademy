@@ -220,3 +220,6 @@ try{
  assert.deepEqual(errors,[]);
  console.log('Assigned renderer: 60 synthetic event/role/section lesson opens; direct access empty; no catalogue, role switch or founder API access.');
 }finally{await actual.close()}
+
+// Exercise the same assigned renderer using the new protected projection.
+await import('./tj-v22.browser.mjs');
