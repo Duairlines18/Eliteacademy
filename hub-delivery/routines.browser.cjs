@@ -38,7 +38,8 @@ const routeOnly=process.env.PRIVATE_ROUTE_WEBKIT==='1';
    return route.abort();
   });
   await page.goto(base+'/#/hub/'+(role==='staff'?'staff':'athlete'));
-  const shortcut=page.locator('.hub-premium-routines a');await shortcut.waitFor();
+  const shortcut=page.locator('.hub-premium-routines a');
+  if(audience==='parent')await page.locator('.ph-hub .qa14-checkin').waitFor();else await shortcut.waitFor();
   const brand=await page.locator('#hub-root').evaluate(el=>{
    const styles=getComputedStyle(el);
    return {background:styles.backgroundColor,body:styles.fontFamily};
@@ -84,7 +85,15 @@ const routeOnly=process.env.PRIVATE_ROUTE_WEBKIT==='1';
    await day.waitFor();
    if(audience==='parent'){
     const hub=page.locator('.ph-hub');
-    ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'parent uses shared greeting, mantra, reflection, toolkit and routine order');
+    ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .qa14-checkin + .ph-parent-progress + .ph-panel + .ph-coach-education').count()===1,'parent uses approved greeting, standard, voluntary check-in, progress, workouts and assigned toolkit order');
+    ok(await hub.locator('.hub-premium-routines').count()===0,'parent does not repeat the separate routine shortcut');
+    const days=hub.getByRole('group',{name:'Training days'});
+    ok(await hub.locator('.ph-live-routines a').count()===0,'Day 1 does not infer unassigned preparation');
+    await days.getByRole('button',{name:'Day 2',exact:true}).click();
+    const assignedWarmup=hub.locator('.ph-live-routines').getByRole('link',{name:'Air Zim Warm-Up',exact:true});
+    ok(await assignedWarmup.isVisible(),'Day 2 exposes the assigned warm-up');
+    ok((await assignedWarmup.getAttribute('href')).startsWith('#/hub/routines/day/d2/'),'warm-up route is scoped to the selected session');
+    await days.getByRole('button',{name:'Day 1',exact:true}).click();
     assert.deepEqual(await hub.locator('.ph-education').evaluateAll(nodes=>nodes.map(el=>el.dataset.event).sort()),['400'],'parent sees only assigned toolkit');
     ok(await hub.getByRole('group',{name:'Training days'}).getByRole('button',{name:'Day 1',exact:true}).getAttribute('aria-pressed')==='true','parent starts with prescribed Day 1');
     ok(await hub.getByRole('button',{name:/copy|print/i}).count()===0,'parent receives neither copy nor coach print');
@@ -125,11 +134,16 @@ const routeOnly=process.env.PRIVATE_ROUTE_WEBKIT==='1';
     await page.screenshot({path:`/tmp/du-performance-hub-private-athlete-${variant}-${width}.png`,fullPage:true,animations:'disabled'});
    }
    const privateHome=audience==='private-athlete'||audience==='parent';
-   ok(await day.evaluate((el,isPrivate)=>getComputedStyle(el).backgroundColor===(isPrivate?'rgb(20, 45, 36)':'rgb(40, 81, 62)'),privateHome),`${audience}: workout action uses role-specific academy green`);
-   await day.hover();
-   ok(await day.evaluate((el,isPrivate)=>{const css=getComputedStyle(el);return css.backgroundColor===(isPrivate?'rgb(32, 71, 53)':'rgb(49, 92, 71)')&&(!isPrivate||css.color==='rgb(255, 255, 255)')&&css.borderTopColor===(isPrivate?'rgb(130, 107, 56)':'rgb(199, 162, 90)');},privateHome),`${audience}: workout action has approved hover treatment`);
+   const primary=audience==='parent'?page.locator('.ph-hub').getByRole('button',{name:'Present workout',exact:true}):day;
+   ok(await primary.evaluate((el,isPrivate)=>getComputedStyle(el).backgroundColor===(isPrivate?'rgb(20, 45, 36)':'rgb(40, 81, 62)'),privateHome),`${audience}: primary workout action uses role-specific academy green`);
+   await primary.hover();
+   if(audience==='parent')ok(await primary.evaluate(el=>getComputedStyle(el).color==='rgb(255, 255, 255)'),'parent primary workout action remains readable on hover');
+   else ok(await primary.evaluate((el,isPrivate)=>{const css=getComputedStyle(el);return css.backgroundColor===(isPrivate?'rgb(32, 71, 53)':'rgb(49, 92, 71)')&&(!isPrivate||css.color==='rgb(255, 255, 255)')&&css.borderTopColor===(isPrivate?'rgb(130, 107, 56)':'rgb(199, 162, 90)');},privateHome),`${audience}: workout action has approved hover treatment`);
   }
-  await shortcut.click();
+  if(audience==='parent'){
+   await page.getByRole('button',{name:'Menu',exact:true}).click();
+   await page.getByRole('navigation',{name:'Performance Hub'}).getByRole('link',{name:'Your Routines',exact:true}).click();
+  }else await shortcut.click();
   await page.locator('.hub-main h1').filter({hasText:'Your Routines'}).waitFor();
   ok(await page.locator('.hub-main .hub-card').count()===3,`${audience}/${role}: two standalone and one day-specific assigned routine`);
   ok(!await page.locator('.hub-main').innerText().then(t=>t.includes('Scheduled Strength')),`${audience}/${role}: no scheduled training in routines list`);
@@ -161,6 +175,10 @@ const routeOnly=process.env.PRIVATE_ROUTE_WEBKIT==='1';
   await routineDisclosure.locator('summary').click();
 
   if(audience==='parent'){
+   const guidance=page.locator('.hub-parent-session-notes');
+   ok(await guidance.count()===1,'standalone parent routine retains one guidance panel');
+   await guidance.locator('summary').click();
+   ok(await guidance.getByText('Follow the assigned prescription.',{exact:true}).isVisible(),'standalone routine retains its actual coaching guidance');
    ok(await page.getByRole('button',{name:'Guided Workout',exact:true}).count()===0,'standalone parent warm-up offers full-screen demos');
    await page.getByRole('button',{name:'Full-screen demos',exact:true}).click();
    const demo=page.getByRole('dialog',{name:'Exercise demos'});
@@ -238,8 +256,14 @@ const routeOnly=process.env.PRIVATE_ROUTE_WEBKIT==='1';
    await page.goto(base+'/#/hub/session/d3');await page.getByRole('link',{name:'← Back to Week',exact:true}).waitFor();
    ok(await page.locator('[aria-label="Training stages"]').count()===0,'rehabilitation day receives no inferred standard warm-up');
    const notes=page.locator(audience==='parent'?'.hub-parent-session-notes':'.hub-objective');
-   ok((await notes.innerText()).includes('No running or jumping.'),'rehabilitation restrictions retained');
-   if(audience==='parent')ok(await page.getByText('Coach instructions',{exact:true}).count()===0,'parent rehabilitation day uses compact notes');
+   if(audience==='parent'){
+    ok(await notes.count()===1,'parent rehabilitation day has one consolidated guidance panel');
+    const restriction=notes.getByText('No running or jumping.',{exact:true});
+    ok(await restriction.count()===1,'the exact prescribed rehabilitation restriction is retained once');
+    if(!(await notes.evaluate(el=>el.open)))await notes.locator('summary').click();
+    ok(await restriction.isVisible(),'rehabilitation restriction is readable after expanding Coach guidance');
+    ok(await page.getByText('Coach instructions',{exact:true}).count()===0,'parent rehabilitation day uses compact notes');
+   }else ok((await notes.innerText()).includes('No running or jumping.'),'rehabilitation restrictions retained');
    await page.goto(base+'/#/hub/routines/day/someone-else/0');await page.getByRole('heading',{name:'Page not found',exact:true}).waitFor();
    ok(await page.locator('[data-completion-toggle]').count()===0,'foreign routine route reveals no prescription or progress');
   }

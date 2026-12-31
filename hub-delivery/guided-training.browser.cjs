@@ -14,9 +14,9 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
  try{for(const width of (parentWebKit?[320,390]:[320,390,768,1440]))for(const who of (parentWebKit?['parent','parent-demo','parent-cleanup','parent-legacy']:['parent','parent-demo','private','private-demo','parent-cleanup','parent-legacy'])){
   const cleanup=who==='parent-cleanup';
   if(cleanup&&width!==390&&width!==1440)continue;
-  const parent=who.startsWith('parent'),sharedParent=parent&&who!=='parent-legacy',audience=parent?'parent':'private-athlete',prefix=who+'-',completions=new Map(),errors=[];
+  const parent=who.startsWith('parent'),sharedParent=parent,audience=parent?'parent':'private-athlete',prefix=who+'-',completions=new Map(),errors=[];
   const rx=(exerciseCode,sectionOrder,dosage='2 × 6')=>({exerciseCode,sectionOrder,sectionTitle:sectionOrder===0?'Established Standard Warm-Up':'Today’s Workout',dosage,rest:'45–60 seconds',cues:'Only if comfortable. Do not push through your feet.'});
-  const day={id:prefix+'day',day:'Monday',title:parent?'Strength and landing':'Core Foundation',watch:parent?'Stop if your hip hurts.':'No jumping, running, loaded calf work, bridges, planks, kneeling or full Air Zim.',prescriptions:parent?[...Array.from({length:8},()=>rx('WU01',0,'1 × 8')),rx('STR02',1,'2 × 8/leg'),rx('PLY01',1,'2 × 4'),rx('MOB99',1,'1 × 2')]:[rx('MOB04',1,'2 × 5 breaths'),rx('CORE01',1,'2 × 6/side'),rx('MOB99',1,'1 × 2')]};
+  const day={id:prefix+'day',day:'Monday',title:parent?'Strength and landing':'Core Foundation',watch:parent?'Stop if your hip hurts.':'No jumping, running, loaded calf work, bridges, planks, kneeling or full Air Zim.',athleteNote:parent?'Stop if your hip hurts.\nKeep the prescribed dose.':'',prescriptions:parent?[...Array.from({length:8},()=>rx('WU01',0,'1 × 8')),rx('STR02',1,'2 × 8/leg'),rx('PLY01',1,'2 × 4'),rx('MOB99',1,'1 × 2')]:[rx('MOB04',1,'2 × 5 breaths'),rx('CORE01',1,'2 × 6/side'),rx('MOB99',1,'1 × 2')]};
   const mob={id:prefix+'mob',routineKind:'mobility',day:'Mobility Routine',title:'Mobility',prescriptions:['WU01','WU06','WU07','WU05'].map(code=>({...rx(code,0,'1 × 8'),rest:'30 sec between sets'}))};
   const warm={id:prefix+'warm',routineKind:'warm-up',day:'Standard Warm-Up',title:'Standard Volleyball Warm-Up',prescriptions:[rx('WU03',0,'1 × 6/leg'),rx('SPR01',0,'2 × 15 m'),rx('PLY03',0,'2 × 10')]};
   if(parent)day.preparation={routineIds:[mob.id,warm.id],replacedSectionOrders:[0]};
@@ -49,7 +49,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
     return route.fulfill({json:{checkins:{enabled:finalParentWorkout,held:false,today:'2026-11-18',requirements:finalParentWorkout?[requirement]:[],due:[]}}});
    }
    if(body.action==='profile')data={onboardingComplete:true,onboarding:{sportPathway:'Track',primaryGoals:['Core'],trainingEnvironment:'Home',equipment:['Bodyweight only'],weeklyAvailability:'3 days',scheduleNotes:'Current weekly training schedule: Approved\nCurrent pain / injury / restriction: Follow approved restrictions\nPrevious significant injuries: Coach aware'}};
-   if(body.action==='bootstrap')data={performanceHubPilot:!parent||sharedParent,toolkits:who==='parent-demo'?[{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}]:parent||expandedPrivate?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]},{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Andria Torres — Volleyball Development':'Assigned programme',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
+   if(body.action==='bootstrap')data={performanceHubPilot:!parent||who!=='parent-legacy',toolkits:who==='parent-demo'?[{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}]:parent||expandedPrivate?[]:[{id:'400',title:'Synthetic 400m',cue:'Fixture',navigation:[]},{id:'800',title:'Synthetic 800m',cue:'Fixture',navigation:[]},{id:'PLYO',title:'Plyometrics & Explosive Power',cue:'Control. React. Connect.',navigation:['understand','visualise','apply','competition','plan','reflect'].map(k=>[k])}],contentStatus:'published',audience,viewer:{firstName:'Synthetic'},athlete:{id:prefix+'athlete',displayName:'Synthetic'},programme:{id:prefix+'programme',title:cleanup?'Synthetic John — Football Development':'Assigned programme',sport:cleanup?'Football':parent?'Athletics':'Track',week:cleanup?11:parent?9:2,totalWeeks:cleanup?11:10,weeklyObjective:'Build controlled training rhythm.',sessions},exercises,delivery:{model:'private-athlete',copyWorkout:true}};
    if(body.action==='library')data={exercises};
    if(body.action==='list')data={completions:[...completions.values()]};
    if(body.action==='set'){
@@ -78,14 +78,16 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
   if(parent){
    if(sharedParent){
     const hub=main.locator('.ph-hub');
-    ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .ph-coach-feedback + .ph-coach-education + .hub-premium-routines').count()===1,'shared parent standard, feedback, assigned toolkits and routines stay in order');
+    ok(await hub.locator('.hub-athlete-compact-intro + .hub-premium-standard + .qa14-checkin + .ph-parent-progress + .ph-panel').count()===1,'all published parent accounts use the same standard, feedback, progress and training hierarchy');
     ok(await hub.locator('.ph-education').count()===(who==='parent-demo'?1:0),'only explicitly assigned parent toolkits appear');
     const days=hub.getByRole('group',{name:'Training days'});
     assert.deepEqual(await days.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['Day 1','Day 2','Day 3'],'parent only sees the three assigned training sessions');
     ok(await days.getByRole('button',{name:'Day 1',exact:true}).getAttribute('aria-pressed')==='true','parent starts with Day 1');
     ok(await hub.getByRole('button',{name:/copy|print/i}).count()===0,'shared parent retains existing copy and print restrictions');
     ok(await hub.getByRole('button',{name:'Present workout',exact:true}).isVisible(),'shared parent presentation is available');
-    ok(await main.locator('.hub-parent-week-focus').isVisible(),'shared parent retains weekly coaching focus');
+    ok(await hub.locator('.hub-parent-week-focus').count()===0,'parent dashboard removes redundant weekly focus');
+    ok(await hub.getByText('Your verified assessment results will appear here when published by Coach Du.').isVisible(),'unassessed athlete receives no fabricated or sport-specific metrics');
+    ok(await hub.getByRole('link',{name:'My Warm-Up',exact:true}).count()===1,'day-linked assigned warm-up is retained');
    }else{
     assert.deepEqual(await main.locator('h1, .hub-premium-standard, .hub-parent-week-focus, [aria-label="Choose training day"]').evaluateAll(nodes=>nodes.map(node=>node.tagName==='H1'?'greeting':node.classList.contains('hub-premium-standard')?'standard':node.classList.contains('hub-parent-week-focus')?'focus':'days')),['greeting','standard','focus','days']);
     ok(await main.getByRole('heading',{name:'Choose a training day',exact:true}).isVisible(),'the athlete can choose a day directly');
@@ -148,14 +150,14 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok(await days.getByRole('button').count()===3,'targeted parent sees three training days');
    for(let i=1;i<3;i++){
     await days.getByRole('button',{name:'Day '+(i+1),exact:true}).click();
-    await main.locator('.ph-hub').getByRole('link',{name:'View workout →',exact:true}).click();
+    await main.locator('.ph-hub').getByRole('link',{name:'Quick View',exact:true}).click();
     ok(new URL(page.url()).hash.endsWith('/session/'+otherDays[i-1].id),'targeted parent can open each assigned day');
     await main.getByText('2 × 8/leg',{exact:true}).waitFor();
     ok(await coachInstructions(main).count()===0,'assigned day omits redundant panel');
     await page.getByRole('link',{name:'← Back to Week',exact:true}).click();
    }
   }
-  const trainingCard=parent&&!sharedParent?trainingCards.first():main.locator('.ph-hub').getByRole('link',{name:'View workout →',exact:true});
+  const trainingCard=main.locator('.ph-hub').getByRole('link',{name:parent?'Quick View':'View workout →',exact:true});
   await trainingCard.click();
   ok(page.url().endsWith('/session/'+day.id),'training card opens the selected day');
   await page.locator('[data-private-present]').waitFor();
@@ -236,7 +238,7 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
   }
   if(parent){
    ok(await coachInstructions(main).count()===0,'all parent workout pages omit the large instructions panel');
-   ok((await main.locator('.hub-parent-session-notes').innerText()).includes('Stop if your hip hurts.'),'workout displays the session safety note');
+   const quickGuidance=main.locator('.hub-parent-session-notes');ok(await quickGuidance.count()===1,'one consolidated parent guidance panel');await quickGuidance.locator('summary').click();ok(await quickGuidance.getByText('Stop if your hip hurts.',{exact:true}).isVisible(),'workout retains the session safety note');ok(await quickGuidance.getByText('Stop if your hip hurts.',{exact:true}).count()===1&&await quickGuidance.getByText('Keep the prescribed dose.',{exact:true}).isVisible(),'duplicate removed without dropping distinct guidance');
    await main.getByText('2 × 8/leg',{exact:true}).waitFor();
    ok(await main.getByText('45–60 seconds',{exact:false}).count()>0,'parent Quick View retains prescribed rest');
    ok(await main.getByRole('button',{name:'Quick View',exact:true}).count()===1,'parent still uses their own Quick View');
@@ -287,9 +289,9 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok((await warmUpDemo.innerText()).includes('Only if comfortable.'),'warm-up preserves exercise safety guidance');
    const warmUpNotes=warmUpDemo.locator('details.hub-parent-session-notes');
    ok(!(await warmUpNotes.getByText('Stop if your hip hurts.').isVisible()),'warm-up demo notes start collapsed');
-   await warmUpNotes.getByText('Session notes',{exact:true}).click();
+   await warmUpNotes.getByText('Coach guidance',{exact:true}).click();
    ok(await warmUpNotes.getByText('Stop if your hip hurts.').isVisible(),'warm-up demo makes session guidance available');
-   await warmUpNotes.getByText('Session notes',{exact:true}).click();
+   await warmUpNotes.getByText('Coach guidance',{exact:true}).click();
    await warmUpDemo.getByRole('button',{name:'Play demo'}).click();
    ok((await warmUpDemo.locator('iframe').getAttribute('src')).includes('/embed/abcdefghijk'),'warm-up links the correct demo');
    await warmUpMark.click();
@@ -370,9 +372,9 @@ const parentWebKit=process.env.PARENT_DEMO_WEBKIT==='1';
    ok((await dialog.innerText()).includes('Only if comfortable.'),'parent fullscreen keeps exercise restrictions');
    const workoutNotes=dialog.locator('details.hub-parent-session-notes');
    ok(!(await workoutNotes.getByText('Stop if your hip hurts.').isVisible()),'workout demo notes start collapsed');
-   await workoutNotes.getByText('Session notes',{exact:true}).click();
+   await workoutNotes.getByText('Coach guidance',{exact:true}).click();
    ok(await workoutNotes.getByText('Stop if your hip hurts.').isVisible(),'workout demo makes session guidance available');
-   await workoutNotes.getByText('Session notes',{exact:true}).click();
+   await workoutNotes.getByText('Coach guidance',{exact:true}).click();
    ok(await dialog.getByText('1 of 3',{exact:true}).isVisible(),'only main exercises are included');
    await dialog.getByRole('button',{name:'Play demo'}).click();
    ok((await dialog.locator('iframe').getAttribute('src')).includes('/embed/abcdefghijk'),'parent fullscreen opens the correct demo');
