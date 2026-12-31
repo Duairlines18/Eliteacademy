@@ -114,9 +114,9 @@
         // the published dashboard or modify the assigned toolkit/entitlement.
         if(typeof requestToolkit==='function'&&['school','coach'].includes(role)&&data.toolkits?.some(t=>t.id==='TJ')){
           const candidate=node('section');candidate.className='hub-card';candidate.dataset.tjCandidate='true';
-          const message=node('p','Founder only · draft v2.2.0 · existing published toolkit remains unchanged.');
+          const message=node('p','Founder only · horizontal jumps candidate · existing published toolkit remains unchanged.');
           message.setAttribute('role','status');
-          const launch=button('Review Triple Jump v2.2.0 candidate',async()=>{
+          const launch=button('Review Triple Jump v2.2.1 candidate',async()=>{
             if(!alive(id))return;launch.disabled=true;message.textContent='Loading authorised candidate…';
             try{
               const editionRole=role==='coach'?'coach':'athlete';
@@ -127,7 +127,7 @@
               const lessonHost=experience.querySelector('.ph-hub');
               if(!lessonHost)throw Error();
               root.DuPerformanceHub.openAssignedLesson(lessonHost,event,editionRole,6,launch);
-              message.textContent='Founder only · draft v2.2.0 · existing published toolkit remains unchanged.';
+              message.textContent='Founder only · draft v'+(event.learningGuidesVersion||'2.2.0')+' · existing published toolkit remains unchanged.';
             }catch{if(alive(id))message.textContent='Candidate unavailable. Published review remains unchanged.';}
             finally{if(alive(id))launch.disabled=false;}
           });
@@ -136,9 +136,9 @@
         // Separate, founder-authorised Long Jump candidate beside its published school card.
         if(typeof requestToolkit==='function'&&['school','coach'].includes(role)&&data.toolkits?.some(t=>t.id==='LJ')){
           const candidate=node('section');candidate.className='hub-card';candidate.dataset.ljCandidate='true';
-          const message=node('p','Founder only · draft v2.2.0 · existing published toolkit remains unchanged.');
+          const message=node('p','Founder only · horizontal jumps candidate · existing published toolkit remains unchanged.');
           message.setAttribute('role','status');
-          const launch=button('Review Long Jump v2.2.0 candidate',async()=>{
+          const launch=button('Review Long Jump v2.2.1 candidate',async()=>{
             if(!alive(id))return;launch.disabled=true;message.textContent='Loading authorised candidate…';
             try{
               const editionRole=role==='coach'?'coach':'athlete';
@@ -148,7 +148,7 @@
               if(response?.draftPreview!==true||response.role!==editionRole||event?.role!==editionRole||event.id!=='LJ'||event.ljVersion!=='2.2.0')throw Error();
               const lessonHost=experience.querySelector('.ph-hub');if(!lessonHost)throw Error();
               root.DuPerformanceHub.openAssignedLesson(lessonHost,event,editionRole,6,launch);
-              message.textContent='Founder only · draft v2.2.0 · existing published toolkit remains unchanged.';
+              message.textContent='Founder only · draft v'+(event.learningGuidesVersion||'2.2.0')+' · existing published toolkit remains unchanged.';
             }catch{if(alive(id))message.textContent='Candidate unavailable. Published review remains unchanged.';}
             finally{if(alive(id))launch.disabled=false;}
           });
