@@ -35,7 +35,7 @@ try{
   await page.locator('#open').click();
   const frame=page.frameLocator('.ph-lesson iframe');
   await frame.locator('.event-title').waitFor();
-  assert.equal(await frame.locator('body').getAttribute('data-school-theme'),theme);
+  assert.equal(await frame.locator('body').getAttribute('data-school-theme'),theme);assert.equal(await frame.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
   assert.equal(await frame.locator('body').evaluate(el=>getComputedStyle(el).getPropertyValue('--lesson-accent').trim()||getComputedStyle(el).getPropertyValue('--gold-soft').trim()),theme==='saints'?'#901a2d':'#245d86');
   const noClip=async()=>{
    assert.ok(await frame.locator('html').evaluate(el=>el.scrollWidth<=innerWidth+1),'lesson fits iframe');
@@ -58,6 +58,9 @@ try{
    await lesson.locator('.tj-phase-photo').evaluate(img=>img.decode());
    assert.equal(await lesson.locator('.tj-details[open]').count(),0);
    assert.equal(await lesson.locator('.tj-pending').count(),1);
+   assert.equal(await lesson.locator('.tj-reserved-video').count(),2);
+   assert.equal(await lesson.locator('.tj-reserved-video button,.tj-reserved-video a,.tj-reserved-video iframe,.tj-reserved-video video').count(),0);
+   assert.equal(await lesson.locator('.tj-phase-photo').evaluate(el=>getComputedStyle(el).objectFit),'contain');
    assert.equal(await lesson.locator('.tj-video,video,iframe').count(),0);
    await lesson.getByText('Advanced Technical Guidance',{exact:true}).click();
    assert.equal(await lesson.locator('.tj-details[open]').count(),1);
@@ -78,7 +81,7 @@ try{
    assert.equal(await frame.locator('.tj-visual-lesson').getAttribute('data-visual-lesson'),id);
    assert.equal(await frame.locator('#approach-form,#mark-form,#contact-output,#adjust-output,input[type=number]').count(),0);
    assert.equal(await frame.getByText(/Approach Simulator|Pigeon Step Conversion/i).count(),0);
-   if(id==='airplane')assert.equal(await frame.locator('.tj-pending').count(),2);
+   if(id==='airplane'){assert.equal(await frame.locator('.tj-pending').count(),2);assert.equal(await frame.locator('.tj-reserved-video').count(),1);}else assert.ok(await frame.locator('.tj-reserved-video').count()>=1);
    if(id==='mark'){assert.equal(await frame.locator('.tj-visual-lesson summary').filter({hasText:'Fixture scenario'}).count(),4);await frame.getByText('Fixture scenario over',{exact:true}).click();assert.equal(await frame.getByText('Fixture action',{exact:true}).first().isVisible(),true);}
    await noClip();if(id==='mark')await shot('visualise');
   }
@@ -88,7 +91,7 @@ try{
   for(const id of pathIds){
    await frame.locator('.tj-paths [data-go="resource:'+id+'"]').click();
    const path=frame.locator('.tj-v22-path');
-   assert.equal(await path.getAttribute('data-pathway'),id);
+   assert.equal(await path.getAttribute('data-pathway'),id);assert.equal(await path.locator('.tj-reserved-video').count(),2);
    assert.equal(await path.getByRole('heading',{name:'Supporting exercises',exact:true}).count(),1);
    assert.equal(await path.getByRole('heading',{name:'Apply to triple jump',exact:true}).count(),1);
    assert.equal(await path.getByText(role==='coach'?'Coach observation':'My development check',{exact:true}).count(),1);
