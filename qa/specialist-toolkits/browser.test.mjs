@@ -73,6 +73,9 @@ try{
  });
  const url='https://preview.test/hub/specialist-toolkits/';
  await page.goto(url);await page.locator('[data-event="100"]').waitFor();
+ assert.equal(await page.locator('body').getAttribute('data-founder-toolkit'),'');
+ assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+ assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).getPropertyValue('--gold-soft').trim()),'#163e2d');
  let visits=0;
  for(const role of ['coach','athlete']){
    if(role==='athlete'){await page.locator('[data-role="athlete"]').click();await page.locator('[data-event="100"]').waitFor();}
