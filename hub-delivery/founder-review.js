@@ -133,6 +133,28 @@
           });
           launch.className='hub-button';candidate.append(node('h3','Triple Jump · product acceptance'),message,launch);const publishedCard=experience.querySelector('.ph-education[data-event="TJ"]');if(publishedCard)publishedCard.before(candidate);else wrap.append(candidate);
         }
+        // Separate, founder-authorised Long Jump candidate beside its published school card.
+        if(typeof requestToolkit==='function'&&['school','coach'].includes(role)&&data.toolkits?.some(t=>t.id==='LJ')){
+          const candidate=node('section');candidate.className='hub-card';candidate.dataset.ljCandidate='true';
+          const message=node('p','Founder only · draft v2.2.0 · existing published toolkit remains unchanged.');
+          message.setAttribute('role','status');
+          const launch=button('Review Long Jump v2.2.0 candidate',async()=>{
+            if(!alive(id))return;launch.disabled=true;message.textContent='Loading authorised candidate…';
+            try{
+              const editionRole=role==='coach'?'coach':'athlete';
+              const response=await requestToolkit({action:'long_jump_candidate',role:editionRole});
+              if(!alive(id))return;
+              const event=response?.event;
+              if(response?.draftPreview!==true||response.role!==editionRole||event?.role!==editionRole||event.id!=='LJ'||event.ljVersion!=='2.2.0')throw Error();
+              const lessonHost=experience.querySelector('.ph-hub');if(!lessonHost)throw Error();
+              root.DuPerformanceHub.openAssignedLesson(lessonHost,event,editionRole,6,launch);
+              message.textContent='Founder only · draft v2.2.0 · existing published toolkit remains unchanged.';
+            }catch{if(alive(id))message.textContent='Candidate unavailable. Published review remains unchanged.';}
+            finally{if(alive(id))launch.disabled=false;}
+          });
+          launch.className='hub-button';candidate.append(node('h3','Long Jump · product acceptance'),message,launch);
+          const publishedCard=experience.querySelector('.ph-education[data-event="LJ"]');if(publishedCard)publishedCard.before(candidate);else wrap.append(candidate);
+        }
         const reviewExtras=node('aside');reviewExtras.className='founder-experience-extras';
         if(role==='coach'||role==='director'){
           const details=node('details');details.append(node('summary','Team & attendance'));
