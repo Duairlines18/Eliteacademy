@@ -8,6 +8,7 @@ const start = html.indexOf('  function isParentManagedWorkout(');
 const end = html.indexOf('  function athleteDemo(', start);
 assert.ok(start >= 0 && end > start);
 const ctx = {
+  DuHubDelivery: require('../hub-delivery/delivery.js'),
   HUB_STATE: {},
   role: 'athlete',
   session: () => ({ role: ctx.role }),
@@ -30,7 +31,7 @@ for (const [audience, role, expected] of [
 
 const notes = ['Stop if pain increases.\r\nUse the <lower> step.', ' Stop if pain increases. ', ''];
 assert.equal(ctx.renderParentSessionNotes(notes), '<p class="hub-parent-session-notes">Stop if pain increases.<br>Use the &lt;lower&gt; step.</p>');
-assert.match(ctx.renderParentSessionNotes(notes, false), /^<details class="hub-parent-session-notes"><summary>Session notes<\/summary>/);
+assert.match(ctx.renderParentSessionNotes(notes, false), /^<details class="hub-parent-session-notes"><summary>Coach guidance<\/summary>/);
 assert.match(ctx.renderParentSessionNotes(notes, true), /^<details class="hub-parent-session-notes" open>/);
 assert.equal(ctx.renderParentSessionNotes(['  '], false), '');
 assert.equal(notes.length, 3);
