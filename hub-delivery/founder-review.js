@@ -131,7 +131,7 @@
             }catch{if(alive(id))message.textContent='Candidate unavailable. Published review remains unchanged.';}
             finally{if(alive(id))launch.disabled=false;}
           });
-          launch.className='hub-button';candidate.append(node('h3','Triple Jump · product acceptance'),message,launch);wrap.append(candidate);
+          launch.className='hub-button';candidate.append(node('h3','Triple Jump · product acceptance'),message,launch);const publishedCard=experience.querySelector('.ph-education[data-event="TJ"]');if(publishedCard)publishedCard.before(candidate);else wrap.append(candidate);
         }
         const reviewExtras=node('aside');reviewExtras.className='founder-experience-extras';
         if(role==='coach'||role==='director'){
