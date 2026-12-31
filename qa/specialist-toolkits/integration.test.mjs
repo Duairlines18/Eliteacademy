@@ -74,3 +74,6 @@ test('draft catalogue reads only after authorization, uses exact role-specific d
  drafts[0].published_at='2999-01-01T00:00:00Z';assert.equal((await handler(req('POST','qa',{action:'draft_catalogue',role:'coach'}))).status,503);
  drafts[0].published_at=null;drafts[0].athlete_content.role='coach';assert.equal((await handler(req('POST','qa',{action:'draft_catalogue',role:'athlete'}))).status,503);
 });
+
+// Triple Jump v2.2.0 private projection and gate regressions.
+import './tj-v22.test.mjs';
