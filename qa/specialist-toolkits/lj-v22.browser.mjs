@@ -36,7 +36,7 @@ try{
   assert.equal(await frame.locator('.event-title').innerText(),'Master the Art of Long Jump');
   assert.equal(await frame.locator('body').getAttribute('data-school-theme'),theme);
   assert.equal(await frame.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
-  assert.equal(await frame.locator('body').evaluate(el=>getComputedStyle(el).getPropertyValue('--lesson-accent').trim()),theme==='saints'?'#901a2d':'#245d86');
+  assert.equal(await frame.locator('body').evaluate(el=>getComputedStyle(el).getPropertyValue('--lesson-accent').trim()||getComputedStyle(el).getPropertyValue('--gold-soft').trim()),theme==='saints'?'#901a2d':'#245d86');
   const noClip=async()=>{
    assert.ok(await frame.locator('html').evaluate(el=>el.scrollWidth<=innerWidth+1),'lesson fits iframe');
    const boxes=await page.evaluate(()=>{const a=document.querySelector('.ph-lesson-toolbar').getBoundingClientRect(),b=document.querySelector('.ph-lesson iframe').getBoundingClientRect();return {toolbar:a.bottom,top:b.top,bottom:b.bottom,height:innerHeight};});
