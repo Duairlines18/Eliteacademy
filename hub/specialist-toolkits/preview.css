@@ -115,3 +115,10 @@ body[data-founder-toolkit] .hub-button.primary span{color:inherit}
 .tj-v22 .tj-video-group small{color:var(--muted)}
 @media(min-width:640px){.tj-v22 .tj-video-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.tj-v22 .tj-video-slots>.tj-video{grid-column:1/-1}}
 @media(max-width:360px){.tj-v22 .tj-v22-phase{grid-template-columns:1fr!important}.tj-v22 .tj-v22-phase .tj-phase-photo{max-height:260px;aspect-ratio:auto}.tj-v22 .tj-v22-phase .tj-phase-photo-wide{aspect-ratio:16/9}}
+
+/* Long Jump v2.2: neutral fallback is never a mislabelled event photograph. */
+.tj-v22 .lj-photo-fallback{width:100%;aspect-ratio:4/5;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;background:var(--green-3);color:var(--text);border:1px dashed var(--line);border-radius:10px;padding:10px;overflow-wrap:anywhere}
+.tj-v22 .lj-photo-fallback small{color:var(--muted)}
+.tj-v22 .lj-final-contacts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tj-v22 .lj-provisional{border-style:dashed}
+@media(max-width:360px){.tj-v22 .lj-photo-fallback{aspect-ratio:16/9}}
