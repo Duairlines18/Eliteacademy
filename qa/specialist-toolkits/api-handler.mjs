@@ -1,6 +1,6 @@
 // Read-only, QA-only API. No toolkit material is sent before the identity gate.
 const allowedOrigins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
-export function makeQaApi({verify,events,phasePhotos,loadDrafts}){
+export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22}){
  return async request=>{
   const origin=request.headers.get('origin')||'';
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -19,9 +19,15 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts}){
    if(!await verify(token))return reply(403,{error:'QA Preview access required.'});
    let body;try{body=await request.json()}catch{return reply(400,{error:'Invalid request.'})}
    if(body?.action==='eligibility')return reply(200,{eligible:true,version:'2.1.0'});
-   if(body?.action&&!['catalogue','draft_catalogue'].includes(body.action))return reply(400,{error:'Unsupported action.'});
+   if(body?.action&&!['catalogue','draft_catalogue','triple_jump_candidate'].includes(body.action))return reply(400,{error:'Unsupported action.'});
    const role=body?.role;
    if(role!=='coach'&&role!=='athlete')return reply(400,{error:'Unsupported scenario.'});
+   if(body?.action==='triple_jump_candidate'){
+    if(typeof loadTripleJumpV22!=='function')return reply(503,{error:'Triple Jump candidate unavailable.'});
+    const event=await loadTripleJumpV22(role);
+    if(event?.id!=='TJ'||event.role!==role||event.tjVersion!=='2.2.0')return reply(503,{error:'Triple Jump candidate unavailable.'});
+    return reply(200,{role,version:'2.2.0',event,draftPreview:true});
+   }
    const selected=events[role];
    if(!Array.isArray(selected)||selected.length!==5)return reply(503,{error:'Preview unavailable.'});
    let preview=selected;
@@ -34,8 +40,16 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts}){
     const projection=id=>rows.find(r=>r.event_key===id)[role+'_content'];
     preview=[...selected.map(e=>['100','200'].includes(e.id)?projection(e.id):e),projection('PLYO')];
    }
-   const projected=phasePhotos?preview.map(event=>event.id==='TJ'?{...event,phasePhotos}:event):preview;
-   return reply(200,{role,version:'2.1.0',events:projected,...(body?.action==='draft_catalogue'?{draftPreview:true}:{})});
+   // Only the founder-verified draft action may retrieve the exact new edition.
+   let tjCandidateUnavailable=false;
+   if(body?.action==='draft_catalogue'&&typeof loadTripleJumpV22==='function'){
+    try{const tj=await loadTripleJumpV22(role);
+     if(tj?.id!=='TJ'||tj.role!==role||tj.tjVersion!=='2.2.0')throw Error('Candidate unavailable');
+     preview=preview.map(event=>event.id==='TJ'?tj:event);
+    }catch{tjCandidateUnavailable=true;}
+   }
+   const projected=phasePhotos?preview.map(event=>event.id==='TJ'&&event.tjVersion!=='2.2.0'?{...event,phasePhotos}:event):preview;
+   return reply(200,{role,version:'2.1.0',events:projected,...(body?.action==='draft_catalogue'?{draftPreview:true,...(tjCandidateUnavailable?{tjCandidateUnavailable:true}:{})}:{})});
   }catch{return reply(503,{error:'Preview unavailable.'})}
  };
 }

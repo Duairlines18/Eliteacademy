@@ -40,7 +40,7 @@
     const section=element('section',null,'ph-education');
     section.dataset.event=data.id;
     const eventName=({400:'400m',800:'800m',100:'100m',200:'200m',LJ:'long jump',TJ:'triple jump'})[data.id]||data.title;
-    const schoolMovement=(role==='school'||role==='coach')&&data.id==='TJ';
+    const schoolMovement=(role==='school'||role==='coach')&&data.id==='TJ'&&data.tjVersion!=='2.2.0';
     section.append(element('h2',schoolMovement?'Develop your movement':role==='coach'?'Develop your coaching: '+eventName:'Develop your '+eventName),element('p',schoolMovement?'Plyometrics & explosive power':data.title,'ph-event-title'),illustration(data.id),element('p',schoolMovement?'Control. React. Connect.':data.cue,'ph-cue'));
     const descriptions=['400','800'].includes(data.id)?['Learn the event','See the race',...captions.slice(2)]:captions;
     const grid=element('div',null,'ph-grid');
@@ -51,6 +51,7 @@
       if(Array.isArray(data.navigation)&&!data.navigation.some(n=>n[0]===['understand','visualise','apply','competition','plan','reflect'][i])){b.disabled=true;b.setAttribute('aria-label',title+' — not available in this edition');}
       grid.append(b);
     });
+    if(data.id==='TJ'&&data.tjVersion==='2.2.0'){const open=button('Open Triple Jump toolkit',()=>openLesson(data,6,open));section.append(open);}
     section.append(grid);
     return section;
   }
@@ -299,7 +300,8 @@
   }
   function openAssignedLesson(host,event,role,index,trigger){
     const pages=['understand','visualise','apply','competition','plan','reflect'];
-    if(!pages[index]||!event?.navigation?.some(n=>n[0]===pages[index]))return;
+    const page=index===6&&event?.id==='TJ'&&event.tjVersion==='2.2.0'?'event':pages[index];
+    if(!page||page!=='event'&&!event?.navigation?.some(n=>n[0]===page))return;
     const dialog=element('dialog',null,'ph-lesson'),toolbar=element('div',null,'ph-lesson-toolbar');
     const status=element('span','Loading lesson…','ph-lesson-status');status.setAttribute('role','status');
     const close=button('Close lesson',()=>dialog.close()),retry=button('Retry lesson',()=>load(true));retry.hidden=true;
@@ -326,7 +328,7 @@
               }
             }
             else if(host.dataset.athleteLayout==='private')doc.body.dataset.athleteTheme='private';
-            child.renderAssignedLesson(child.JSON.parse(JSON.stringify(event)),role,pages[index]);
+            child.renderAssignedLesson(child.JSON.parse(JSON.stringify(event)),role,page);
             if(!doc.querySelector('#specialist-app .event-title'))throw Error('Lesson did not render');
             rendered=true;stop();status.textContent='';return;
           }
@@ -335,7 +337,7 @@
       }
       currentFrame.addEventListener('load',ready);
       currentFrame.addEventListener('error',()=>failure(id),{once:true});
-      currentFrame.src='/hub/specialist-toolkits/assigned.html?v=20261222-volleyball-review'+(reload?'&retry='+id:'');
+      currentFrame.src='/hub/specialist-toolkits/assigned.html?v=20261230-tj-v22'+(reload?'&retry='+id:'');
       timer=setInterval(ready,120);
     }
     dialog.addEventListener('close',()=>{closed=true;stop();dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});

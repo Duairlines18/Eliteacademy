@@ -22,7 +22,7 @@
       return {userId:user.id,subjects:list.subjects,subject:parents[0]};
     }catch{return null;}
   }
-  async function mount({host,request,current,signOut,auth,shared,initialPreview}){
+  async function mount({host,request,requestToolkit,current,signOut,auth,shared,initialPreview}){
     let revision=0, subjects=[];
     const node=(tag,label)=>{const el=document.createElement(tag);if(label)el.textContent=label;return el;};
     const button=(label,action)=>{const el=node('button',label);el.type='button';el.onclick=action;return el;};
@@ -109,6 +109,30 @@
         const metrics=[['Active athletes',data.roster?.length],['Assigned coaching staff',data.assignedCoaches?.length],['Programme weeks',p.totalWeeks]];
         await root.Du400Preview.mountShared({...shared,main:experience,isCurrent:()=>alive(id),review:{data,role,qaDefault:defaultPreview===true,school:subject.school,label:subject.label,canCopy:['coach','private','school'].includes(role),metrics}});
         if(!alive(id))return;
+        // Only an already-authorized school experience with an assigned TJ
+        // edition can open a clearly separate founder-only draft. Never replace
+        // the published dashboard or modify the assigned toolkit/entitlement.
+        if(typeof requestToolkit==='function'&&['school','coach'].includes(role)&&data.toolkits?.some(t=>t.id==='TJ')){
+          const candidate=node('section');candidate.className='hub-card';candidate.dataset.tjCandidate='true';
+          const message=node('p','Founder only · draft v2.2.0 · existing published toolkit remains unchanged.');
+          message.setAttribute('role','status');
+          const launch=button('Review Triple Jump v2.2.0 candidate',async()=>{
+            if(!alive(id))return;launch.disabled=true;message.textContent='Loading authorised candidate…';
+            try{
+              const editionRole=role==='coach'?'coach':'athlete';
+              const response=await requestToolkit({action:'triple_jump_candidate',role:editionRole});
+              if(!alive(id))return;
+              const event=response?.event;
+              if(response?.draftPreview!==true||response.role!==editionRole||event?.role!==editionRole||event.id!=='TJ'||event.tjVersion!=='2.2.0')throw Error();
+              const lessonHost=experience.querySelector('.ph-hub');
+              if(!lessonHost)throw Error();
+              root.DuPerformanceHub.openAssignedLesson(lessonHost,event,editionRole,6,launch);
+              message.textContent='Founder only · draft v2.2.0 · existing published toolkit remains unchanged.';
+            }catch{if(alive(id))message.textContent='Candidate unavailable. Published review remains unchanged.';}
+            finally{if(alive(id))launch.disabled=false;}
+          });
+          launch.className='hub-button';candidate.append(node('h3','Triple Jump · product acceptance'),message,launch);wrap.append(candidate);
+        }
         const reviewExtras=node('aside');reviewExtras.className='founder-experience-extras';
         if(role==='coach'||role==='director'){
           const details=node('details');details.append(node('summary','Team & attendance'));
