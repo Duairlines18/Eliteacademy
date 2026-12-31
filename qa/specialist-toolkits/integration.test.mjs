@@ -77,3 +77,5 @@ test('draft catalogue reads only after authorization, uses exact role-specific d
 
 // Triple Jump v2.2.0 private projection and gate regressions.
 import './tj-v22.test.mjs';
+
+import './lj-v22.test.mjs';
