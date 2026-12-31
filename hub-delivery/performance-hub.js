@@ -337,7 +337,7 @@
       }
       currentFrame.addEventListener('load',ready);
       currentFrame.addEventListener('error',()=>failure(id),{once:true});
-      currentFrame.src='/hub/specialist-toolkits/assigned.html?v=20261231-lj-v22'+(reload?'&retry='+id:'');
+      currentFrame.src='/hub/specialist-toolkits/assigned.html?v=20261231-hj-v221'+(reload?'&retry='+id:'');
       timer=setInterval(ready,120);
     }
     dialog.addEventListener('close',()=>{closed=true;stop();dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
