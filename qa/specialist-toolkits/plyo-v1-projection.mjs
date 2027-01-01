@@ -19,7 +19,7 @@ export function projectPlyometricsV1(d,rows,role,registry={}){
   if(code==='PLY21'&&!coach)continue;
   const v=registry[code];
   const verified=v?.youtubeId===r.video_id&&v?.rightsValidated===true&&v?.contentValidated===true&&v?.playbackValidated===true;
-  exerciseLibrary[code]={code,exerciseId:r.id,...fields(x,['name','purpose','description','guardrail']),cue:str(x.coachingCues),kind:'supporting',specialistOnly:code==='PLY21',media:{id:code,status:verified?'verified':'pending-playback-and-footage-validation',...(verified?{verified:true,youtubeId:r.video_id}:{})}};
+  exerciseLibrary[code]={code,exerciseId:r.id,...fields(x,['name','purpose','description']),guardrail:typeof x.guardrail==='string'?x.guardrail:'',cue:str(x.coachingCues),kind:'supporting',specialistOnly:code==='PLY21',media:{id:code,status:verified?'verified':'pending-playback-and-footage-validation',...(verified?{verified:true,youtubeId:r.video_id}:{})}};
  }
  let references=0;
  const refs=(xs,specialist=false)=>arr(xs).filter(c=>{if(!codes.includes(c))fail();references++;if(c==='PLY21'&&!specialist)fail();return c!=='PLY21'||coach;});
