@@ -460,35 +460,36 @@ const {chromium}=require('playwright');
  ok(await page.locator('#development-catalogue').count()===1,`${width}: legacy club hash opens unified catalogue`);
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: pricing fits viewport`);
  await page.goto(base+'/corporate-partners/');
- ok(await page.locator('.rank-covers img').count()===2,`${width}: existing Rank campaign evidence`);
- for(const img of await page.locator('.rank-covers img').all()){await img.evaluate(e=>e.decode());ok(await img.evaluate(e=>e.naturalWidth>0),`${width}: Rank artwork decodes`);}
- ok((await page.locator('main').innerText()).includes('subject to separate agreement and funding approval'),`${width}: no unapproved Rank CSR claim`);
- ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: corporate page fits`);
+ ok(await page.locator('h1').innerText().then(s=>s.includes('Back a Zimbabwean journey.')&&s.includes('Build a bigger future.')), `${width}: founder-approved corporate hero`);
+ ok(await page.locator('#knowledge-behind-system').count()===0,`${width}: corporate buyer sees relevant story first`);
+ ok(await page.locator('.cp-proof strong').allTextContents().then(a=>a.join('|')==='7th|5×|Silver')&&await page.locator('.cp-proof').innerText().then(t=>t.includes('World Indoor final · 2025')&&t.includes('African senior championships · 2024')),`${width}: accurate dated athlete credentials`);
+ for(const img of await page.locator('.cp-hero-photos img,.cp-schoolphotos img,.rank-covers img').all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());ok(await img.evaluate(e=>e.naturalWidth>0),`${width}: genuine corporate evidence photo loaded`);}
+ ok(await page.locator('.cp-hero-photos img').first().evaluate(e=>e.currentSrc.includes('tokyo-landing')),`${width}: founder-selected Zimbabwe competition photo`);
+ ok(await page.locator('.rank-covers img').count()===2&&await page.locator('.cp-metrics strong').allTextContents().then(a=>a.join('|')==='95K+|53.1K|1,635'),`${width}: original MERIT evidence and historical metrics`);
+ ok(await page.locator('#case').innerText().then(s=>s.includes('Historical MERIT reel results')&&s.includes('Future reach varies'))&&await page.locator('main').innerText().then(s=>s.includes('subject to separate agreement and funding approval')&&s.includes('subject to qualification and invitations')),`${width}: future sponsorship and competition guardrails`);
+ await page.locator('#cp-campaign summary').click();await page.locator('#cp-campaign img').evaluate(e=>e.decode());ok(await page.locator('#cp-campaign img').evaluate(e=>e.naturalWidth>0),`${width}: campaign artwork expands and decodes`);await page.locator('#cp-campaign summary').click();
+ ok(await page.locator('.corporate-offer').count()===4&&await page.locator('.cp-return').count()===4,`${width}: four business objectives with visible partner value`);
+ ok(await page.locator('#impact .cp-toolkit .preview-tile').count()===6&&await page.locator('#impact .cp-toolkit .preview-weeks span').count()===4,`${width}: genuine public learning architecture and four-week plan`);
+ ok(await page.locator('#impact').innerText().then(t=>t.includes('Technology-enabled athletic development, delivered with people')&&t.includes('coach-led')),`${width}: human and digital delivery model`);
+ ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&Array.from(document.querySelectorAll('.cp-offer,.cp-toolkit,.cp-return')).every(e=>e.scrollWidth<=e.clientWidth+1)),`${width}: corporate page and cards fit`);
  const corporateServices=["Corporate social responsibility partnerships","International athlete sponsorship","Corporate-funded school development programmes","Brand ambassadorship & campaign collaboration","Corporate speaking & employee engagement","Youth education & sporting opportunity initiatives"];
- ok(await page.locator('.corporate-offer').count()===corporateServices.length,`${width}: six corporate opportunities`);
- ok(await page.locator('.corporate-offer[open]').count()===0,`${width}: corporate catalogue starts compact`);
- for(const service of corporateServices){
-  const offer=page.locator('.corporate-offer').filter({has:page.locator('a[href*="service='+encodeURIComponent(service)+'"]')});
-  ok(await offer.count()===1,`${width}: distinct corporate opportunity ${service}`);
-  ok(!await offer.locator('.corporate-deliverables').isVisible(),`${width}: corporate details initially collapsed`);
-  await offer.locator('summary').click();
-  ok(await offer.locator('.corporate-deliverables').isVisible()&&await offer.locator('li').count()===3,`${width}: corporate deliverables expand ${service}`);
-  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: expanded corporate offer fits`);
-  await offer.locator('summary').click();
-  ok(!await offer.locator('.corporate-deliverables').isVisible(),`${width}: corporate details collapse`);
-  await offer.locator('summary').click();
-  const offerURL=page.url();const offerButton=offer.locator('.button');await offerButton.scrollIntoViewIfNeeded();const offerTop=await offerButton.evaluate(e=>e.getBoundingClientRect().top);
-  await offerButton.click();
-  ok(await page.locator('#area').inputValue()==='corporate'&&await page.locator('#services input:checked').count()===1&&await page.locator('#services input:checked').inputValue()===service,`${width}: corporate enquiry retains exact opportunity ${service}`);
+ for(const [i,service] of corporateServices.entries()){
+  if(i===0||i===5)await page.locator('#corporate-option-1').evaluate(e=>e.open=true);
+  const offerButton=page.locator('#corporate-enquiry-'+(i+1));
+  ok(await offerButton.count()===1&&await offerButton.isVisible(),`${width}: accessible exact corporate enquiry ${service}`);
+  const offerURL=page.url();await offerButton.scrollIntoViewIfNeeded();const offerTop=await offerButton.evaluate(e=>e.getBoundingClientRect().top);
+  await offerButton.click();await page.waitForURL(u=>u.pathname==='/enquire/'&&u.searchParams.get('service')===service&&u.hash==='#corporate');
+  await page.waitForFunction(s=>document.querySelector('#area')?.value==='corporate'&&Array.from(document.querySelectorAll('#services input:checked')).length===1&&document.querySelector('#services input:checked')?.value===s,service);
+  ok(await page.locator('#area').inputValue()==='corporate'&&await page.locator('#services input:checked').count()===1&&await page.locator('#services input:checked').inputValue()===service,`${width}: enquiry retains exact opportunity ${service}`);
   ok(await page.locator('#catalogue-back').getAttribute('href')==='/corporate-partners/#corporate-catalogue',`${width}: corporate catalogue back link`);
-  await page.locator('#catalogue-back').click();
-  await page.waitForURL(offerURL);
-  await offerButton.waitFor({state:'visible'});
-  await page.waitForFunction(({service,top})=>{const link=[...document.querySelectorAll('.corporate-offer a[href]')].find(a=>new URL(a.href).searchParams.get('service')===service);return link?.closest('details')?.open&&Math.abs(link.getBoundingClientRect().top-top)<8;},{service,top:offerTop});
+  await page.locator('#catalogue-back').click();await page.waitForURL(offerURL);await offerButton.waitFor({state:'visible'});
+  await page.waitForFunction(({id,top})=>{const a=document.getElementById(id);return a?.getClientRects().length&&Math.abs(a.getBoundingClientRect().top-top)<8;},{id:'corporate-enquiry-'+(i+1),top:offerTop});
   ok(await offerButton.isVisible(),`${width}: corporate Back restores exact opportunity`);
-  await offer.locator('summary').click();
  }
- if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.locator('.corporate-offer summary').first().click();await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'corporate-expanded-'+width+'.png'),fullPage:true});}
+ for(const [selector,destination] of [['#impact a[href="/school-services/"]','/school-services/'],['#impact a[href="/school-services/toolkits/jumps/"]','/school-services/toolkits/jumps/'],['#corporate-option-5 a[href="/school-services/headmasters/#tailored-engagements"]','/school-services/headmasters/'],['.cp-proof-note a[href="/my-journey/"]','/my-journey/']]){
+  await page.goto(base+'/corporate-partners/');await page.locator(selector).click();await page.waitForURL(u=>u.pathname===destination);ok(await page.locator('main').isVisible(),`${width}: connected public journey ${destination}`);
+ }
+ if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.goto(base+'/corporate-partners/');await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'corporate-v3-'+width+'.png'),fullPage:true});}
  ok(errors.length===0,`${width}: no uncaught JavaScript errors: ${errors.join('; ')}`);
  for(const route of ['/school-services/directors/','/school-services/coaches/','/school-services/toolkits/']){
   await page.goto(base+route);
@@ -501,7 +502,7 @@ const {chromium}=require('playwright');
   ok(await overview.getByRole('link',{name:'Preview the learning experience'}).evaluate(a=>new URL(a.href).pathname==='/school-services/demo/'),`${width}: shared demo link ${route}`);
   if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await overview.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'connected-toolkit-'+route.split('/').filter(Boolean).at(-1)+'-'+width+'.png')});}
  }
- const knowledgeRoutes=["/school-services/directors/","/school-services/coaches/","/private-athlete-development/","/corporate-partners/"];
+ const knowledgeRoutes=["/school-services/directors/","/school-services/coaches/","/private-athlete-development/"];
  for(const route of knowledgeRoutes){
   await page.goto(base+route);
   const proof=page.locator('#knowledge-behind-system');
