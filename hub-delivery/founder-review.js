@@ -97,6 +97,39 @@
         }
         copy.append(controls,message,lessonHost);candidate.append(copy);content.append(candidate);
       }
+      // Founder-only product acceptance, independent of published athlete or school assignments.
+      if(typeof requestToolkit==='function'){
+        const id=revision;
+        const candidate=node('section');candidate.className='hub-card';candidate.dataset.plyoCandidate='true';
+        candidate.dataset.schoolTheme='institution';
+        candidate.style.setProperty('--school-accent','#163e2d');
+        candidate.style.setProperty('--school-soft','#e8efea');
+        candidate.style.setProperty('--school-line','#d7e0d9');
+        const message=node('p','Founder only · V1.0.0 · preview education without changing published programmes.');
+        message.setAttribute('role','status');
+        const lessonHost=node('div');lessonHost.className='ph-hub';lessonHost.dataset.coachLayout='saints';
+        const launches=[];
+        for(const editionRole of ['coach','athlete']){
+          const launch=button(editionRole==='coach'?'Review Plyometrics · Coach':'Review Plyometrics · Athlete',async()=>{
+            if(!alive(id))return;
+            launches.forEach(b=>b.disabled=true);
+            message.textContent='Loading authorised candidate…';
+            try{
+              const response=await requestToolkit({action:'plyometrics_candidate',role:editionRole});
+              if(!alive(id))return;
+              const event=response?.event;
+              if(response?.draftPreview!==true||response.version!=='1.0.0'||response.role!==editionRole||event?.role!==editionRole||event.id!=='PLYO'||event.plyoVersion!=='1.0.0')throw Error();
+              if(!root.DuPerformanceHub?.openAssignedLesson)throw Error();
+              root.DuPerformanceHub.openAssignedLesson(lessonHost,event,editionRole,6,launch);
+              message.textContent='Founder only · V1.0.0 · existing published toolkit remains unchanged.';
+            }catch{if(alive(id))message.textContent='Plyometrics candidate unavailable. Published review remains unchanged.';}
+            finally{if(alive(id))launches.forEach(b=>b.disabled=false);}
+          });
+          launch.className='hub-button';launches.push(launch);lessonHost.append(launch);
+        }
+        candidate.append(node('h3','Plyometrics & Explosive Power · product acceptance'),message,lessonHost);
+        content.append(candidate);
+      }
       const studio=node('a');studio.className='founder-library founder-studio';studio.href='/hub/specialist-toolkits/editor/';
       const studioCopy=node('div');studioCopy.append(node('small','FOUNDER-ONLY · DRAFT WORKSPACE'),node('strong','Toolkit Draft Studio'),node('span','Refine educational text, preview both editions and save a new private version.'));
       studio.append(studioCopy,node('span','↗'));content.append(studio);
