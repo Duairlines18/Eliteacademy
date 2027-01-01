@@ -1,0 +1,31 @@
+const fail=()=>{throw Error('Sprint candidate unavailable')};
+const str=x=>typeof x==='string'&&x.trim()?x:fail();
+const arr=x=>Array.isArray(x)?x:fail();
+const texts=x=>arr(x).map(str);
+const pick=(x,keys)=>Object.fromEntries(keys.map(k=>[k,str(x[k])]));
+const allowed=['ACC01','ACC02','ACC05','SPR01','SPR02','SPR03','SPR04','SPR05','PLY03','PLY07'];
+export function projectSprintV225(d,rows,role){
+ if(!['coach','athlete'].includes(role))fail();
+ const exerciseLibrary={};
+ for(const code of allowed){
+  const matches=rows.filter(r=>r.code===code&&r.active===true);
+  if(matches.length!==1)fail();
+  const r=matches[0], id=r.video_id;
+  const linked=/^[A-Za-z0-9_-]{11}$/.test(id||'')&&['https://www.youtube.com/watch?v=','https://youtu.be/','https://youtube.com/watch?v=','https://www.youtube.com/embed/','https://www.youtube.com/shorts/'].some(p=>r.video_url===p+id);
+  exerciseLibrary[code]={code,exerciseId:str(r.id),name:str(r.name),media:{id:code,status:linked?'linked-playback-not-independently-verified':'pending',...(linked?{watchUrl:r.video_url}:{})}};
+ }
+ const refs=xs=>arr(xs).filter(c=>{if(c==='ACC03'||c==='ACC04')return false;if(!allowed.includes(c))fail();return true;});
+ const guides={};
+ for(const [id,g] of Object.entries(d.learningGuides.items)){
+  if(id!==g.id)fail();
+  guides[id]={...pick(g,['id','title','remember']),keyPoints:texts(g.keyPoints),whatToLookFor:texts(g.lookFor).join(' '),videos:[],exerciseCodes:refs(g.exerciseCodes)};
+ }
+ const guideRefs=xs=>texts(xs).map(id=>guides[id]?id:fail());
+ const phases=arr(d.phases).map(p=>({...pick(p,['id','title','range','objective','remember','advanced','glossary']),cues:texts(p.cues),look:texts(p.look),exercises:refs(p.exercises),learningGuideIds:guideRefs(p.learningGuideIds)}));
+ if(phases.map(p=>p.id).join(',')!=='start,drive,transition,maintenance')fail();
+ const starts=arr(d.startTechniques.items).map(s=>({...pick(s,['id','title','label','objective','equipment','note','remember']),setup:texts(s.setup),execution:texts(s.execution),observe:texts(s.observe)}));
+ if(starts.map(s=>s.id).join(',')!=='block,no-block'||starts.some(s=>s.label!=='Four-point crouch start'))fail();
+ const paths=arr(d.pathways).map(p=>({...pick(p,['id','phase','title','measure','practice']),exercises:refs(p.exercises)}));
+ if(paths.length!==7)fail();
+ return {id:'100',role,sprintVersion:'2.2.5',title:str(d.title),cue:str(d.tagline),navigation:[['understand','Understand'],['visualise','Visualise'],['apply','Apply'],['competition','Competition'],['plan','Develop'],['reflect','Reflect']],learningGuides:guides,paths,sprint:{phases,starts,exerciseLibrary,startRules:str(d.startTechniques.rules),startSafety:str(d.startTechniques.safety)}};
+}
