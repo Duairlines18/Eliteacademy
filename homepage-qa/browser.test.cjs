@@ -580,7 +580,9 @@ const {chromium}=require('playwright');
   const proof=page.locator('#knowledge-behind-system');
   ok(await proof.count()===1&&await proof.isVisible(),`${width}: one visible knowledge proof ${route}`);
   if(route.startsWith('/school-services/')){
-   ok(await proof.locator('.scope-feature-grid .catalogue-feature').count()===4&&await proof.locator('svg[aria-hidden=true]').count()===4,width+': four founder credibility pillars '+route);
+   await proof.locator('.du-honours').waitFor();
+   ok(await proof.locator('.du-honour').count()===14&&await proof.locator('.du-honours').count()===1,width+': shared honours ribbon '+route);
+   ok(await proof.locator('.scope-feature-grid .catalogue-feature').count()===4&&await proof.locator('.scope-feature-grid svg[aria-hidden=true]').count()===4,width+': four founder credibility pillars '+route);
    ok(await proof.innerText().then(s=>(route==='/school-services/directors/'?s.includes('For more than eight years')&&s.includes('5× World Championships')&&s.includes('7th at World Indoors 2025'):s.includes('Since 2018'))&&s.includes('NCAA')&&s.includes('Zimbabwe')),width+': founder experience and local application '+route);
    ok(await proof.locator('a[href="/my-journey/"]').isVisible(),width+': founder journey link '+route);
    if(route==='/school-services/directors/')ok(await proof.locator('.du-knowledge-sources').count()===1,width+': evidence disclosure');
