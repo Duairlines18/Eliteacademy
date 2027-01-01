@@ -17,9 +17,13 @@ export function projectPlyometricsV1(d,rows,role,registry={}){
   if(matches.length!==1)fail();const r=matches[0];
   if(x.code!==code||r.id!==x.exerciseId||r.name!==x.name||r.video_id!==x.media?.videoId||!(/^[A-Za-z0-9_-]{11}$/).test(r.video_id))fail();
   if(code==='PLY21'&&!coach)continue;
+  // Only an exact stored YouTube URL for the already matched video ID is returned.
+  // Never forward query tokens, signed URLs or arbitrary hosts.
+  const allowedUrls=['https://www.youtube.com/watch?v=','https://youtu.be/','https://youtube.com/watch?v=','https://www.youtube.com/embed/','https://www.youtube.com/shorts/'].map(prefix=>prefix+r.video_id);
+  if(!allowedUrls.includes(r.video_url))fail();
   const v=registry[code];
   const verified=v?.youtubeId===r.video_id&&v?.rightsValidated===true&&v?.contentValidated===true&&v?.playbackValidated===true;
-  exerciseLibrary[code]={code,exerciseId:r.id,...fields(x,['name','purpose','description']),guardrail:typeof x.guardrail==='string'?x.guardrail:'',cue:str(x.coachingCues),kind:'supporting',specialistOnly:code==='PLY21',media:{id:code,status:verified?'verified':'pending-playback-and-footage-validation',...(verified?{verified:true,youtubeId:r.video_id}:{})}};
+  exerciseLibrary[code]={code,exerciseId:r.id,...fields(x,['name','purpose','description']),guardrail:typeof x.guardrail==='string'?x.guardrail:'',cue:str(x.coachingCues),kind:'supporting',specialistOnly:code==='PLY21',media:{id:code,watchUrl:r.video_url,status:verified?'verified':'linked-playback-not-independently-verified',...(verified?{verified:true,youtubeId:r.video_id}:{})}};
  }
  let references=0;
  const refs=(xs,specialist=false)=>arr(xs).filter(c=>{if(!codes.includes(c))fail();references++;if(c==='PLY21'&&!specialist)fail();return c!=='PLY21'||coach;});
