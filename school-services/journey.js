@@ -142,8 +142,10 @@
 /* Cinematic public presentation only. No route, account or enquiry logic. */
 (()=>{
  const home=location.pathname==='/'||location.pathname==='/index.html';
- if(!home&&!document.body.classList.contains('speaking-page'))return;
- const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=1';document.head.append(css);
+ const publicCatalogue=/^\/(?:school-services(?:\/|$)|private-athlete-development(?:\/|$)|corporate-partners(?:\/|$))/.test(location.pathname);
+ if(!home&&!publicCatalogue)return;
+ if(publicCatalogue)document.body.classList.add('du-cinematic-public');
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=1.1';document.head.append(css);
  if(!home)return;
- const script=document.createElement('script');script.src='/assets/cinematic/dimension.js?v=1';script.defer=true;document.head.append(script);
+ const script=document.createElement('script');script.src='/assets/cinematic/dimension.js?v=1.1';script.defer=true;document.head.append(script);
 })();
