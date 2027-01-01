@@ -20,6 +20,8 @@ try{
   await go('understand');assert.equal(await frame.locator('[data-phase="landing"]').count(),1);
   const g=frame.locator('.hj-learning-guide').first();assert.equal(await g.evaluate(el=>el.open),false);await g.locator('summary').click();assert.equal(await g.locator('.hj-guide-points b').count(),0);assert.equal(await g.locator('.hj-guide-points li>span').first().evaluate(el=>getComputedStyle(el).color),'rgb(22, 62, 45)');await shot('guide');
   const ex=frame.locator('[data-exercise-code="LJ01"]').first();await ex.locator('summary').first().click();await ex.locator('.tj-video summary').click();const player=ex.locator('iframe');await player.waitFor();assert.equal(await player.evaluate(el=>el.allowFullscreen),true);await shot('media-frame');
+  const linked=frame.locator('[data-exercise-code="TJ05"]').first();await linked.locator('summary').first().click();await linked.locator('.tj-linked-video summary').click();
+  const watch=linked.locator('[data-exercise-video-link]');assert.equal(await watch.getAttribute('href'),e.plyo.exerciseLibrary.TJ05.media.watchUrl);assert.equal(await watch.getAttribute('target'),'_blank');assert.equal(await linked.locator('iframe').count(),0);await shot('stored-video-link');
   for(const p of e.plyo.phases.slice(1)){await go('understand:'+p.id);assert.equal(await frame.locator('[data-phase="'+p.id+'"]').count(),1);}
   await go('visualise');for(const v of e.plyo.visual){await go('visualise:'+v.id);assert.equal(await frame.locator('[data-visual-lesson="'+v.id+'"]').count(),1);}
   await go('visualise:event');for(const p of e.plyo.profiles){await go('visualise:event-'+p.id);assert.equal(await frame.locator('[data-sport-profile="'+p.id+'"]').count(),1);}
