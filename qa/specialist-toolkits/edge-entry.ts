@@ -2,6 +2,8 @@
 // do not commit either file to GitHub. This function never queries or mutates real programmes.
 import {createClient} from 'npm:@supabase/supabase-js@2.95.0';
 import postgres from 'npm:postgres@3.4.7';
+import {readSprintV225} from './sprint-v225-loader.mjs';
+import {projectSprintV225} from './sprint-v225-projection.mjs';
 import {makeQaApi} from './api-handler.mjs';
 import {projectTripleJumpV22} from './tj-v22-projection.mjs';
 import {projectLongJumpV22} from './lj-v22-projection.mjs';
@@ -72,5 +74,6 @@ Deno.serve(async request=>{
   });
  };
  const loadPlyometricsV1=(role:string)=>loadApprovedPlyometricsV1(sql,role,(privateConfig as {plyometricsMedia?:Record<string,unknown>}).plyometricsMedia||{});
- return makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1})(request);
+ const loadSprintV225=async(role:string)=>{const {design,exercises}=await readSprintV225(sql,role);return projectSprintV225(design,exercises,role);};
+ return makeQaApi({loadSprintV225,verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1})(request);
 });
