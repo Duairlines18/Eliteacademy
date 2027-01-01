@@ -28,8 +28,12 @@ export function projectSprintV225(d,rows,role){
  const paths=arr(d.pathways).map(p=>({...pick(p,['id','phase','title','measure','practice']),exercises:refs(p.exercises)}));
  if(paths.length!==7)fail();
  const visual={topics:texts(d.visual.topics),analogies:arr(d.visual.analogies).map(a=>pick(a,['cue','name','explanation'])),startComparison:{...pick(d.visual.startComparison,['title','note']),frames:texts(d.visual.startComparison.frames),techniques:texts(d.visual.startComparison.techniques)},studyStatus:'Race data and media pending independent verification'};
+ const study=d.visual.studyTheGreats;
+ const source=x=>{const u=new URL(str(x));if(u.protocol!=='https:'||!['worldathletics.org','www.worldathletics.org','iaafmedia.s3.amazonaws.com','trackandfieldnews.com','www.diamondleague.com'].includes(u.hostname))fail();return u.href;};
+ const profiles=xs=>arr(xs).map(x=>({...pick(x,['athlete','sex','context']),year:x.year,source:source(x.source)}));
+ visual.study={greats:profiles(study.greats),current:profiles(study.current),cases:arr(study.cases).map(x=>({...pick(x,['athlete','sex','event','date']),source:source(x.source),sourcePage:x.sourcePage})),notice:'Founder research preview: consult original reports. Race statistics and images withheld pending publication clearance. No athlete endorsement.'};
  const competition=Object.fromEntries(['before','during','after'].map(k=>[k,texts(d.competition[k])]));
- const weeks=arr(d.weeks).map((w,i)=>{if(w.week!==i+1)fail();return {week:w.week,focus:str(w.focus)};});
+ const weeks=arr(d.weeks).map((w,i)=>{if(w.week!==i+1)fail();return {week:w.week,title:'Week '+w.week,focus:str(w.focus)};});
  if(weeks.length!==4)fail();
  const reflect={prompts:texts(d.reflect[role]),metrics:texts(d.reflect.metrics),decisionRule:str(d.reflect.decisionRule)};
  return {id:'100',role,sprintVersion:'2.2.5',title:str(d.title),cue:str(d.tagline),navigation:[['understand','Understand'],['visualise','Visualise'],['apply','Apply'],['competition','Competition'],['plan','Develop'],['reflect','Reflect']],learningGuides:guides,paths,weeks,sprint:{visual,competition,reflect,phases,starts,exerciseLibrary,startRules:str(d.startTechniques.rules),startSafety:str(d.startTechniques.safety)}};
