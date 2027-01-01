@@ -12,10 +12,12 @@ test('versioned role projections and specialist isolation',()=>{
   assert.ok(!JSON.stringify(c).includes('PRIVATE_FIXTURE'));
   assert.equal(d.exerciseLibrary.LJ01.media.verified,true);
   assert.equal(d.exerciseLibrary.TJ05.media.verified,undefined);
+  for(const exercise of Object.values(d.exerciseLibrary))assert.match(exercise.media.watchUrl,/^https:\/\/youtu\.be\/[A-Za-z0-9_-]{11}$/);
+  assert.equal(d.exerciseLibrary.TJ05.media.status,'linked-playback-not-independently-verified');
  }
 });
 test('invalid mappings, unsafe specialist references, unknown guides and unexpected counts fail closed',()=>{
- for(const edit of [x=>x.rows[0].id='wrong',x=>x.d.phases[0].demonstrationExerciseCodes[0]='PLY21',x=>x.d.weeks[0].resources[0].exerciseExamples[0].code='PLY21',x=>x.d.phases[0].learningGuideIds=['unknown'],x=>x.d.phases[0].demonstrationExerciseCodes.pop()]){
+ for(const edit of [x=>x.rows[0].id='wrong',x=>x.rows[0].video_url='https://example.invalid/video',x=>x.rows[0].video_url='https://youtu.be/a0000000001',x=>x.rows[0].video_url+='?extra=1',x=>x.d.phases[0].demonstrationExerciseCodes[0]='PLY21',x=>x.d.weeks[0].resources[0].exerciseExamples[0].code='PLY21',x=>x.d.phases[0].learningGuideIds=['unknown'],x=>x.d.phases[0].demonstrationExerciseCodes.pop()]){
   const x=fixture();edit(x);assert.throws(()=>projectPlyometricsV1(x.d,x.rows,'athlete',x.registry));
  }
  const x=fixture();x.registry.LJ01.rightsValidated=false;assert.equal(projectPlyometricsV1(x.d,x.rows,'coach',x.registry).plyo.exerciseLibrary.LJ01.media.verified,undefined);
