@@ -180,3 +180,11 @@ body.du-cinematic-public .du-knowledge-sources summary{cursor:pointer;color:var(
 @media(min-width:1600px){
  #home-view .premium-hero .hero-media{min-height:clamp(720px,82svh,1080px)!important}
 }
+
+/* V2.3: sculpted airplane and a quiet architectural contour field for the audience section. */
+#home-view #du-airlines-story-intro .du-cinematic-flight{opacity:.78;filter:drop-shadow(0 7px 7px rgba(5,21,14,.48))}
+#home-view #audience-pathways{position:relative;isolation:isolate;background-image:radial-gradient(ellipse at 94% 8%,rgba(153,181,134,.20),transparent 44%),radial-gradient(ellipse at 92% 75%,rgba(220,195,140,.055),transparent 44%),linear-gradient(145deg,#28513e 0%,#204735 46%,#173b2b 100%)}
+#home-view #audience-pathways::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;border-radius:inherit;background:repeating-radial-gradient(ellipse at 105% 5%,transparent 0 34px,rgba(220,195,140,.10) 35px 36px,rgba(4,24,15,.16) 37px 39px,transparent 40px 70px),radial-gradient(ellipse at 94% 5%,rgba(220,195,140,.075),transparent 45%);mask-image:linear-gradient(125deg,transparent 5%,#000 62%,rgba(0,0,0,.50) 100%);opacity:.72}
+#home-view #audience-pathways>.wrap{position:relative;z-index:1}
+#home-view #audience-pathways .head{text-shadow:0 3px 12px rgba(7,26,17,.28)}
+@media(max-width:600px){#home-view #du-airlines-story-intro .du-cinematic-flight{width:68%;opacity:.58}#home-view #audience-pathways::before{opacity:.55}}

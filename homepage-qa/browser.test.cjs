@@ -35,6 +35,8 @@ const {chromium}=require('playwright');
  await page.locator('#home-view .du-cinematic-flight').waitFor({state:'attached'});
  await page.waitForFunction(()=>Array.from(document.styleSheets).some(s=>s.href?.includes('/assets/cinematic/dimension.css')));
  ok(await page.locator('#home-view .du-cinematic-flight').count()===1,`${width}: one decorative flight path`);
+ ok(await page.locator('#home-view .du-cinematic-flight [data-flight-art="airplane"]').count()===1&&await page.locator('#home-view .du-cinematic-flight').getAttribute('aria-hidden')==='true',`${width}: simplified decorative airplane`);
+ ok(await page.locator('#audience-pathways').evaluate(e=>getComputedStyle(e,'::before').content!=='none'&&getComputedStyle(e,'::before').pointerEvents==='none'&&getComputedStyle(e.querySelector('.wrap')).zIndex==='1'),`${width}: dimensional audience backdrop remains behind links`);
  ok(await page.locator('#home-view .du-cinematic-hub').count()===1,`${width}: one illustrative Hub visual`);
  ok(!(await page.locator('#home-view .du-cinematic-hub').isVisible()),`${width}: Hub visual respects closed disclosure`);
  ok(await page.locator('#home-view .du-flight-mark').evaluate(e=>getComputedStyle(e).transform==='none'),`${width}: reduced motion disables decorative tilt`);
@@ -225,7 +227,7 @@ const {chromium}=require('playwright');
  }
  await page.goto(base);
  await page.locator('#audience-pathways a[href="/private-athlete-development/"]').click();
- ok(await page.locator('h1').innerText()==='Build the athlete. Elevate their game.',`${width}: dedicated parent and athlete catalogue`);
+ ok(await page.locator('h1').innerText()==='Build the athlete. Develop the edge.',`${width}: dedicated parent and athlete catalogue`);
  ok(await page.locator('.pa-hero-proof > div').count()===3&&await page.locator('.pa-hero-proof').innerText().then(s=>s.includes('US collegiate champion (NCAA)')&&s.includes('World Championship appearances')&&s.includes('World Indoor Championships 2025')),`${width}: three recognisable founder credentials`);
  const family=page.locator('#family-experience');
  ok(await family.locator('.pa-hub-glance').isVisible()&&await family.locator('#pa-full-demo').evaluate(e=>!e.open)&&!(await family.locator('.pa-hub').isVisible()),`${width}: compact Hub overview with optional full demo`);
@@ -576,7 +578,7 @@ const {chromium}=require('playwright');
    if(route==='/school-services/directors/')ok(await proof.locator('.du-knowledge-sources').count()===1,width+': evidence disclosure');
   }else{
   ok(await proof.locator('.pa-proof-grid .catalogue-feature').count()===4&&await proof.locator('.pa-proof-grid svg[aria-hidden=true]').count()===4,`${width}: four evidence-led consumer credibility pillars ${route}`);
-  ok(await proof.locator('#knowledge-title').innerText()==='Built inside elite systems. Built around your athlete.',`${width}: approved knowledge headline ${route}`);
+  ok(await proof.locator('#knowledge-title').innerText()==='Built inside elite systems. Built around the athlete.',`${width}: approved knowledge headline ${route}`);
   ok(await proof.evaluate(e=>Boolean(e.parentElement.querySelector('.pa-hero').compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)),`${width}: consumer outcomes precede founder proof ${route}`);
   ok(await proof.evaluate(e=>{const items=[...e.querySelectorAll('.pa-proof-grid .catalogue-feature')];return getComputedStyle(e.querySelector('.pa-proof-grid')).gridTemplateColumns.split(' ').length===2&&items.every(i=>i.scrollWidth<=i.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: illustrated knowledge grid fits ${route}`);
   const catalogueLink=proof.locator('.knowledge-cta');const target=await catalogueLink.getAttribute('href');
