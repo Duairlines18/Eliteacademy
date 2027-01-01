@@ -84,7 +84,11 @@ const {chromium}=require('playwright');
  ok(title.y+title.height<=hero.y+hero.height,`${width}: hero heading fits`);
  const photo=await page.locator('.premium-hero .hero-media').evaluate(async e=>{const desktop=innerWidth>=900,style=getComputedStyle(e,desktop?'::before':null),value=style.backgroundImage,match=value.match(/url\(["']?(.*?)["']?\)/);if(!match)return {loaded:false};const img=new Image();img.src=match[1];try{await img.decode()}catch{return {loaded:false}};const b=e.getBoundingClientRect();return {loaded:img.naturalWidth>0&&img.naturalHeight>0,desktop,size:style.backgroundSize,width:b.width,height:b.height,panel:desktop?parseFloat(style.width):b.width};});
  ok(photo.loaded&&photo.width>0&&photo.height>0,`${width}: hero photograph loads and has a visible frame`);
- if(width>=900)ok(photo.size==='contain'&&Math.abs(photo.panel-photo.width/2)<=2,`${width}: desktop photograph preserves proportions in half-width panel`);
+ if(width>=900){
+  ok(photo.size==='cover'&&Math.abs(photo.panel-photo.width/2)<=2,`${width}: desktop photograph fills the half-width panel without stretching`);
+  ok(await page.locator('.premium-hero .hero-media').evaluate(e=>{const before=getComputedStyle(e,'::before'),after=getComputedStyle(e,'::after');return before.backgroundPosition==='50% 24%'&&after.display!=='none'&&after.backgroundImage.includes('linear-gradient')}),`${width}: desktop photo focal crop and integrated seam`);
+  ok(await page.locator('.premium-hero .hero-inner').evaluate(e=>getComputedStyle(e).alignItems==='center'),`${width}: desktop text vertically centred`);
+ }
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await page.locator('.premium-hero').screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'hero-'+width+'.png')});}
 
  await page.locator('#performance-hub details > summary').click();
@@ -503,6 +507,7 @@ const {chromium}=require('playwright');
  ok(await page.locator('#case').innerText().then(s=>s.includes('Historical MERIT reel results')&&s.includes('Future reach varies'))&&await page.locator('main').innerText().then(s=>s.includes('subject to separate agreement and funding approval')&&s.includes('subject to qualification and invitations')),`${width}: future sponsorship and competition guardrails`);
  await page.locator('#cp-campaign summary').click();await page.locator('#cp-campaign img').evaluate(e=>e.decode());ok(await page.locator('#cp-campaign img').evaluate(e=>e.naturalWidth>0),`${width}: campaign artwork expands and decodes`);await page.locator('#cp-campaign summary').click();
  ok(await page.locator('.corporate-offer').count()===4&&await page.locator('.cp-return').count()===4,`${width}: four business objectives with visible partner value`);
+ if(width>=900)ok(await page.locator('#impact .cp-split').evaluate(e=>getComputedStyle(e).alignItems==='start'),`${width}: corporate impact columns top-aligned`);
  ok(await page.locator('#impact .cp-toolkit h3').first().innerText()==='Master the Foundations of Athletic Performance',`${width}: broad corporate learning preview title`);
  ok(await page.locator('#impact .cp-toolkit .preview-tile').count()===6&&await page.locator('#impact .cp-toolkit .preview-weeks span').count()===4,`${width}: genuine public learning architecture and four-week plan`);
  ok(await page.locator('#impact .cp-toolkit').evaluate(e=>{const tile=e.querySelector('.preview-tile'),grid=e.querySelector('.preview-grid'),weeks=e.querySelector('.preview-weeks'),icon=tile.querySelector('svg'),label=tile.querySelector('strong'),desc=tile.querySelector('span');return getComputedStyle(grid).display==='grid'&&getComputedStyle(tile).display==='flex'&&getComputedStyle(tile).flexDirection==='column'&&getComputedStyle(weeks).display==='grid'&&getComputedStyle(weeks).gridTemplateColumns.split(' ').length===4&&getComputedStyle(tile).backgroundColor==='rgb(231, 238, 233)'&&icon.getBoundingClientRect().bottom<=label.getBoundingClientRect().top&&label.getBoundingClientRect().bottom<=desc.getBoundingClientRect().top&&e.scrollWidth<=e.clientWidth+1}),`${width}: shared catalogue styling, vertical icon/text hierarchy and four aligned week cards`);
