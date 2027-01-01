@@ -554,7 +554,7 @@ const {chromium}=require('playwright');
    const dimensions=await desktop.evaluate(()=>{
     const home=document.querySelector('#home-view'),isHome=home&&home.checkVisibility();
     const primary=isHome?home.querySelector('#audience-pathways>.wrap'):document.querySelector('main');
-    const h=document.querySelector(isHome?'#home-view h1':'main h1');
+    const h=document.querySelector(isHome?'#home-view h1':'main h1, header h1');
     return {page:document.documentElement.scrollWidth,viewport:innerWidth,primary:primary?.getBoundingClientRect().width||0,heading:!!h&&h.getBoundingClientRect().width>0&&h.scrollWidth<=h.clientWidth+2,wide:!!isHome||document.body.classList.contains('du-cinematic-public'),hero:isHome?home.querySelector('.premium-hero').getBoundingClientRect().width:0};
    });
    ok(dimensions.page<=width+1,width+': no horizontal overflow '+route);

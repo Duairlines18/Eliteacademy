@@ -4,3 +4,5 @@ Public homepage and Speaking & Leadership only. Preserve original HTML, copy, se
 
 ## V1.1 responsive canvas
 Fluid public layout at 1200px and above, capped at 1880px for ultrawide readability. Preserve existing section order, text, photography and one-column audience cards. Shared catalogue pages inherit responsive width; booking/enquiry/My Journey retain their existing designs and are audited for fit. Browser matrix adds 360×800, 768×1024, 1024×768, 1280×720, 1536×864, 1920×1080, 2560×1440 and 3440×1440 across 16 public routes, with screenshot artifacts for selected desktop views. Existing authenticated routes are unchanged. No claim of measured visual quality until QA and screenshot review.
+
+Zimbabwe mobile-first commercial standard: protect the existing role-based buying journey, transparent USD packages, native disclosures and direct enquiry routes; keep decorative assets lightweight, with no additional image downloads, fonts, WebGL or third-party scripts. Premium means clarity and responsiveness rather than additional content or new pricing.
