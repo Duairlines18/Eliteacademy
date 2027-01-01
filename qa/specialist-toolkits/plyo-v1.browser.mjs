@@ -24,9 +24,9 @@ try{
   assert.equal(await launcher.count(),1);
   assert.equal(await launcher.getByRole('button').count(),2);
   assert.deepEqual(await page.evaluate(()=>window.fixtureCalls),[{action:'founder-list'}]);
-  const open=()=>launcher.getByRole('button',{name:role==='coach'?'Review Plyometrics · Coach':'Review Plyometrics · Athlete',exact:true}).click();
+  const open=()=>launcher.getByRole('button',{name:'Review '+role+' edition',exact:true}).click();
   await open();
-  await launcher.getByText('Plyometrics candidate unavailable. Published review remains unchanged.').waitFor();
+  await launcher.getByText('Candidate unavailable. Published programmes remain unchanged.').waitFor();
   assert.equal(await page.locator('.ph-lesson').count(),0);
   await page.evaluate(()=>{window.badCandidate=false});
   await open();
@@ -35,7 +35,7 @@ try{
   await frame.locator('.event-title').waitFor();
   const go=async key=>frame.locator('[data-go="'+key+'"]').first().click(),back=async()=>frame.locator('#qa-back').click();
   const shot=async name=>{if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.QA_SCREENSHOT_DIR+'/plyo-v1-'+role+'-'+width+'-'+name+'.png'});}};
-  assert.equal(await frame.locator('.learning-grid .learning-tile').count(),6);assert.equal(await frame.locator('body').getAttribute('data-school-theme'),'institution');assert.equal(await frame.locator('body').evaluate(el=>el.style.getPropertyValue('--lesson-accent')),'#163e2d');await shot('founder-launch');
+  assert.equal(await frame.locator('.learning-grid .learning-tile').count(),6);assert.equal(await frame.locator('body').getAttribute('data-founder-toolkit'),'');assert.equal(await frame.locator('body').evaluate(el=>getComputedStyle(el).getPropertyValue('--lesson-accent').trim()),'#163e2d');await shot('founder-launch');
   await go('understand');assert.equal(await frame.locator('[data-phase="landing"]').count(),1);
   const g=frame.locator('.hj-learning-guide').first();assert.equal(await g.evaluate(el=>el.open),false);await g.locator('summary').click();assert.equal(await g.locator('.hj-guide-points b').count(),0);assert.equal(await g.locator('.hj-guide-points li>span').first().evaluate(el=>getComputedStyle(el).color),'rgb(22, 62, 45)');await shot('guide');
   const ex=frame.locator('[data-exercise-code="LJ01"]').first();await ex.locator('summary').first().click();await ex.locator('.tj-video summary').click();const player=ex.locator('iframe');await player.waitFor();assert.equal(await player.evaluate(el=>el.allowFullscreen),true);await shot('media-frame');
