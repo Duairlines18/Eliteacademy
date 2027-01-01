@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - name: Specialist contracts and permissions
-        run: node --test qa/specialist-toolkits/core.test.mjs qa/specialist-toolkits/integration.test.mjs qa/specialist-toolkits/horizontal-v221.test.mjs
+        run: node --test qa/specialist-toolkits/core.test.mjs qa/specialist-toolkits/integration.test.mjs qa/specialist-toolkits/horizontal-v221.test.mjs qa/specialist-toolkits/plyo-v1.test.mjs
       - name: Existing regression dependencies
         run: npm install --prefix /tmp/du-checkin-qa --no-save jsdom@26.1.0
       - name: Founder parent preview authorization and UI
@@ -41,6 +41,7 @@ jobs:
           mkdir -p "$QA_SCREENSHOT_DIR"
           node qa/specialist-toolkits/browser.test.mjs
           node qa/specialist-toolkits/horizontal-v221.browser.mjs
+          node qa/specialist-toolkits/plyo-v1.browser.mjs
           node qa/founder-parent-400m-preview.browser.mjs
       - uses: actions/upload-artifact@v4
         with:
