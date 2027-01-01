@@ -95,3 +95,15 @@ details{border-block:1px solid var(--line)}summary{display:flex;align-items:cent
 .overview-close .text-link{font-size:11px}
 @media(max-width:899px){.story-brief p{font-size:14px;line-height:1.8}.story-hooks{grid-template-columns:1fr;gap:0;margin:24px 0}.story-hooks a{padding:16px 0;gap:7px;border-bottom:0}.story-hooks a:last-child{border-bottom:1px solid var(--line)}.story-hooks strong{font-size:23px}.story-hooks small{min-height:28px}.story-brief{margin-bottom:20px}}
 @media print{.story-hooks,.milestone-details,.overview-close{display:none}.story-brief p,.story-brief strong{color:#333}}
+
+/* Final editorial depth: the original chapters and interactive archive remain intact. */
+.du-story .hero-photo img{object-position:50% 42%}
+.du-story .hero-photo:after{background:linear-gradient(90deg,var(--ink),transparent 30%),linear-gradient(0deg,var(--ink),transparent 30%)}
+.du-story .story-brief{padding:clamp(18px,3vw,32px);border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,rgba(220,195,140,.065),rgba(32,71,53,.22));box-shadow:inset 0 1px 0 rgba(220,195,140,.12),0 12px 25px -18px #06190f}
+.du-story .story-brief p:last-child{margin-bottom:0}
+.du-story .story-hooks{gap:12px}
+.du-story .story-hooks a{padding:18px;border:1px solid var(--line);border-radius:8px;background:linear-gradient(145deg,rgba(220,195,140,.07),rgba(32,71,53,.19));box-shadow:inset 0 1px 0 rgba(220,195,140,.14),0 7px 14px -9px #06190f}
+.du-story .chapter-images .photo img{box-shadow:0 0 0 1px rgba(220,195,140,.18),0 9px 20px -13px #06190f}
+.du-story .pullquote{background:radial-gradient(ellipse at 50% 18%,rgba(220,195,140,.075),transparent 70%),var(--ink)}
+@media(max-width:899px){.du-story .hero-photo img{object-position:50% 36%}.du-story .hero-photo:after{background:linear-gradient(0deg,var(--ink),transparent 34%)}.du-story .story-hooks a:last-child{border-bottom:1px solid var(--line)}}
+@media print{.du-story .story-brief{background:white;box-shadow:none;border:0;padding:0}.du-story .pullquote{background:white}}

@@ -151,3 +151,20 @@ body.du-cinematic-public .speaker-portrait img,#home-view .du-story-intro-photos
 @media(prefers-reduced-motion:reduce){
  #home-view .du-hub-teaser,body.du-cinematic-public .product-card{transform:none!important;transition:none!important}
 }
+
+/* Final art direction: preserve depth, remove hard edges and heavy stacked shadows. */
+#home-view,body.du-cinematic-public{
+ --du-edge:inset 0 1px 0 rgba(243,239,228,.20),inset 1px 0 0 rgba(220,195,140,.08),inset 0 -2px 0 rgba(7,26,17,.30);
+ --du-elevation:0 2px 0 rgba(8,25,17,.40),0 8px 17px -7px rgba(5,21,13,.53),0 16px 32px -24px rgba(5,21,13,.65);
+}
+body.du-cinematic-public main>.hero{background-image:none}
+body.du-cinematic-public .catalogue-preview{box-shadow:0 3px 0 #b6c3b7,0 8px 0 -3px #516e5a,0 20px 32px -17px #071b11,inset 0 1px 0 #fff}
+body.du-cinematic-public .speaker-portrait img,#home-view .du-story-intro-photos img,body.du-cinematic-public .speaker-photo img{box-shadow:0 0 0 1px rgba(220,195,140,.32),0 3px 0 #152f23,0 8px 0 -3px #56715b,0 18px 28px -14px #061c11}
+#home-view .hero-actions .btn-primary,#home-view .commercial-final .btn,body.du-cinematic-public .button:not(.secondary){box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 2px 0 #8d703c,0 7px 13px -6px rgba(5,21,13,.52)}
+body.du-cinematic-public .speaker-actions .button{flex:1 1 0;min-width:0;min-height:44px;text-align:center}
+body.du-cinematic-public .sp-media-proof{padding:12px 0;margin:10px 0 18px;border-top:1px solid var(--hair);font-size:.85rem}
+body.du-cinematic-public .sp-media-proof ul{padding-left:1.25rem;margin:8px 0}
+body.du-cinematic-public .sp-media-proof li{margin:6px 0}
+body.du-cinematic-public .du-knowledge-sources{margin:16px 0;padding:12px 0;border-top:1px solid var(--hair)}
+body.du-cinematic-public .du-knowledge-sources summary{cursor:pointer;color:var(--gold-soft);min-height:44px;padding:8px 0}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){#home-view #audience-pathways .audience-cards>a:hover,body.du-cinematic-public .product-card:hover{transform:translateY(-2px);box-shadow:var(--du-edge),0 3px 0 #112f20,0 12px 20px -9px #061b10!important}}
