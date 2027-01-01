@@ -564,7 +564,10 @@ const {chromium}=require('playwright');
     ok(Math.abs(dimensions.hero-width)<=2,width+': full-bleed hero');
     const service=await desktop.locator('#audience-pathways .audience-cards').evaluate(e=>({w:e.getBoundingClientRect().width,parent:e.parentElement.clientWidth-parseFloat(getComputedStyle(e.parentElement).paddingLeft)-parseFloat(getComputedStyle(e.parentElement).paddingRight)}));
     if(width>=1200)ok(service.w>=service.parent-2,width+': service cards use entire editorial canvas');
+    ok(await desktop.locator('.du-hub-teaser').isVisible(),width+': dimensional teaser visible before expansion');
+    ok(await desktop.locator('#audience-pathways .audience-cards>a').first().evaluate(e=>getComputedStyle(e).boxShadow!=='none'),width+': elevated public cards');
     await desktop.locator('#performance-hub details > summary').click();
+    ok(!await desktop.locator('.du-hub-teaser').isVisible(),width+': teaser yields to full illustration');
     ok(await desktop.locator('.du-cinematic-hub').isVisible(),width+': illustrative Hub opens');
    }
    if(process.env.HOMEPAGE_SCREENSHOT_DIR&&[1280,1920,2560,3440].includes(width)&&['/','/school-services/headmasters/','/school-services/directors/','/corporate-partners/'].includes(route)){
