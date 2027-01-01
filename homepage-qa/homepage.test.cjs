@@ -53,6 +53,8 @@ const approvedPerformanceHubHunks=[
  ]
 ];
 let currentHtml=actualHtml;
+// Reverse only the two exact cache-version changes for the Founder Review hotfix.
+for(const asset of ['founder-review.js','performance-hub.js']){const next=asset+'?v=20270101-plyo-review',old=asset+'?v=20261231-hj-v221';assert.equal(currentHtml.split(next).length,2,'exact Plyometrics review integration');currentHtml=currentHtml.replace(next,()=>old);}
 // Exact founder-only Triple Jump candidate integration; public homepage unchanged.
 for(const [next,old] of [["founder-review.js?v=20261231-hj-v221","founder-review.js?v=20261230-parent-v1"],["performance-hub.js?v=20261231-hj-v221","performance-hub.js?v=20261230-parent-v1"],["auth:accountClient().auth, request:body=>authEdgePost('founder-parent-400m-preview',body,renderStamp),requestToolkit:body=>authEdgePost('specialist-toolkit-qa',body,renderStamp),","auth:accountClient().auth, request:body=>authEdgePost('founder-parent-400m-preview',body,renderStamp),"],["auth:client.auth,request,initialPreview,requestToolkit:body=>authEdgePost('specialist-toolkit-qa',body,renderStamp),\n            shared:","auth:client.auth,request,initialPreview,\n            shared:"]]){assert.equal(currentHtml.split(next).length,2,'exact TJ candidate integration');currentHtml=currentHtml.replace(next,()=>old);}
 // Additional exact parent V1 safety and asset edits.
