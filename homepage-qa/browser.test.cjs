@@ -523,15 +523,10 @@ const {chromium}=require('playwright');
   ok(await proof.count()===1&&await proof.isVisible(),`${width}: one visible knowledge proof ${route}`);
   if(route.startsWith('/school-services/')){
    ok(await proof.locator('.scope-feature-grid .catalogue-feature').count()===4&&await proof.locator('svg[aria-hidden=true]').count()===4,width+': four founder credibility pillars '+route);
-   ok(await proof.innerText().then(s=>s.includes('Since 2018')&&s.includes('NCAA')&&s.includes('Zimbabwe')),width+': founder experience and local application '+route);
+   ok(await proof.innerText().then(s=>(route==='/school-services/directors/'?s.includes('For more than eight years')&&s.includes('5× World Championships')&&s.includes('7th at World Indoors 2025'):s.includes('Since 2018'))&&s.includes('NCAA')&&s.includes('Zimbabwe')),width+': founder experience and local application '+route);
    ok(await proof.locator('a[href="/my-journey/"]').isVisible(),width+': founder journey link '+route);
+   if(route==='/school-services/directors/')ok(await proof.locator('.du-knowledge-sources').count()===1,width+': evidence disclosure');
   }else{
-  if(route==='/school-services/directors/'){
-   ok(await proof.locator('.catalogue-feature').count()===4&&await proof.locator('.catalogue-feature svg[aria-hidden=true]').count()===4,`${width}: four expanded evidence pillars`);
-   ok(await proof.locator('#knowledge-title').innerText().then(s=>s.includes('Built inside elite systems.')&&s.includes('Translated for Zimbabwean development.')),`${width}: refined director proof`);
-   ok(await proof.innerText().then(t=>t.includes('5× World Championships')&&t.includes('7th at World Indoors 2025')&&t.includes('Zimbabwean roots')),`${width}: international and local credentials`);
-   ok(await proof.locator('.du-knowledge-sources').count()===1&&await proof.locator('a[href="/my-journey/"]').isVisible(),`${width}: sources and founder journey accessible`);
-  }else if(await proof.locator('.knowledge-grid').count()){
   ok(await proof.locator('.knowledge-grid li').count()===6&&await proof.locator('.knowledge-grid svg[aria-hidden=true]').count()===6,`${width}: six illustrated knowledge pillars ${route}`);
   ok(await proof.locator('#knowledge-title').innerText()==='International exposure.\nLocal application.',`${width}: approved knowledge headline ${route}`);
   ok(await proof.evaluate(e=>e===e.parentElement.querySelector(':scope > section')),`${width}: knowledge proof appears first on coaching and development routes ${route}`);
@@ -539,9 +534,6 @@ const {chromium}=require('playwright');
   const catalogueLink=proof.locator('.knowledge-cta');const target=await catalogueLink.getAttribute('href');
   ok(target.startsWith('#')&&await page.locator(target).count()===1,`${width}: knowledge CTA points to catalogue ${route}`);
   await catalogueLink.click();ok(await page.evaluate(h=>location.hash===h,target),`${width}: explore catalogue scroll link works ${route}`);
-  }
-  }else{
-   ok(await proof.locator('.catalogue-feature').count()===4&&await proof.locator('a[href="/my-journey/"]').isVisible(),`${width}: existing coaching evidence retained`);
   }
   if(process.env.HOMEPAGE_SCREENSHOT_DIR&&route==='/school-services/coaches/'){await page.evaluate(()=>document.fonts.ready);await proof.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'knowledge-proof-'+width+'.png')});}
  }
