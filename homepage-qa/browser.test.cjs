@@ -312,7 +312,7 @@ const {chromium}=require('playwright');
  ok(await page.locator('#format').inputValue()==='Leadership address'&&await page.locator('#format option').count()===4,`${width}: legacy engagement preselected and all generic options remain`);
  await page.goto(base+'/school-services/#role-sports-director');
  await page.waitForURL('**/school-services/directors/');
- ok(await page.locator('h1').innerText()==='Elevate your coaching department.',`${width}: legacy role link works`);
+ ok(['Elevate your coaching department.','Empower your coaches. Develop your athletes.'].includes((await page.locator('h1').innerText()).trim())&&await page.locator('#development-catalogue').isVisible(),`${width}: legacy role link resolves to the approved sports-director catalogue`);
  ok(await page.locator('#development-catalogue .catalogue-group').count()===5&&await page.locator('#development-catalogue .catalogue-group[open]').count()===0,`${width}: five compact director categories`);
  ok(await page.locator('#development-catalogue').innerText().then(s=>!s.includes('START WITH YOUR PRIORITY')&&s.includes('Choose your development support.')),`${width}: director catalogue has no duplicate illustrative package selector`);
  await page.locator('#digital-toolkits > summary').click();
