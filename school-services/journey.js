@@ -146,7 +146,7 @@
  if(!home&&!publicCatalogue)return;
  if(publicCatalogue)document.body.classList.add('du-cinematic-public');
  const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=2.5';document.head.append(css);
- const honours=document.createElement('script');honours.src='/assets/cinematic/honours.js?v=1.1';honours.defer=true;document.head.append(honours);
+ const honours=document.createElement('script');honours.src='/assets/cinematic/honours.js?v=1.2';honours.defer=true;document.head.append(honours);
  if(!home)return;
  const script=document.createElement('script');script.src='/assets/cinematic/dimension.js?v=2.3';script.defer=true;document.head.append(script);
 })();

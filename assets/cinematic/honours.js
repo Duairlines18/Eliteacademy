@@ -58,4 +58,30 @@
  function start(){if(timer)return;timer=setInterval(()=>{if(!shell.isConnected){stop();return}if(visible&&!document.hidden&&!reduced.matches&&!paused&&!hover&&!focused)move(1,true)},6000)}
  function stop(){clearInterval(timer);timer=0}
  start();window.addEventListener('pagehide',stop);window.addEventListener('pageshow',start);
+ // The progressively enhanced ribbon has a different height from the static fallback.
+ // Reconcile initial direct anchors only after that geometry, styles and fonts settle.
+ // Do not override a visitor's scroll or saved back/forward position.
+ if(path==='/'||path==='/index.html'){
+  const initialHash=location.hash;
+  let cancelled=false;
+  const cancel=()=>{cancelled=true};
+  for(const event of ['pointerdown','touchstart','wheel','keydown'])window.addEventListener(event,cancel,{once:true,passive:true});
+  const stylesheet=[...document.querySelectorAll('link[rel=stylesheet]')].find(el=>el.href.includes('/assets/cinematic/dimension.css'));
+  const cssReady=!stylesheet||stylesheet.sheet?Promise.resolve():new Promise(resolve=>{stylesheet.addEventListener('load',resolve,{once:true});stylesheet.addEventListener('error',resolve,{once:true});setTimeout(resolve,1500)});
+  cssReady.then(()=>document.fonts?.ready).then(()=>{
+   let frames=0;
+   const settle=()=>{
+    if(cancelled||location.hash!==initialHash||!shell.isConnected)return;
+    if(document.body.classList.contains('route-transitioning')&&frames++<90){requestAnimationFrame(settle);return}
+    if(window.DuPublicNavigation?.restoreHome())return;
+    if(!initialHash||initialHash.startsWith('#/'))return;
+    const id=initialHash==='#sports'?'audience-pathways':initialHash.slice(1);
+    const anchor=document.getElementById(id),home=document.getElementById('home-view');
+    if(!anchor||!home?.contains(anchor)||!anchor.getClientRects().length)return;
+    const bar=home.querySelector('.topbar');
+    window.scrollTo({top:Math.max(0,scrollY+anchor.getBoundingClientRect().top-(bar?bar.offsetHeight+16:72)),behavior:'instant'});
+   };
+   requestAnimationFrame(()=>requestAnimationFrame(settle));
+  });
+ }
 })();
