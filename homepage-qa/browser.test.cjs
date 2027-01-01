@@ -226,10 +226,13 @@ const {chromium}=require('playwright');
  await page.goto(base);
  await page.locator('#audience-pathways a[href="/private-athlete-development/"]').click();
  ok(await page.locator('h1').innerText()==='Build the athlete. Elevate their game.',`${width}: dedicated parent and athlete catalogue`);
+ ok(await page.locator('.pa-hero-proof > div').count()===3&&await page.locator('.pa-hero-proof').innerText().then(s=>s.includes('US collegiate champion (NCAA)')&&s.includes('World Championship appearances')&&s.includes('World Indoor Championships 2025')),`${width}: three recognisable founder credentials`);
  const family=page.locator('#family-experience');
  ok(await family.locator('.pa-hub-glance').isVisible()&&await family.locator('#pa-full-demo').evaluate(e=>!e.open)&&!(await family.locator('.pa-hub').isVisible()),`${width}: compact Hub overview with optional full demo`);
  ok(await page.locator('[data-plan-card][open]').count()===0&&await page.locator('#pa-focus-config').evaluate(e=>!e.open),`${width}: all price rows and optional focus collapsed initially`);
  ok(await page.evaluate(()=>{const ids=['sport-pathways','family-experience','knowledge-behind-system','priced-pathways','customer-catalogue'];return ids.every((id,i)=>i===0||Boolean(document.getElementById(ids[i-1]).compareDocumentPosition(document.getElementById(id))&Node.DOCUMENT_POSITION_FOLLOWING))}),`${width}: value and trust precede pricing`);
+ ok(await family.locator('.pa-hub-glance').innerText().then(s=>s.includes('Coach Du’s exercise demos')),`${width}: founder-led video guidance`);
+ ok(await page.locator('[data-plan-card="foundations"] summary').innerText().then(s=>s.includes('$69')&&s.includes('One focused goal'))&&await page.locator('[data-plan-card="progress"] summary').innerText().then(s=>s.includes('$119')&&s.includes('Two priorities + feedback'))&&await page.locator('[data-plan-card="guided"] summary').innerText().then(s=>s.includes('$179')&&s.includes('Individual coaching')),`${width}: pricing and value scan without expanding`);
  await family.locator('#pa-full-demo > summary').click();
  ok(await family.locator('[data-pa-sport]').count()===3&&await family.locator('#pa-other-sport option').count()===7&&await family.locator('[data-pa-role]').count()===2,`${width}: nine pathways, compact selectors and two family views`);
  for(const [sport,exercise] of [['soccer','Wall March'],['basketball','A-March'],['football','Wall March'],['track','A-March'],['rugby','Wall March'],['foundations','90/90 Hip Rotation'],['tennis','A-March'],['distance','A-March'],['volleyball','Glute Bridge']]){
