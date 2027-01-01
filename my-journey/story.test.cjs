@@ -165,3 +165,6 @@ test('January founder narrative preserves evidence and connects the speaking cat
  assert.ok(speaking.includes('Energize Group · Corporate webinar · 2023'));
  assert.ok(speaking.includes('id="leadership-standard-title"'));
 });
+
+// Final founder-selected international hero and shortened introduction.
+require('node:test')('international story hero and 45-second introduction',()=>{const fs=require('node:fs');const path=require('node:path');const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');require('node:assert/strict').match(html,/<figure class="photo hero-photo photo-world-stage"><img src="\/assets\/homepage-story\/world-stage-original.jpeg"/);require('node:assert/strict').match(html,/THE STORY IN 45 SECONDS/);});

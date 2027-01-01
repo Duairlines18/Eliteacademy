@@ -260,7 +260,7 @@ const {chromium}=require('playwright');
  ok(await speakerHero.locator('.speaker-portrait img').count()===1&&await speakerHero.locator('.speaker-portrait img').evaluate(async e=>{await e.decode();return e.naturalWidth>0&&e.alt.includes('St George')&&e.currentSrc.includes('technical-clinics-education')}),`${width}: genuine founder-selected classroom photograph`);
  ok(await speakerHero.locator('.speaker-hero-body').evaluate(e=>getComputedStyle(e).display==='grid'&&e.scrollWidth<=e.clientWidth+1),`${width}: responsive editorial introduction`);
  ok(await speakerHero.locator('a[href="#customer-catalogue"]').isVisible()&&await speakerHero.locator('a[href="#tailored-engagements"]').isVisible(),`${width}: school and corporate buying pathways`);
- ok(await speakerHero.locator('a[href="#customer-catalogue"]').innerText()==='Schools · from US$250'&&await speakerHero.locator('a[href="#tailored-engagements"]').innerText()==='Corporate & teams',`${width}: immediate audience and entry price clarity`);
+ ok(await speakerHero.locator('a[href="#customer-catalogue"]').innerText()==='School engagements'&&await speakerHero.locator('a[href="#tailored-engagements"]').innerText()==='Corporate & teams',`${width}: equal audience route clarity`);
  ok(await page.locator('#signature-keynotes .leadership-theme').count()===5&&await page.locator('#signature-keynotes .leadership-theme[open]').count()===0,`${width}: five compact signature talks after catalogue`);
  ok(await page.locator('.speaker-principles h3').allTextContents().then(a=>a.join('|')==='Trust.|Composure.|Gratitude.|Execute.')&&await page.locator('.speaker-principles svg[aria-hidden=true]').count()===4,`${width}: four illustrated performance principles`);
  ok(await page.locator('#tailored-engagements a[href="/enquire/?service=Corporate%20speaking%20%26%20employee%20engagement#corporate"]').count()===1,`${width}: corporate enquiries use existing preselected route`);
@@ -269,7 +269,7 @@ const {chromium}=require('playwright');
  ok((await page.locator('#customer-catalogue .catalogue-price').allTextContents()).join('|')==='$250|$750|Custom',`${width}: all school prices visible immediately`);
  ok(await page.locator('#tailored-engagements h2').innerText()==='Different arenas. Same standards.'&&await page.locator('#tailored-engagements a[href="/enquire/#speaking"]').isVisible(),`${width}: clear tailored engagement choices`);
  await page.evaluate(()=>window.scrollTo(0,0));
- if(width<=430)ok(await speakerHero.locator('a[href="#customer-catalogue"]').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),`${width}: entry price visible in initial mobile viewport`);
+ if(width<=430)ok(await speakerHero.locator('a[href="#customer-catalogue"]').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),`${width}: school route visible in initial mobile viewport`);
  const principles=page.locator('#principle-details');
  ok(await principles.getAttribute('open')===null,`${width}: principle explanations collapsed by default`);
  await principles.locator('summary').click();ok(await principles.locator('dd').count()===4&&await principles.locator('dd').first().isVisible(),`${width}: all four principle explanations accessible`);await principles.locator('summary').click();
@@ -471,6 +471,8 @@ const {chromium}=require('playwright');
  await page.goto(base+'/corporate-partners/');
  ok(await page.locator('h1').innerText().then(s=>s.includes('Back a Zimbabwean journey.')&&s.includes('Build a bigger future.')), `${width}: founder-approved corporate hero`);
  ok(await page.locator('#knowledge-behind-system').count()===0,`${width}: corporate buyer sees relevant story first`);
+ ok(await page.locator('.cp-hero .actions a').count()===1&&await page.locator('.cp-hero .actions a').getAttribute('href')==='#corporate-catalogue',`${width}: corporate hero explores all partnership choices`);
+ ok(await page.locator('#corporate-enquiry-2').innerText().then(t=>t.includes('Back the athlete')),`${width}: athlete sponsorship CTA within offer`);
  ok(await page.locator('.cp-proof strong').allTextContents().then(a=>a.join('|')==='7th|5×|Silver')&&await page.locator('.cp-proof').innerText().then(t=>t.includes('World Indoor final · 2025')&&t.includes('African senior championships · 2024')),`${width}: accurate dated athlete credentials`);
  for(const img of await page.locator('.cp-hero-photos img,.cp-schoolphotos img,.rank-covers img').all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());ok(await img.evaluate(e=>e.naturalWidth>0),`${width}: genuine corporate evidence photo loaded`);}
  ok(await page.locator('.cp-hero-photos img').first().evaluate(e=>e.currentSrc.includes('tokyo-landing')),`${width}: founder-selected Zimbabwe competition photo`);
@@ -521,8 +523,9 @@ const {chromium}=require('playwright');
   ok(await proof.count()===1&&await proof.isVisible(),`${width}: one visible knowledge proof ${route}`);
   if(route.startsWith('/school-services/')){
    ok(await proof.locator('.scope-feature-grid .catalogue-feature').count()===4&&await proof.locator('svg[aria-hidden=true]').count()===4,width+': four founder credibility pillars '+route);
-   ok(await proof.innerText().then(s=>s.includes('Since 2018')&&s.includes('NCAA')&&s.includes('Zimbabwe')),width+': founder experience and local application '+route);
+   ok(await proof.innerText().then(s=>(route==='/school-services/directors/'?s.includes('For more than eight years')&&s.includes('5× World Championships')&&s.includes('7th at World Indoors 2025'):s.includes('Since 2018'))&&s.includes('NCAA')&&s.includes('Zimbabwe')),width+': founder experience and local application '+route);
    ok(await proof.locator('a[href="/my-journey/"]').isVisible(),width+': founder journey link '+route);
+   if(route==='/school-services/directors/')ok(await proof.locator('.du-knowledge-sources').count()===1,width+': evidence disclosure');
   }else{
   ok(await proof.locator('.knowledge-grid li').count()===6&&await proof.locator('.knowledge-grid svg[aria-hidden=true]').count()===6,`${width}: six illustrated knowledge pillars ${route}`);
   ok(await proof.locator('#knowledge-title').innerText()==='International exposure.\nLocal application.',`${width}: approved knowledge headline ${route}`);
