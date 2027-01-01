@@ -622,6 +622,10 @@ const {chromium}=require('playwright');
    });
    ok(dimensions.page<=width+1,width+': no horizontal overflow '+route);
    ok(dimensions.heading,width+': visible contained title '+route);
+   if(route==='/my-journey/'){
+    await desktop.waitForFunction(()=>document.body.classList.contains('du-story-cinematic')&&getComputedStyle(document.body).backgroundImage.includes('radial-gradient'));
+    ok(await desktop.locator('body').evaluate(e=>!e.classList.contains('du-cinematic-public')),width+': story retains original editorial layout with subtle lighting');
+   }
    if(width>=1200&&dimensions.wide)ok(dimensions.primary>=Math.min(width*.82,1850)-2&&dimensions.primary<=width,width+': fluid desktop canvas '+route+' ('+dimensions.primary+')');
    if(route==='/'){
     ok(Math.abs(dimensions.hero-width)<=2,width+': full-bleed hero');

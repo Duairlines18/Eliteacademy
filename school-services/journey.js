@@ -143,9 +143,12 @@
 (()=>{
  const home=location.pathname==='/'||location.pathname==='/index.html';
  const publicCatalogue=/^\/(?:school-services(?:\/|$)|private-athlete-development(?:\/|$)|corporate-partners(?:\/|$))/.test(location.pathname);
- if(!home&&!publicCatalogue)return;
+ const story=/^\/my-journey\/?$/.test(location.pathname);
+ if(!home&&!publicCatalogue&&!story)return;
  if(publicCatalogue)document.body.classList.add('du-cinematic-public');
- const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=2.5';document.head.append(css);
+ if(story)document.body.classList.add('du-story-cinematic');
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=2.6';document.head.append(css);
+ if(story)return;
  const honours=document.createElement('script');honours.src='/assets/cinematic/honours.js?v=1.2';honours.defer=true;document.head.append(honours);
  if(!home)return;
  const script=document.createElement('script');script.src='/assets/cinematic/dimension.js?v=2.3';script.defer=true;document.head.append(script);
