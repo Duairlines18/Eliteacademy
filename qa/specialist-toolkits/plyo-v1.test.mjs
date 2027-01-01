@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture,candidate} from './plyo-v1-fixture.mjs';
 import {projectPlyometricsV1} from './plyo-v1-projection.mjs';
+import {loadPlyometricsV1} from './plyo-v1-loader.mjs';
 import {makeQaApi} from './api-handler.mjs';
 test('versioned role projections and specialist isolation',()=>{
  for(const role of ['coach','athlete']){
@@ -38,4 +39,29 @@ test('exact deployable SQL stays syntactically intact and version pinned',()=>{
  assert.equal(queries.length,2);
  assert.equal(queries[0],"select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='plyometrics-explosive-power' and version='1.0.0' and md5((content->'approvedDesign')::text)='2419a69e8c2691d3fc72ae538101d740'");
  assert.equal(queries[1],"select id::text,code,name,active,video_id,video_url from public.exercises where active=true and (code in ('LJ01','TJ05','WU01','WU03','WU05','ANK01','POST01') or code ~ '^PLY(0[1-9]|1[0-9]|2[0-8])$')");
+});
+
+test('production loader uses valid fixed SQL and a read-only transaction',async()=>{
+ const {d,rows,registry}=fixture();
+ let reads=0;
+ const sql={begin:async(mode,fn)=>{
+  assert.equal(mode,'read only');
+  return fn(async(parts,...params)=>{
+   assert.equal(params.length,0);assert.equal(parts.length,1);
+   const query=parts[0];reads++;
+   if(query.includes('product_lab_private')){
+    assert.match(query,/toolkit_key='plyometrics-explosive-power' and version='1[.]0[.]0' and md5/);
+    return [{design:d}];
+   }
+   assert.equal(query,"select id::text,code,name,active,video_id,video_url from public.exercises where active=true and (code in ('LJ01','TJ05','WU01','WU03','WU05','ANK01','POST01') or code ~ '^PLY(0[1-9]|1[0-9]|2[0-8])$')");
+   return rows;
+  });
+ }};
+ await assert.rejects(()=>loadPlyometricsV1(sql,'admin'));
+ assert.equal(reads,0);
+ for(const role of ['coach','athlete']){
+  const loaded=await loadPlyometricsV1(sql,role,registry);
+  assert.deepEqual(loaded,candidate(role));
+ }
+ assert.equal(reads,4);
 });
