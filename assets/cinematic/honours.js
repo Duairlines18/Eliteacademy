@@ -23,7 +23,7 @@
  const controls=node('div','du-honours-controls');
  const button=(name,content)=>{const el=node('button','du-honours-control',content);el.type='button';el.setAttribute('aria-label',name);return el};
  const prev=button('Previous honour','‹'),next=button('Next honour','›'),play=button('Pause automatic rotation','Ⅱ');
- controls.append(prev,play,next);bar.append(controls);
+ const quiet=path==='/private-athlete-development';if(quiet){shell.classList.add('du-honours-quiet');play.classList.add('du-honours-text-control');controls.append(play)}else controls.append(prev,play,next);bar.append(controls);
  const track=node('div','du-honours-track');track.tabIndex=0;track.setAttribute('aria-label','Scroll through career achievements');track.setAttribute('role','group');
  for(const [key,value,label,date] of items){const card=node('div','du-honour');card.dataset.honour=key;card.append(motif(kinds[key]),node('strong','du-honour-value',value),node('span','du-honour-title',label),node('small','du-honour-date',date));track.append(card)}
  shell.append(bar,track);
@@ -36,7 +36,7 @@
 
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let paused=reduced.matches,visible=false,hover=false,focused=false;
- function sync(){play.textContent=paused?'▷':'Ⅱ';play.setAttribute('aria-label',paused?'Start automatic rotation':'Pause automatic rotation');play.hidden=reduced.matches;shell.dataset.autoplay=paused?'paused':'playing'}
+ function sync(){play.textContent=quiet?(paused?'Resume':'Pause'):(paused?'▷':'Ⅱ');play.setAttribute('aria-label',paused?'Start automatic rotation':'Pause automatic rotation');play.hidden=reduced.matches;shell.dataset.autoplay=paused?'paused':'playing'}
  function pause(){paused=true;sync()}
  function move(direction,automatic=false){
   const max=track.scrollWidth-track.clientWidth;if(max<=1)return;

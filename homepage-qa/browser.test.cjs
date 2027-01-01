@@ -235,6 +235,7 @@ const {chromium}=require('playwright');
  ok(await page.locator('h1').innerText()==='Build the athlete. Develop the edge.',`${width}: dedicated parent and athlete catalogue`);
  await page.locator('.pa-hero .du-honours').waitFor();
  ok(await page.locator('.pa-hero .du-honour').count()===14&&await page.locator('.pa-hero .du-honour').evaluateAll(items=>items.slice(0,3).map(e=>e.dataset.honour).join('|')==='ncaa|worlds|world'),`${width}: compact founder honours for families`);
+ ok(await page.locator('.pa-hero .du-honours-quiet').count()===1&&await page.locator('.pa-hero .du-honours-control').count()===1,`${width}: swipe-first honours without large playback controls`);
  const family=page.locator('#family-experience');
  ok(await family.locator('.pa-hub-glance').isVisible()&&await family.locator('#pa-full-demo').evaluate(e=>!e.open)&&!(await family.locator('.pa-hub').isVisible()),`${width}: compact Hub overview with optional full demo`);
  ok(await page.locator('[data-plan-card][open]').count()===0&&await page.locator('#pa-focus-config').evaluate(e=>!e.open),`${width}: all price rows and optional focus collapsed initially`);
@@ -280,10 +281,10 @@ const {chromium}=require('playwright');
  ok(await athleteCatalogue.locator('details').count()===2&&await athleteCatalogue.locator('details > summary strong').allTextContents().then(a=>a.join('|')==='Guided Athletic Development|Personalised Performance Development'),`${width}: two approved athlete development options`);
  ok(await athleteCatalogue.locator('details[open]').count()===0,`${width}: athlete catalogue initially compact`);
  await page.locator('#athlete-option-1 > summary').click();
- ok(await page.locator('#athlete-option-1 .athlete-feature-grid').evaluateAll(grids=>grids.length===3&&grids.every(g=>g.querySelectorAll('li').length===4&&getComputedStyle(g).gridTemplateColumns.split(' ').length===2)),`${width}: eight illustrated development areas and four learning benefits`);
+ ok(await page.locator('#athlete-option-1 .athlete-feature-grid').evaluateAll(grids=>grids.length===2&&grids.every(g=>g.querySelectorAll('li').length===4&&getComputedStyle(g).gridTemplateColumns.split(' ').length===2)),`${width}: eight compact specialist areas, no repeated learning or focus list`);
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: expanded athlete toolkit fits viewport`);
  await page.locator('#athlete-option-2 > summary').click();
- ok(await page.locator('#athlete-option-1').evaluate(e=>!e.open)&&await page.locator('#athlete-option-2 .athlete-feature-grid li').count()===4,`${width}: exclusive development expands independently`);
+ ok(await page.locator('#athlete-option-1').evaluate(e=>!e.open)&&await page.locator('#athlete-option-2 .pa-resource-actions a').count()===2,`${width}: exclusive development expands independently`);
  for(const [id,service] of [['athlete-option-2','Personalised training programmes & progression'],['athlete-option-2','Video analysis & personalised technical feedback'],['athlete-option-1','Digital coaching & Performance Hub access']]){
   await page.goto(base+'/private-athlete-development/');
   await page.locator('#'+id+' > summary').click();
@@ -591,9 +592,13 @@ const {chromium}=require('playwright');
   ok(await proof.locator('#knowledge-title').innerText()==='Built inside elite systems. Built around the athlete.',`${width}: approved knowledge headline ${route}`);
   ok(await proof.evaluate(e=>Boolean(e.parentElement.querySelector('.pa-hero').compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)),`${width}: consumer outcomes precede founder proof ${route}`);
   ok(await proof.evaluate(e=>{const items=[...e.querySelectorAll('.pa-proof-grid .catalogue-feature')];return getComputedStyle(e.querySelector('.pa-proof-grid')).gridTemplateColumns.split(' ').length===2&&items.every(i=>i.scrollWidth<=i.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: illustrated knowledge grid fits ${route}`);
-  const catalogueLink=proof.locator('.knowledge-cta');const target=await catalogueLink.getAttribute('href');
-  ok(target.startsWith('#')&&await page.locator(target).count()===1,`${width}: knowledge CTA points to catalogue ${route}`);
-  await catalogueLink.click();ok(await page.evaluate(h=>location.hash===h,target),`${width}: explore catalogue scroll link works ${route}`);
+  ok(await proof.locator('.pa-proof-actions a').innerText().then(s=>s.includes('Coach Du’s journey'))&&await page.locator('a[href="#priced-pathways"]').count()===1,`${width}: one pricing CTA and Coach Du journey`);
+  await proof.locator('.pa-stories summary').click();
+  ok(await proof.locator('.pa-story-card').count()===3&&await proof.locator('.pa-story-strip').evaluate(e=>e.scrollWidth>=e.clientWidth),`${width}: three published athlete stories`);
+  await proof.locator('[data-pa-story="1"]').click();
+  ok(await proof.locator('#pa-story-1').evaluate(e=>e.open)&&await proof.locator('#pa-story-1 blockquote').innerText().then(s=>s.includes('15.86m')),`${width}: full published story opens locally`);
+  await proof.locator('#pa-story-1 .pa-story-close button').click();
+  ok(await proof.locator('#pa-story-1').evaluate(e=>!e.open),`${width}: story closes locally`);
   }
   if(process.env.HOMEPAGE_SCREENSHOT_DIR&&route==='/school-services/coaches/'){await page.evaluate(()=>document.fonts.ready);await proof.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'knowledge-proof-'+width+'.png')});}
  }
