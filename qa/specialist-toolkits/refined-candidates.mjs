@@ -30,12 +30,18 @@ export function projectRefinedSprint(d,rows,role,id){
   exerciseLibrary[code]={code,exerciseId:str(r.id),name:str(r.name),media:{id:code,status:linked?'linked-playback-not-independently-verified':'pending',...(linked?{watchUrl:r.video_url}:{})}};
  }
  const exerciseRefs=xs=>arr(xs).map(c=>allowed.includes(c)?c:fail());
+ const slots=new Map();
+ for(const slot of arr(d.mediaIntegration.slots)){
+  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(slot.id)||slots.has(slot.id))fail();
+  slots.set(slot.id,{id:slot.id,title:str(slot.title),status:'pending-approved-media'});
+ }
  const guides={};
  if(Object.keys(d.learningGuides.items).length!==pin.count)fail();
  for(const [k,g] of Object.entries(d.learningGuides.items)){
   if(k!==g.id||!(/^[A-Z0-9-]{1,40}$/).test(k))fail();
   const keyPoints=texts(g.keyPoints);if(!keyPoints.length)fail();
-  guides[k]={...pick(g,['id','title','remember','whatToLookFor']),keyPoints,exerciseCodes:exerciseRefs(g.exerciseCodes),videos:[{id:'guide-'+k,title:'Video demonstration',status:'pending-approved-media'}]};
+  const aliases=texts(g.existingMediaSlotIds);if(new Set(aliases).size!==aliases.length||!aliases.every(id=>slots.has(id)))fail();
+  guides[k]={...pick(g,['id','title','remember','whatToLookFor']),keyPoints,exerciseCodes:exerciseRefs(g.exerciseCodes),videos:aliases.length?aliases.map(id=>({...slots.get(id)})):[{id:'guide-'+k,title:'Video demonstration',status:'pending-approved-media'}]};
  }
  const guideRefs=xs=>{const ids=texts(xs);if(!ids.length||new Set(ids).size!==ids.length||!ids.every(k=>Object.hasOwn(guides,k)))fail();return ids;};
  const phases=arr(d.phases).map(p=>({...pick(p,['id','title','range','objective','remember','advanced']),glossary:p.glossary?str(p.glossary):'',cues:texts(p.cues),look:texts(p.look),exercises:exerciseRefs(p.exercises),learningGuideIds:guideRefs(p.learningGuideIds)}));
