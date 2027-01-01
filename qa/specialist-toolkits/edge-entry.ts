@@ -5,7 +5,7 @@ import postgres from 'npm:postgres@3.4.7';
 import {makeQaApi} from './api-handler.mjs';
 import {projectTripleJumpV22} from './tj-v22-projection.mjs';
 import {projectLongJumpV22} from './lj-v22-projection.mjs';
-import {projectPlyometricsV1} from './plyo-v1-projection.mjs';
+import {loadPlyometricsV1 as loadApprovedPlyometricsV1} from './plyo-v1-loader.mjs';
 import {addHorizontalLearningGuides} from './horizontal-v221-projection.mjs';
 import {founderVerifier} from './auth.mjs';
 import * as privateConfig from './private-config.mjs';
@@ -71,15 +71,6 @@ Deno.serve(async request=>{
    return addHorizontalLearningGuides(projectLongJumpV22(designs[0].design,role==='coach'?editions[0].coach_content:editions[0].athlete_content,exercises,role,mediaConfig.longJumpMedia||{},mediaConfig.longJumpPhasePhotos||{}),designs[0].design,horizontalMedia);
   });
  };
- const loadPlyometricsV1=async(role:string)=>{
-  if(!sql||!['coach','athlete'].includes(role))throw Error('Preview unavailable');
-  const media=(privateConfig as {plyometricsMedia?:Record<string,unknown>}).plyometricsMedia||{};
-  return sql.begin('read only',async tx=>{
-   const designs=await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='plyometrics-explosive-power' and version='1.0.0' and md5((content->'approvedDesign')::text)='2419a69e8c2691d3fc72ae538101d740'`;
-   const exercises=await tx`select id::text,code,name,active,video_id,video_url from public.exercises where active=true and (code in ('LJ01','TJ05','WU01','WU03','WU05','ANK01','POST01') or code ~ '^PLY(0[1-9]|1[0-9]|2[0-8])$')`;
-   if(designs.length!==1)throw Error('Preview unavailable');
-   return projectPlyometricsV1(designs[0].design,exercises,role,media);
-  });
- };
+ const loadPlyometricsV1=(role:string)=>loadApprovedPlyometricsV1(sql,role,(privateConfig as {plyometricsMedia?:Record<string,unknown>}).plyometricsMedia||{});
  return makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1})(request);
 });
