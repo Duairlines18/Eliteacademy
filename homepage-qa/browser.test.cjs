@@ -312,7 +312,7 @@ const {chromium}=require('playwright');
  ok(await page.locator('#format').inputValue()==='Leadership address'&&await page.locator('#format option').count()===4,`${width}: legacy engagement preselected and all generic options remain`);
  await page.goto(base+'/school-services/#role-sports-director');
  await page.waitForURL('**/school-services/directors/');
- ok(await page.locator('h1').innerText()==='Elevate your coaching department.',`${width}: legacy role link works`);
+ ok(await page.locator('h1').innerText()==='Empower your coaches. Develop your athletes.',`${width}: legacy role link works`);
  ok(await page.locator('#development-catalogue .catalogue-group').count()===5&&await page.locator('#development-catalogue .catalogue-group[open]').count()===0,`${width}: five compact director categories`);
  ok(await page.locator('#development-catalogue').innerText().then(s=>!s.includes('START WITH YOUR PRIORITY')&&s.includes('Choose your development support.')),`${width}: director catalogue has no duplicate illustrative package selector`);
  await page.locator('#digital-toolkits > summary').click();
@@ -320,7 +320,7 @@ const {chromium}=require('playwright');
  ok(await page.locator('#development-catalogue .product-card').count()===8,`${width}: director sees full catalogue`);
  await page.locator('#specialist-clinic > summary').click();
  ok(!await page.locator('#digital-toolkits .product-card').first().isVisible(),`${width}: only one catalogue category expanded`);
- ok(await page.locator('#specialist-clinic').innerText().then(s=>s.includes('$450')&&s.includes('coach debrief')),`${width}: sports directors see technical clinic scope and price`);
+ ok(await page.locator('#specialist-clinic').innerText().then(s=>s.includes('$450')&&s.toLowerCase().includes('coach debrief')),`${width}: sports directors see technical clinic scope and price`);
  await page.locator('#specialist-clinic .catalogue-option').nth(1).click();
  ok(await page.locator('#theme').inputValue()==='Horizontal jumps'&&!await page.locator('.offers').isVisible(),`${width}: clinic focus retained and booking compact`);
  ok(await page.locator('#format').inputValue()==='Specialist technical clinic'&&await page.locator('.offers .offer').count()===1&&await page.locator('#format option').count()===2,`${width}: director booking preselects clinic only`);
@@ -366,11 +366,11 @@ const {chromium}=require('playwright');
  ok(await page.locator('#plan').inputValue()==='school-a'&&await page.locator('[name=role]').inputValue()==='Sports director'&&await page.locator('[name=programme][value=mobility]').isChecked(),`${width}: comparison preserves role, price and toolkit`);
  ok(await page.locator('#selected-package').isVisible()&&(await page.locator('#selected-package-name').innerText()).includes('$100'),`${width}: selected package summary visible`);
  await page.goto(base+'/school-services/demo/');
- ok(await page.locator('#athlete-preview .panel').count()===4,`${width}: neutral athlete demonstration retained`);
+ ok(await page.locator('#athlete-preview .hub-library a').count()===3,`${width}: neutral athlete demonstration retained`);
  ok(await page.locator('#coach-preview').isVisible()&&!await page.locator('#athlete-preview').isVisible(),`${width}: coach preview is default`);
- await page.getByRole('button',{name:'Athlete view',exact:true}).click();
+ await page.locator('[data-demo-view="athlete"]').click();
  ok(await page.locator('#athlete-preview').isVisible()&&!await page.locator('#coach-preview').isVisible(),`${width}: athlete preview switch`);
- await page.getByRole('button',{name:'Coach view',exact:true}).click();
+ await page.locator('[data-demo-view="coach"]').click();
  ok(await page.locator('#coach-preview').isVisible(),`${width}: coach preview switch`);
  await page.goto(base+'/school-services/coaches/');
  ok(await page.locator('#development-catalogue .catalogue-group[open]').count()===0,`${width}: compact school coach catalogue`);
@@ -393,37 +393,27 @@ const {chromium}=require('playwright');
  for(const route of toolkitPaths){
   await page.goto(base+route);
   ok(await page.locator('h1').count()===1,`${width}: one product title ${route}`);
-  ok(await page.locator('.week-grid').count()===0&&await page.locator('main > section .metrics').count()===1,`${width}: compact product scope without repeated weekly prescriptions ${route}`);
-  ok(await page.locator('.product-experience .core-features li strong').count()===4&&await page.locator('.product-role-grid article').evaluateAll(items=>items.length===2&&items.every(e=>e.querySelector('p')?.textContent.trim().length>20))&&await page.locator('.product-block').isVisible(),`${width}: clear product inclusions, role-specific practical guidance and structured application ${route}`);
-  if(!route.includes('/mobility/'))ok(await page.locator('main > section .metrics').innerText().then(s=>s.includes('8')&&s.includes('core sessions/week'))&&await page.getByText('Flexible delivery:',{exact:true}).isVisible(),`${width}: eight core sessions with flexible school scheduling ${route}`);
-  ok(await page.locator('.technical-figure').isVisible(),`${width}: technical illustration ${route}`);
-  const experience=page.locator('.product-experience');
-  ok(await experience.locator('.core-features li').count()===4&&await experience.locator('.product-role-grid h3').allTextContents().then(a=>a.join('|')==='For coaches|For athletes'),`${width}: illustrated core features and both roles ${route}`);
-  const preview=experience.locator('.product-preview');const draft=['jumps','sprints','400m'].some(k=>route.includes('/'+k+'/'));
-  ok(await preview.count()===(draft?1:0),`${width}: only verified prototype areas have preview ${route}`);
-  if(draft){ok(!await preview.locator('.preview-features').isVisible(),`${width}: specialist preview initially compact ${route}`);await preview.locator('summary').click();ok(await preview.locator('.preview-features li').count()===4&&await preview.locator('.product-qualification').innerText().then(t=>t.includes('not guaranteed current licence features')),`${width}: preview features explicitly qualified ${route}`);}
-  ok(await experience.locator('.product-focus li').count()===4,`${width}: four concise development focuses ${route}`);
-  ok(await experience.evaluate(e=>[...e.querySelectorAll('.product-feature-grid')].every(g=>getComputedStyle(g).display==='grid'&&getComputedStyle(g).gridTemplateColumns.split(' ').length===2&&getComputedStyle(g).listStyleType==='none')&&[...e.querySelectorAll('.product-feature-grid svg')].every(s=>{const b=s.getBoundingClientRect();return b.width>=24&&b.width<=28&&b.height>=24&&b.height<=28})),`${width}: two-column compact layout and small icons ${route}`);
-  ok(await page.locator('link[href*="commercial.css?v=toolkit-compact"]').count()===1&&await page.locator('#toolkit-critical-layout').count()===1,`${width}: versioned CSS and critical fallback ${route}`);
-  ok(await experience.evaluate(e=>[...e.querySelectorAll('.product-feature-grid li,.product-role-grid article')].every(x=>x.scrollWidth<=x.clientWidth+1)),`${width}: illustrated cards fit ${route}`);
-  ok((await page.locator('.price-note').innerText()).includes('USD per four weeks'),`${width}: clear pricing period ${route}`);
-  ok(await page.locator('.exercise').count()===5,`${width}: five sample exercise cues ${route}`);
-  ok(!await page.locator('.sample-disclosure .exercise').first().isVisible(),`${width}: sample initially compact`);
-  await page.locator('.sample-disclosure > summary').click();
-  await page.locator('.exercise summary').first().click();
-  ok(await page.locator('.exercise[open] .exercise-cue').isVisible(),`${width}: cue expands ${route}`);
-  ok(!await page.locator('.implementation-details .two').isVisible(),`${width}: implementation initially compact ${route}`);
-  await page.locator('.implementation-details > summary').click();
-  ok(await page.locator('.implementation-details .two').isVisible()&&(await page.locator('main').innerText()).includes('Responsible development'),`${width}: requirements accessible ${route}`);
+  const experience=page.locator('.catalogue-preview');
+  ok(await experience.locator('.preview-tile strong').allTextContents().then(a=>a.join('|')==='Understand|Visualise|Apply|Competition|Develop|Reflect'),width+': six learning sections '+route);
+  ok(await experience.locator('.preview-tile svg').count()===6&&await page.locator('.compact-roles .panel strong').allTextContents().then(a=>a.join('|')==='For coaches|For athletes'),width+': illustrated learning and role-specific benefits '+route);
+  ok(await experience.locator('.preview-plan .preview-weeks span').count()===4&&await page.locator('#licence-options .price').innerText().then(s=>s.includes('$100')&&s.includes('4 weeks')),width+': four-part progression and clear price '+route);
+  ok(await experience.evaluate(e=>getComputedStyle(e.querySelector('.preview-grid')).gridTemplateColumns.split(' ').length===2&&[...e.querySelectorAll('.preview-tile svg')].every(s=>s.getBoundingClientRect().width>=24)&&[...e.querySelectorAll('.preview-tile')].every(x=>x.scrollWidth<=x.clientWidth+1)),width+': visual cards fit '+route);
+  ok(!await experience.locator('.lesson-summary + h3').isVisible(),width+': sample initially compact '+route);
+  await experience.locator('.lesson-summary').click();
+  ok(await experience.locator('details[open] > h3').first().isVisible(),width+': sample expands '+route);
+  const delivery=page.locator('.compact-disclosure');
+  await delivery.locator(':scope > summary').click();
+  ok(await delivery.locator('.scope-feature-grid .catalogue-feature').count()===7&&await delivery.innerText().then(s=>s.includes('Responsible development')&&s.includes('expressly agreed')),width+': illustrated delivery and permission boundaries '+route);
   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: product fits viewport ${route}`);
   ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(32, 71, 53)'&&getComputedStyle(document.body).color==='rgb(243, 239, 228)'&&getComputedStyle(document.body).fontFamily.includes('Inter')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Playfair Display')),`${width}: original homepage palette and font families ${route}`);
   if(process.env.HOMEPAGE_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'toolkit-'+route.split('/').filter(Boolean).at(-1)+'-'+width+'.png'),fullPage:true});
  }
- if(width===390){const stale=await context.newPage();await stale.route('**/school-services/commercial.css*',r=>r.abort());await stale.goto(base+'/school-services/toolkits/jumps/');const compact=await stale.locator('.core-features').evaluate(e=>getComputedStyle(e).display==='grid'&&getComputedStyle(e).gridTemplateColumns.split(' ').length===2&&[...e.querySelectorAll('svg')].every(s=>s.getBoundingClientRect().width<=28&&s.getBoundingClientRect().height<=28));ok(compact,'compact toolkit layout survives missing external stylesheet');await stale.close();}
+ if(width===390){const stale=await context.newPage();await stale.route('**/school-services/commercial.css*',r=>r.abort());await stale.goto(base+'/school-services/toolkits/jumps/');ok(await stale.locator('.catalogue-preview .preview-grid').evaluate(e=>getComputedStyle(e).display==='grid'&&getComputedStyle(e).gridTemplateColumns.split(' ').length===2),'learning tiles retain compact grid without commercial stylesheet');await stale.close();}
  await page.goto(base+'/school-services/toolkits/mobility/');
  await page.locator('a[href*="plan=school-a"][href*="programme=mobility"]').first().click();
  ok(await page.locator('#plan').inputValue()==='school-a'&&await page.locator('input[name="programme"][value="mobility"]').isChecked(),`${width}: standalone mobility preselection`);
  await page.goto(base+'/school-services/toolkits/jumps/');
+ await page.locator('.compact-disclosure > summary').click();
  ok(await page.locator('.proof-strip').isVisible(),`${width}: relevant jumps success story`);
  await page.goto(base+'/school-services/request/?plan=independent&programme=jumps&role=Independent%20coach');
  ok(await page.locator('main').innerText().then(s=>s.includes('Existing agreed commitments remain unchanged')),`${width}: legacy licence link explains prior commitments`);
@@ -452,7 +442,8 @@ const {chromium}=require('playwright');
  await page.locator('[name=name]').fill('Demo Coach');await page.locator('[name=email]').fill('demo@example.com');
  await page.locator('#enquiry button[type=submit]').click();
  ok(await page.locator('#email-preview').isVisible()&&(await page.locator('#draft').inputValue()).includes('Named coaches requested: 2'),`${width}: one toolkit and two coaches accepted on performance licence`);
- await page.locator('[name=athletes]').selectOption('10');
+ ok(await page.locator('[name=athletes] option[value="10"]').evaluate(e=>e.disabled),width+': excess account option disabled');
+ await page.locator('[name=athletes]').evaluate(e=>{e.querySelector('option[value="10"]').disabled=false;e.value='10';});
  await page.locator('#enquiry button[type=submit]').click();
  ok(!await page.locator('#email-preview').isVisible()&&(await page.locator('#status').innerText()).includes('exceed'),`${width}: reject requested access beyond selected tier`);
  await page.goto(base+'/school-services/licences/?programme=jumps');
@@ -506,10 +497,10 @@ const {chromium}=require('playwright');
   if(!route.endsWith('/toolkits/')) await page.locator('#digital-toolkits > summary').click();
   const overview=page.locator('.toolkit-overview');
   ok(await overview.count()===1&&await overview.isVisible(),`${width}: connected toolkit overview ${route}`);
-  ok(await overview.locator('.toolkit-roles li').count()===3&&await overview.locator('.toolkit-roles strong').allTextContents().then(a=>a.join('|')==='For coaches|For athletes|For schools & clubs'),`${width}: three distinct stakeholder benefits ${route}`);
-  ok(await overview.locator('.toolkit-access-note').innerText().then(t=>t.includes('optional athlete access')&&t.includes('approved availability')&&t.includes('licence')),`${width}: access limits remain explicit ${route}`);
+  ok(await overview.locator('.catalogue-feature strong').allTextContents().then(a=>a.join('|')==='Specialist education|Coach-led development|Digital access|Group presentation'),width+': four illustrated stakeholder benefits '+route);
+  ok(await overview.locator('.compact-terms').innerText().then(t=>t.includes('expressly agreed')&&t.includes('Group presentation')),width+': access limits remain explicit '+route);
   ok(await overview.evaluate(e=>{const card=document.querySelector('a.product-card[href^="/school-services/toolkits/jumps/"]');return !!card&&!!(e.compareDocumentPosition(card)&Node.DOCUMENT_POSITION_FOLLOWING)&&e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: overview precedes toolkit selection and fits ${route}`);
-  ok(await overview.getByRole('link',{name:'Preview the development experience'}).evaluate(a=>new URL(a.href).pathname==='/school-services/demo/'),`${width}: shared demo link ${route}`);
+  ok(await overview.getByRole('link',{name:'Preview the learning experience'}).evaluate(a=>new URL(a.href).pathname==='/school-services/demo/'),`${width}: shared demo link ${route}`);
   if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await overview.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'connected-toolkit-'+route.split('/').filter(Boolean).at(-1)+'-'+width+'.png')});}
  }
  const knowledgeRoutes=["/school-services/directors/","/school-services/coaches/","/private-athlete-development/","/corporate-partners/"];
@@ -517,6 +508,11 @@ const {chromium}=require('playwright');
   await page.goto(base+route);
   const proof=page.locator('#knowledge-behind-system');
   ok(await proof.count()===1&&await proof.isVisible(),`${width}: one visible knowledge proof ${route}`);
+  if(route.startsWith('/school-services/')){
+   ok(await proof.locator('.scope-feature-grid .catalogue-feature').count()===4&&await proof.locator('svg[aria-hidden=true]').count()===4,width+': four founder credibility pillars '+route);
+   ok(await proof.innerText().then(s=>s.includes('Since 2018')&&s.includes('NCAA')&&s.includes('Zimbabwe')),width+': founder experience and local application '+route);
+   ok(await proof.locator('a[href="/my-journey/"]').isVisible(),width+': founder journey link '+route);
+  }else{
   ok(await proof.locator('.knowledge-grid li').count()===6&&await proof.locator('.knowledge-grid svg[aria-hidden=true]').count()===6,`${width}: six illustrated knowledge pillars ${route}`);
   ok(await proof.locator('#knowledge-title').innerText()==='International exposure.\nLocal application.',`${width}: approved knowledge headline ${route}`);
   ok(await proof.evaluate(e=>e===e.parentElement.querySelector(':scope > section')),`${width}: knowledge proof appears first on coaching and development routes ${route}`);
@@ -524,6 +520,7 @@ const {chromium}=require('playwright');
   const catalogueLink=proof.locator('.knowledge-cta');const target=await catalogueLink.getAttribute('href');
   ok(target.startsWith('#')&&await page.locator(target).count()===1,`${width}: knowledge CTA points to catalogue ${route}`);
   await catalogueLink.click();ok(await page.evaluate(h=>location.hash===h,target),`${width}: explore catalogue scroll link works ${route}`);
+  }
   if(process.env.HOMEPAGE_SCREENSHOT_DIR&&route==='/school-services/coaches/'){await page.evaluate(()=>document.fonts.ready);await proof.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'knowledge-proof-'+width+'.png')});}
  }
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){for(const [name,route] of Object.entries({schools:'/school-services/',headmasters:'/school-services/headmasters/',directors:'/school-services/directors/',coaches:'/school-services/coaches/',parents:'/private-athlete-development/',corporate:'/corporate-partners/',licences:'/school-services/licences/','legacy-coach':'/school-services/independent/',toolkits:'/school-services/toolkits/',guided:'/school-services/guided/',partnerships:'/school-services/partnerships/',demo:'/school-services/demo/',request:'/school-services/request/?plan=school-a&programme=mobility&role=School%20coach','director-expanded':'/school-services/directors/#digital-toolkits','headmaster-expanded':'/school-services/headmasters/#masterclass-engagement',booking:'/school-booking/?theme=The%20Final%20Jump#leadership-address','booking-headmaster':'/school-booking/?role=School%20leader&engagement=performance-masterclass&theme=Leadership%20and%20accountability#f','booking-director':'/school-booking/?role=Sports%20director&engagement=technical-clinic&theme=Horizontal%20jumps#f'})){await page.goto(base+route);ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: ${name} fits viewport`);ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(32, 71, 53)'&&getComputedStyle(document.body).color==='rgb(243, 239, 228)'&&getComputedStyle(document.body).fontFamily.includes('Inter')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Playfair Display')),`${width}: ${name} matches original homepage design tokens`);await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,name+'-'+width+'.png'),fullPage:true});}}
