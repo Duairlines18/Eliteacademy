@@ -3,7 +3,7 @@ import {projectPlyometricsV1} from './plyo-v1-projection.mjs';
 export function fixture(){
  const codes=['LJ01','TJ05','WU01','WU03','WU05','ANK01',...Array.from({length:28},(_,i)=>'PLY'+String(i+1).padStart(2,'0')),'POST01'];
  const available=codes.filter(x=>x!=='PLY21'), pick=(n,i=0)=>Array.from({length:n},(_,j)=>available[(i+j)%available.length]);
- const rows=codes.map((code,i)=>({code,name:'Fixture '+code,id:'00000000-0000-4000-8000-'+String(i).padStart(12,'0'),active:true,video_id:'a'+String(i).padStart(10,'0')}));
+ const rows=codes.map((code,i)=>({code,name:'Fixture '+code,id:'00000000-0000-4000-8000-'+String(i).padStart(12,'0'),active:true,video_id:'a'+String(i).padStart(10,'0'),video_url:'https://youtu.be/a'+String(i).padStart(10,'0')}));
  const exerciseLibrary=Object.fromEntries(rows.map(r=>[r.code,{code:r.code,name:r.name,exerciseId:r.id,media:{videoId:r.video_id},purpose:'Purpose',description:'Description',coachingCues:'Cue',guardrail:r.code==='PLY21'?'Specialist only':''}]));
  const gids=Array.from({length:9},(_,i)=>'guide-'+i), learningGuides={items:Object.fromEntries(gids.map(id=>[id,{id,title:id,remember:'Remember',whatToLookFor:'Observe',keyPoints:['Literal <b> text']}]))};
  const phases=Array.from({length:5},(_,i)=>({id:i===0?'landing':'phase-'+i,name:'Lesson '+i,goal:'Objective',why:'Why',detail:'Advanced',cues:['One','Two','Three'],learningGuideIds:[gids[i]],demonstrationExerciseCodes:pick(i===4?2:3,i)}));
