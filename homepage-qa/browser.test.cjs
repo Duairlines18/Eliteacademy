@@ -84,7 +84,11 @@ const {chromium}=require('playwright');
  ok(title.y+title.height<=hero.y+hero.height,`${width}: hero heading fits`);
  const photo=await page.locator('.premium-hero .hero-media').evaluate(async e=>{const desktop=innerWidth>=900,style=getComputedStyle(e,desktop?'::before':null),value=style.backgroundImage,match=value.match(/url\(["']?(.*?)["']?\)/);if(!match)return {loaded:false};const img=new Image();img.src=match[1];try{await img.decode()}catch{return {loaded:false}};const b=e.getBoundingClientRect();return {loaded:img.naturalWidth>0&&img.naturalHeight>0,desktop,size:style.backgroundSize,width:b.width,height:b.height,panel:desktop?parseFloat(style.width):b.width};});
  ok(photo.loaded&&photo.width>0&&photo.height>0,`${width}: hero photograph loads and has a visible frame`);
- if(width>=900)ok(photo.size==='contain'&&Math.abs(photo.panel-photo.width/2)<=2,`${width}: desktop photograph preserves proportions in half-width panel`);
+ if(width>=900){
+  ok(photo.size==='cover'&&Math.abs(photo.panel-photo.width/2)<=2,`${width}: desktop photograph fills the half-width panel without stretching`);
+  ok(await page.locator('.premium-hero .hero-media').evaluate(e=>{const before=getComputedStyle(e,'::before'),after=getComputedStyle(e,'::after');return before.backgroundPosition==='50% 24%'&&after.display!=='none'&&after.backgroundImage.includes('linear-gradient')}),`${width}: desktop photo focal crop and integrated seam`);
+  ok(await page.locator('.premium-hero .hero-inner').evaluate(e=>getComputedStyle(e).alignItems==='center'),`${width}: desktop text vertically centred`);
+ }
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await page.locator('.premium-hero').screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'hero-'+width+'.png')});}
 
  await page.locator('#performance-hub details > summary').click();
@@ -221,9 +225,31 @@ const {chromium}=require('playwright');
  }
  await page.goto(base);
  await page.locator('#audience-pathways a[href="/private-athlete-development/"]').click();
- ok(await page.locator('h1').innerText()==='Talent deserves direction.',`${width}: dedicated parent and athlete catalogue`);
+ ok(await page.locator('h1').innerText()==='Build the athlete. Elevate their game.',`${width}: dedicated parent and athlete catalogue`);
+ const family=page.locator('#family-experience');
+ ok(await family.locator('[data-pa-sport]').count()===3&&await family.locator('#pa-other-sport option').count()===7&&await family.locator('[data-pa-role]').count()===2,`${width}: nine pathways, compact selectors and two family views`);
+ for(const [sport,exercise] of [['soccer','Wall March'],['basketball','A-March'],['football','Wall March'],['track','A-March'],['rugby','Wall March'],['foundations','90/90 Hip Rotation'],['tennis','A-March'],['distance','A-March'],['volleyball','Glute Bridge']]){
+  if(['volleyball','soccer','track'].includes(sport))await family.locator('[data-pa-sport="'+sport+'"]').click();else await family.locator('#pa-other-sport').selectOption(sport);
+  ok(await family.locator('#pa-track-toolkits').isVisible()===(sport==='track'),`${width}: event toolkit preview only on track pathway`);
+  ok(await family.locator('#pa-phase-copy').textContent().then(t=>t.length>20),`${width}: sport-specific progression ${sport}`);
+  ok(await family.locator('#pa-move').innerText()===exercise,`${width}: sport-specific example ${sport}`);
+ }
+ await family.locator('#pa-progression summary').click();
+ await family.locator('[data-pa-week="3"]').click();
+ ok(await family.locator('#pa-week-label').innerText()==='Week 4'&&await family.locator('#pa-phase-label').innerText()==='Review'&&await family.locator('#pa-phase-copy').innerText().then(t=>t.includes('jump measures')),`${width}: four-week sport progression`);
+ await family.locator('[data-pa-role="athlete"]').click();
+ ok(await family.locator('#pa-role-label').innerText()==='PRIVATE PERFORMANCE HUB',`${width}: athlete view`);
+ await family.locator('[data-pa-day="1"]').click();
+ await family.locator('[data-pa-mode="quick"]').click();
+ ok(await family.locator('#pa-move').innerText()==='Broad Jump + Stick'&&await family.locator('#pa-mode-label').innerText()==='QUICK VIEW PREVIEW',`${width}: day and view selection`);
+ await family.locator('#pa-checkin summary').click();
+ await family.locator('.pa-check-options button').first().click();
+ ok(await family.locator('#pa-check-response').innerText().then(t=>t.includes('Nothing is saved or sent')),`${width}: local-only check-in`);
+ await family.locator('#pa-progress summary').click();
+ ok(await family.locator('#pa-metrics span').count()===3&&await family.locator('#pa-progress').innerText().then(t=>t.includes('No real athlete results')),`${width}: illustrative progress without actual records`);
+ ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: family demo fits viewport`);
  const athleteCatalogue=page.locator('#customer-catalogue');
- ok(await athleteCatalogue.locator('details').count()===2&&await athleteCatalogue.locator('details > summary strong').allTextContents().then(a=>a.join('|')==='Athlete Development Toolkits|Exclusive Private Development'),`${width}: two approved athlete development options`);
+ ok(await athleteCatalogue.locator('details').count()===2&&await athleteCatalogue.locator('details > summary strong').allTextContents().then(a=>a.join('|')==='Guided Athletic Development|Personalised Performance Development'),`${width}: two approved athlete development options`);
  ok(await athleteCatalogue.locator('details[open]').count()===0,`${width}: athlete catalogue initially compact`);
  await page.locator('#athlete-option-1 > summary').click();
  ok(await page.locator('#athlete-option-1 .athlete-feature-grid').evaluateAll(grids=>grids.length===3&&grids.every(g=>g.querySelectorAll('li').length===4&&getComputedStyle(g).gridTemplateColumns.split(' ').length===2)),`${width}: eight illustrated development areas and four learning benefits`);
@@ -481,6 +507,8 @@ const {chromium}=require('playwright');
  ok(await page.locator('#case').innerText().then(s=>s.includes('Historical MERIT reel results')&&s.includes('Future reach varies'))&&await page.locator('main').innerText().then(s=>s.includes('subject to separate agreement and funding approval')&&s.includes('subject to qualification and invitations')),`${width}: future sponsorship and competition guardrails`);
  await page.locator('#cp-campaign summary').click();await page.locator('#cp-campaign img').evaluate(e=>e.decode());ok(await page.locator('#cp-campaign img').evaluate(e=>e.naturalWidth>0),`${width}: campaign artwork expands and decodes`);await page.locator('#cp-campaign summary').click();
  ok(await page.locator('.corporate-offer').count()===4&&await page.locator('.cp-return').count()===4,`${width}: four business objectives with visible partner value`);
+ if(width>=900)ok(await page.locator('#impact .cp-split').evaluate(e=>getComputedStyle(e).alignItems==='start'),`${width}: corporate impact columns top-aligned`);
+ ok(await page.locator('#impact .cp-toolkit h3').first().innerText()==='Master the Foundations of Athletic Performance',`${width}: broad corporate learning preview title`);
  ok(await page.locator('#impact .cp-toolkit .preview-tile').count()===6&&await page.locator('#impact .cp-toolkit .preview-weeks span').count()===4,`${width}: genuine public learning architecture and four-week plan`);
  ok(await page.locator('#impact .cp-toolkit').evaluate(e=>{const tile=e.querySelector('.preview-tile'),grid=e.querySelector('.preview-grid'),weeks=e.querySelector('.preview-weeks'),icon=tile.querySelector('svg'),label=tile.querySelector('strong'),desc=tile.querySelector('span');return getComputedStyle(grid).display==='grid'&&getComputedStyle(tile).display==='flex'&&getComputedStyle(tile).flexDirection==='column'&&getComputedStyle(weeks).display==='grid'&&getComputedStyle(weeks).gridTemplateColumns.split(' ').length===4&&getComputedStyle(tile).backgroundColor==='rgb(231, 238, 233)'&&icon.getBoundingClientRect().bottom<=label.getBoundingClientRect().top&&label.getBoundingClientRect().bottom<=desc.getBoundingClientRect().top&&e.scrollWidth<=e.clientWidth+1}),`${width}: shared catalogue styling, vertical icon/text hierarchy and four aligned week cards`);
  await page.locator('#impact .cp-toolkit > details > summary').click();ok(await page.locator('#impact .cp-toolkit > details').evaluate(e=>e.open)&&await page.locator('#impact .cp-toolkit > details').innerText().then(s=>s.includes('Build controllable speed')),`${width}: actual catalogue lesson preview expands`);await page.locator('#impact .cp-toolkit > details > summary').click();
@@ -529,7 +557,7 @@ const {chromium}=require('playwright');
   }else{
   ok(await proof.locator('.knowledge-grid li').count()===6&&await proof.locator('.knowledge-grid svg[aria-hidden=true]').count()===6,`${width}: six illustrated knowledge pillars ${route}`);
   ok(await proof.locator('#knowledge-title').innerText()==='International exposure.\nLocal application.',`${width}: approved knowledge headline ${route}`);
-  ok(await proof.evaluate(e=>e===e.parentElement.querySelector(':scope > section')),`${width}: knowledge proof appears first on coaching and development routes ${route}`);
+  ok(await proof.evaluate(e=>Boolean(e.parentElement.querySelector('.pa-hero').compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)),`${width}: consumer outcomes precede founder proof ${route}`);
   ok(await proof.evaluate(e=>{const items=[...e.querySelectorAll('.knowledge-grid li')];return getComputedStyle(e.querySelector('.knowledge-grid')).gridTemplateColumns.split(' ').length===2&&items.every(i=>i.scrollWidth<=i.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: illustrated knowledge grid fits ${route}`);
   const catalogueLink=proof.locator('.knowledge-cta');const target=await catalogueLink.getAttribute('href');
   ok(target.startsWith('#')&&await page.locator(target).count()===1,`${width}: knowledge CTA points to catalogue ${route}`);
