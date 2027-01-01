@@ -1,6 +1,6 @@
 // Read-only, QA-only API. No toolkit material is sent before the identity gate.
 const allowedOrigins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
-export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22}){
+export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1}){
  return async request=>{
   const origin=request.headers.get('origin')||'';
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -19,7 +19,7 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
    if(!await verify(token))return reply(403,{error:'QA Preview access required.'});
    let body;try{body=await request.json()}catch{return reply(400,{error:'Invalid request.'})}
    if(body?.action==='eligibility')return reply(200,{eligible:true,version:'2.1.0'});
-   if(body?.action&&!['catalogue','draft_catalogue','triple_jump_candidate','long_jump_candidate'].includes(body.action))return reply(400,{error:'Unsupported action.'});
+   if(body?.action&&!['catalogue','draft_catalogue','triple_jump_candidate','long_jump_candidate','plyometrics_candidate'].includes(body.action))return reply(400,{error:'Unsupported action.'});
    const role=body?.role;
    if(role!=='coach'&&role!=='athlete')return reply(400,{error:'Unsupported scenario.'});
    if(body?.action==='triple_jump_candidate'){
@@ -33,6 +33,12 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
     const event=await loadLongJumpV22(role);
     if(event?.id!=='LJ'||event.role!==role||event.ljVersion!=='2.2.0')return reply(503,{error:'Long Jump candidate unavailable.'});
     return reply(200,{role,version:event.learningGuidesVersion||'2.2.0',event,draftPreview:true});
+   }
+   if(body?.action==='plyometrics_candidate'){
+    if(typeof loadPlyometricsV1!=='function')return reply(503,{error:'Plyometrics candidate unavailable.'});
+    const event=await loadPlyometricsV1(role);
+    if(event?.id!=='PLYO'||event.role!==role||event.plyoVersion!=='1.0.0')return reply(503,{error:'Plyometrics candidate unavailable.'});
+    return reply(200,{role,version:'1.0.0',event,draftPreview:true});
    }
    const selected=events[role];
    if(!Array.isArray(selected)||selected.length!==5)return reply(503,{error:'Preview unavailable.'});
@@ -61,8 +67,15 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
      preview=preview.map(event=>event.id==='LJ'?lj:event);
     }catch{ljCandidateUnavailable=true;}
    }
+   let plyoCandidateUnavailable=false;
+   if(body?.action==='draft_catalogue'&&typeof loadPlyometricsV1==='function'){
+    try{const plyo=await loadPlyometricsV1(role);
+     if(plyo?.id!=='PLYO'||plyo.role!==role||plyo.plyoVersion!=='1.0.0')throw Error();
+     preview=preview.map(event=>event.id==='PLYO'?plyo:event);
+    }catch{plyoCandidateUnavailable=true;}
+   }
    const projected=phasePhotos?preview.map(event=>event.id==='TJ'&&event.tjVersion!=='2.2.0'?{...event,phasePhotos}:event):preview;
-   return reply(200,{role,version:'2.1.0',events:projected,...(body?.action==='draft_catalogue'?{draftPreview:true,...(tjCandidateUnavailable?{tjCandidateUnavailable:true}:{}),...(ljCandidateUnavailable?{ljCandidateUnavailable:true}:{})}:{})});
+   return reply(200,{role,version:'2.1.0',events:projected,...(body?.action==='draft_catalogue'?{draftPreview:true,...(tjCandidateUnavailable?{tjCandidateUnavailable:true}:{}),...(ljCandidateUnavailable?{ljCandidateUnavailable:true}:{}),...(plyoCandidateUnavailable?{plyoCandidateUnavailable:true}:{})}:{})});
   }catch{return reply(503,{error:'Preview unavailable.'})}
  };
 }
