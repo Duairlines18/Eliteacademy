@@ -107,7 +107,7 @@ function media(title,asset){
  }
  function v22Exercise(e,code){const d=e.plyo||e.lj||e.tj,x=d.exerciseLibrary[code];if(!x){const pending=d.provisionalDemonstrations?.[code];return pending?`<details class="hub-card tj-exercise lj-provisional" data-provisional-code="${esc(code)}"><summary><strong>${esc(pending.name)}</strong><small>Provisional technical demonstration · not an active exercise</small></summary>${p(pending.purpose)}${note(pending.mediaStatus)}</details>`:"";}return `<details class="hub-card tj-exercise" data-exercise-code="${esc(code)}"><summary><strong>${esc(x.name)}</strong><small>${esc(x.kind==="triple-jump"?"Triple jump drill":x.kind==="long-jump"?"Long jump drill":"Supporting / transfer exercise")} · ${esc(x.purpose)}</small></summary>${p(x.description)}${p(x.cue)}${x.guardrail?p(x.guardrail):""}${v22Media(x.media?{...x.media,id:code}:{id:code},x.name+" demonstration")}</details>`;}
  function learningGuides(e,...lessons){
-  if(!["2.2.1","1.0.0"].includes(e.learningGuidesVersion)||!e.learningGuides)return "";
+  if(!["2.2.1","1.0.0","2.2.2","2.2.7","1.0.2"].includes(e.learningGuidesVersion)||!e.learningGuides)return "";
   const ids=[...new Set(lessons.flatMap(x=>x?.learningGuideIds||[]))];
   return ids.map(id=>{
    const g=e.learningGuides[id];if(!g)return "";
@@ -209,10 +209,13 @@ function media(title,asset){
  app.querySelectorAll("[data-tj-phase]").forEach(b=>b.onclick=()=>{state.phase=Number(b.dataset.tjPhase);app.querySelectorAll("[data-tj-phase]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));document.getElementById("tj-phase-panel").innerHTML=phasePanel(e)});
  const form=document.getElementById("tj-review");if(form){const f=form.elements;f.phase.value=state.review.phase||"Approach";f.observation.value=state.review.observation||"";f.next.value=state.review.next||"";const options=()=>{const xs=cues(find(e,f.phase.value));f.cue.replaceChildren(new Option("Choose a cue",""),...xs.map(x=>new Option(x,x)),new Option("Discuss with coach","Discuss with coach"));f.cue.value=state.review.cue||"";};const draw=()=>{state.review={phase:f.phase.value,observation:f.observation.value,cue:f.cue.value,next:f.next.value};document.getElementById("tj-review-summary").innerHTML=`<strong>Next-session summary</strong>${focus("Phase",state.review.phase)}${focus("Observation",state.review.observation||"Not selected")}${focus("Priority",state.review.cue||"Not selected")}${focus("Next session",state.review.next||"Not selected")}`};options();form.oninput=ev=>{if(ev.target===f.phase){state.review.cue="";options();}draw()};draw();}
  }
- return {screen,bind,reset,weeks};
+ return {screen,bind,reset,weeks,learningGuides};
 }
 const flagship=createFlagship();
+const isRefinedSprint=e=>Boolean(e?.sprint&&((e.id==="100"&&e.refinedVersion==="2.2.7")||(e.id==="200"&&e.refinedVersion==="1.0.2")));
+const isSprintCandidate=e=>e?.sprintVersion==="2.2.5"||isRefinedSprint(e);
 function sprintScreen(e,pg,id){
+ if(isRefinedSprint(e))return refinedSprintScreen(e,pg,id);
  const d=e.sprint,card=(title,body)=>'<section class="hub-card"><h3>'+esc(title)+'</h3>'+body+'</section>';
  const tabs=(xs,active,prefix)=>'<div class="tj-phase-tabs">'+xs.map(x=>'<button class="hub-button" data-go="'+prefix+esc(x.id)+'" aria-pressed="'+(x.id===active)+'">'+esc(x.title)+'</button>').join('')+'</div>';
  const exercises=xs=>xs.map(c=>{const x=d.exerciseLibrary[c];return card(x.name,x.media.watchUrl?'<a class="hub-button" target="_blank" rel="noopener noreferrer" href="'+esc(x.media.watchUrl)+'">Watch demonstration</a>':p("Demonstration pending."));}).join('');
@@ -222,6 +225,38 @@ function sprintScreen(e,pg,id){
  if(pg==="resource"){const x=e.paths.find(y=>y.id===id);return x?card(x.title,p(x.practice)+h("Review",x.measure)+exercises(x.exercises)):p("Resource unavailable.");}
  if(pg==="competition")return Object.entries(d.competition).map(([k,v])=>card(k,list(v))).join('');
  if(pg==="plan"){const i=Number(id)||0,w=e.weeks[i]||e.weeks[0];return tabs(e.weeks.map((x,k)=>({id:String(k),title:"Week "+x.week})),String(i),"plan:")+card("Week "+w.week,p(w.focus))+p("Educational progression; assigned training stays separate.");}
+ if(pg==="reflect")return card("Reflect",list(d.reflect.prompts)+list(d.reflect.metrics)+p(d.reflect.decisionRule)+p("Preview only; no feedback saved."));
+ return p("Section unavailable.");
+}
+// Use the existing Horizontal Jumps expandable guide renderer, not a separate component.
+function refinedSprintScreen(e,pg,id){
+ const d=e.sprint,card=(title,body)=>'<section class="hub-card"><h3>'+esc(title)+'</h3>'+body+'</section>';
+ const tabs=(xs,active,prefix,label)=>'<div class="tj-phase-tabs" aria-label="'+esc(label)+'">'+xs.map(x=>'<button type="button" class="hub-button" data-go="'+esc(prefix+x.id)+'" aria-pressed="'+(x.id===active)+'">'+esc(x.title)+'</button>').join('')+'</div>';
+ const guides=(...lessons)=>flagship.learningGuides(e,...lessons);
+ const exercises=xs=>xs.map(c=>{const x=d.exerciseLibrary[c];return x?card(x.name,x.media.watchUrl?'<a class="hub-button" target="_blank" rel="noopener noreferrer" href="'+esc(x.media.watchUrl)+'">Watch demonstration</a>':p("Demonstration pending.")):"";}).join('');
+ const chosen=(x,t)=>({learningGuideIds:(x.learningGuideIds||[]).filter(k=>k!==(t.id==="block"?"SPR-SH-02":"SPR-SH-01"))});
+ if(pg==="understand"){
+  const [phase,start]=String(id||"start").split("~"),i=Math.max(0,d.phases.findIndex(y=>y.id===phase)),x=d.phases[i],t=d.starts.find(y=>y.id===start)||d.starts[0];
+  const startPanel=x.id==="start"?tabs(d.starts,t.id,"understand:start~","Starting technique")+card(t.title,p(t.label)+p(t.equipment)+list(t.setup)+list(t.execution)+list(t.observe)+p(t.note)+p(d.startRules)+p(d.startSafety)):"";
+  return '<h3 class="tj-screen-title" tabindex="-1">Essential mechanics · '+(i+1)+' of '+d.phases.length+'</h3>'+tabs(d.phases,x.id,"understand:","Race phases")+card(x.title,p(x.range)+p(x.objective)+list(x.cues)+p(x.remember)+startPanel+guides(x.id==="start"?chosen(x,t):x)+details("Advanced technical guidance",p(x.advanced)+p(x.glossary)+list(x.look))+exercises(x.exercises))+'<div class="tj-v22-nav">'+(i?btn("Previous phase","understand:"+d.phases[i-1].id):'<button type="button" class="hub-button" disabled>Previous phase</button>')+(i<d.phases.length-1?btn("Next phase","understand:"+d.phases[i+1].id,"primary"):btn("Continue to Visualise","visualise","primary"))+'</div>';
+ }
+ if(pg==="visualise"){
+  const v=d.visual.lessons.find(x=>x.id===id)||d.visual.lessons[0];
+  let extra="";
+  if(e.id==="100"&&v.id==="visual-1"&&d.visual.startComparison)extra=p(d.visual.startComparison.note)+list(d.visual.startComparison.frames)+list(d.visual.startComparison.techniques);
+  if(v.id==="visual-4")extra+=d.visual.analogies.filter(a=>a.name==="Airplane Principle").map(a=>p(a.explanation)+p(a.cue)).join("");
+  if(v.id==="visual-7")extra+=p(d.visual.studyStatus);
+  return '<h3 class="tj-screen-title" tabindex="-1">Visualise</h3>'+tabs(d.visual.lessons,v.id,"visualise:","Visual lessons")+card(v.title,extra+guides(v))+btn("Continue to Apply","apply","primary");
+ }
+ if(pg==="apply")return '<h3 class="tj-screen-title" tabindex="-1">Exercises with purpose</h3><div class="tj-paths">'+e.paths.map(x=>btn(x.title,"resource:"+x.id)).join('')+'</div>'+p("Your coach controls training dosage.");
+ if(pg==="resource"){
+  const [path,start]=String(id||"").split("~"),x=e.paths.find(y=>y.id===path);
+  if(!x)return p("Resource unavailable.");
+  const t=d.starts.find(y=>y.id===start)||d.starts[0],isStart=x.learningGuideIds.includes("SPR-SH-01")&&x.learningGuideIds.includes("SPR-SH-02");
+  return card(x.title,p(x.practice)+(isStart?tabs(d.starts,t.id,"resource:"+x.id+"~","Starting technique"):"")+guides(isStart?chosen(x,t):x)+h("Development check",x.measure)+exercises(x.exercises))+btn("All development pathways","apply");
+ }
+ if(pg==="competition")return Object.entries(d.competition).map(([k,v])=>card(k,list(v))).join('');
+ if(pg==="plan"){const i=Number(id)||0,w=e.weeks[i]||e.weeks[0];return tabs(e.weeks.map((x,k)=>({id:String(k),title:"Week "+x.week})),String(i),"plan:","Development weeks")+card("Week "+w.week,p(w.focus))+p("Educational progression; assigned training stays separate.");}
  if(pg==="reflect")return card("Reflect",list(d.reflect.prompts)+list(d.reflect.metrics)+p(d.reflect.decisionRule)+p("Preview only; no feedback saved."));
  return p("Section unavailable.");
 }
@@ -241,8 +276,8 @@ function plyoScreen(e,pg){
 }
 function render(){
  const e=current(),pg=route.page;if(!e&&pg!=="catalogue"){route={event:"",page:"catalogue",resource:""};return render()}
- app.classList.toggle("tj-flagship",e?.id==="TJ"||e?.ljVersion==="2.2.0"||e?.plyoVersion==="1.0.0");
- app.classList.toggle("tj-v22",e?.tjVersion==="2.2.0"||e?.ljVersion==="2.2.0"||e?.plyoVersion==="1.0.0");
+ app.classList.toggle("tj-flagship",e?.id==="TJ"||e?.ljVersion==="2.2.0"||e?.plyoVersion==="1.0.0"||isRefinedSprint(e));
+ app.classList.toggle("tj-v22",e?.tjVersion==="2.2.0"||e?.ljVersion==="2.2.0"||e?.plyoVersion==="1.0.0"||isRefinedSprint(e));
  const header=`<div class="qa-top"><div><div class="eyebrow">FOUNDER QA · ${e?.id==="TJ"?(e.tjVersion==="2.2.0"?("TRIPLE JUMP · v"+(e.learningGuidesVersion||"2.2.0")+" CANDIDATE"):"TRIPLE JUMP · LEGACY"):e?.ljVersion==="2.2.0"?("LONG JUMP · v"+(e.learningGuidesVersion||"2.2.0")+" CANDIDATE"):e?.plyoVersion==="1.0.0"?"PLYOMETRICS · v1.0.0 CANDIDATE":"V2.1.0"}</div><h1>Specialist Toolkits</h1></div><button id="qa-signout" class="hub-button">Sign out</button></div><div class="role-toggle" aria-label="Preview role">${["coach","athlete"].map(r=>`<button type="button" data-role="${r}" aria-pressed="${role===r}">${r==="coach"?"Coach":"Athlete"} Preview</button>`).join("")}</div>`;
  let content="";
  if(pg==="catalogue"){content=`<p>Choose an event. Preview education without modifying an athlete or programme.</p><div class="tiles">${data.map(x=>`<button class="hub-card tile" data-event="${esc(x.id)}"><strong>${esc(names[x.id])}</strong><small>${esc(x.title)}</small><span aria-hidden="true">›</span></button>`).join("")}</div>`}
@@ -263,7 +298,7 @@ function render(){
   if(pg==="reflect"&&!e.founderLayoutSample)content+='<a target="_parent" href="/#/hub/feedback">Open athlete check-in</a>';
  }else if(!assigned&&e.id==="800"&&e.frameworkOnly===true){
   content+=pg==="event"?'<p class="fineprint">Framework only · coaching content not yet approved. Not assignable or published.</p><div class="tiles learning-grid">'+compactMenu(e)+'</div>'+developmentPlan(e):pg==="plan"?previewPlanScreen(e,route.resource):h(routeLabels[pg]||"Develop","Awaiting Coach Du’s approved education, illustrations and demonstrations.");
- }else if(e.sprintVersion==="2.2.5")content+=pg==="event"?'<p class="event-cue">'+esc(e.cue)+'</p><div class="tiles learning-grid">'+compactMenu(e)+'</div>'+developmentPlan(e):sprintScreen(e,pg,route.resource);
+ }else if(isSprintCandidate(e))content+=pg==="event"?'<p class="event-cue">'+esc(e.cue)+'</p><div class="tiles learning-grid">'+compactMenu(e)+'</div>'+developmentPlan(e):sprintScreen(e,pg,route.resource);
  else if(e.plyoVersion==="1.0.0")content+=pg==="event"?'<p class="event-cue">'+esc(e.cue)+'</p><div class="tiles learning-grid">'+compactMenu(e)+'</div>'+developmentPlan(e)+p("Educational candidate · existing training stays separate."):flagship.screen(e,pg,route.resource);
  else if(e.id==="PLYO")content+=pg==="event"?'<p class="event-cue">'+esc(e.cue)+'</p><div class="tiles learning-grid">'+compactMenu(e)+'</div>'+(previewPlanSlots(e)?developmentPlan(e):""):pg==="plan"&&previewPlanSlots(e)?previewPlanScreen(e,route.resource):plyoScreen(e,pg);
  else if(pg==="event")content+=`<p class="event-cue">${esc(e.id==="TJ"&&e.tjVersion!=="2.2.0"?"Run through. Stay active. Connect.":e.cue)}</p>${e.id==="TJ"?"":illustration(e.id)}<div class="tiles learning-grid">${compactMenu(e)}</div>${developmentPlan(e)}<p class="fineprint">Follow your assigned training programme.</p>`;
@@ -278,7 +313,7 @@ function render(){
  else if(pg==="plan"){const i=route.resource===""?0:Number(route.resource),w=e.weeks[i]||e.weeks[0];content+=`<h3>Four weeks · progressive learning</h3><p class="fineprint">Education companion · your assigned training stays separate.</p><div class="week-tabs">${e.weeks.map((x,k)=>`<button data-go="plan:${k}" aria-pressed="${k===i}">W${k+1}</button>`).join("")}</div><section class="hub-card"><div class="eyebrow">WEEK ${i+1}</div><h3>${esc(w.title)}</h3>${w.resources.map((r,k)=>`<button type="button" class="resource-tile" data-go="resource:${esc(r.pathwayId)}"><span class="step-number">${k+1}</span><span><strong>${esc(r.title)}</strong><small>${esc(r.cue||r.application)}</small></span><b aria-hidden="true">›</b></button>`).join("")}</section><p class="fineprint">Choose a resource to see the teaching cues and exercises.</p>`}
  }
  app.innerHTML=(assigned?'':header)+content;
- if(assigned && e.sprintVersion!=='2.2.5' && pg==='understand' && e.id!=='TJ' && e.ljVersion!=='2.2.0' && e.id!=='PLYO' && e.id!=='ATHLETIC_PERFORMANCE'){
+ if(assigned && !isSprintCandidate(e) && pg==='understand' && e.id!=='TJ' && e.ljVersion!=='2.2.0' && e.id!=='PLYO' && e.id!=='ATHLETIC_PERFORMANCE'){
    app.insertAdjacentHTML('beforeend',details('Advanced technical guidance',e.modules.map(m=>h(m.name,m.science||m.athlete||m.goal)).join(''))+h('Video lesson · 30–45 seconds','Specialist footage in preparation.'));
  }
  if(!assigned)document.getElementById("qa-signout").onclick=async()=>{++generation;data=[];await sb.auth.signOut();login("Signed out.")};
