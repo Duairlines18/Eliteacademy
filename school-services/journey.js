@@ -145,7 +145,7 @@
  const publicCatalogue=/^\/(?:school-services(?:\/|$)|private-athlete-development(?:\/|$)|corporate-partners(?:\/|$))/.test(location.pathname);
  if(!home&&!publicCatalogue)return;
  if(publicCatalogue)document.body.classList.add('du-cinematic-public');
- const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=1.1';document.head.append(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=2.0';document.head.append(css);
  if(!home)return;
- const script=document.createElement('script');script.src='/assets/cinematic/dimension.js?v=1.1';script.defer=true;document.head.append(script);
+ const script=document.createElement('script');script.src='/assets/cinematic/dimension.js?v=2.0';script.defer=true;document.head.append(script);
 })();
