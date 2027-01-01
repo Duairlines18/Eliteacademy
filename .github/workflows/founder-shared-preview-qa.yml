@@ -21,3 +21,11 @@ jobs:
       - run: node hub-delivery/founder-shared-preview.browser.cjs
       - run: node hub-delivery/founder-centre.browser.cjs
       - run: node hub-delivery/founder-toolkit-editor.browser.cjs
+      - name: Verify commercial storefronts across mobile and desktop
+        run: node school-services/catalogue-visual.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commercial-storefront-visuals
+          path: qa-output/commercial-storefront/
+          if-no-files-found: ignore
