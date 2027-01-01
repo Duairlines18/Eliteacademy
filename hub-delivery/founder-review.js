@@ -98,6 +98,59 @@
         }
         copy.append(controls,message,lessonHost);candidate.append(copy);content.append(candidate);
       }
+      if(typeof requestToolkit==='function'){
+        const id=revision;
+        const candidate=node('section');candidate.className='founder-library';candidate.dataset.sprintCandidate='true';
+        const copy=node('div');copy.append(node('small','FOUNDER-ONLY · PRODUCT ACCEPTANCE'),node('strong','Master the Art of the 100m · V2.2.5'),node('span','Review the approved education and existing exercise video links. No customer publication or assignment changes.'));
+        const controls=node('div'),message=node('p');message.setAttribute('role','status');
+        const lessonHost=node('div');lessonHost.className='ph-hub';lessonHost.dataset.founderToolkitTheme='true';
+        const launches=[];
+        for(const editionRole of ['coach','athlete']){
+          const launch=button(editionRole==='coach'?'Review coach edition':'Review athlete edition',async()=>{
+            if(!alive(id))return;launches.forEach(b=>b.disabled=true);message.textContent='Loading authorised candidate…';
+            try{
+              const response=await requestToolkit({action:'sprint_candidate',role:editionRole});
+              if(!alive(id))return;
+              const event=response?.event;
+              if(response?.draftPreview!==true||response.version!=='2.2.5'||response.role!==editionRole||event?.role!==editionRole||event.id!=='100'||event.sprintVersion!=='2.2.5')throw Error();
+              if(!root.DuPerformanceHub?.openAssignedLesson)throw Error();
+              root.DuPerformanceHub.openAssignedLesson(lessonHost,event,editionRole,6,launch);
+              message.textContent='Founder only · V2.2.5 candidate · existing customer publications unchanged.';
+            }catch{if(alive(id))message.textContent='Candidate unavailable. Published programmes remain unchanged.';}
+            finally{if(alive(id))launches.forEach(b=>b.disabled=false);}
+          });
+          launch.className='hub-button';launches.push(launch);controls.append(launch);
+        }
+        copy.append(controls,message,lessonHost);candidate.append(copy);content.append(candidate);
+      }
+      // Separate private acceptance cards; existing customer editions and legacy QA launchers are unchanged.
+      if(typeof requestToolkit==='function'){
+        const id=revision;
+        for(const [eventId,title,version] of [['100','Master the Art of the 100m','2.2.7'],['200','Master the Art of the 200m','1.0.2'],['LJ','Master the Art of Long Jump','2.2.2'],['TJ','Master the Art of Triple Jump','2.2.2']]){
+          const candidate=node('section');candidate.className='founder-library';candidate.dataset.refinedCandidate=eventId;
+          const copy=node('div');copy.append(node('small','FOUNDER-ONLY · REFINED EDUCATION'),node('strong',title+' · V'+version),node('span','Refined expandable educational guides. Existing customer publications unchanged.'));
+          const controls=node('div'),message=node('p');message.setAttribute('role','status');
+          const lessonHost=node('div');lessonHost.className='ph-hub';lessonHost.dataset.founderToolkitTheme='true';
+          const launches=[];
+          for(const editionRole of ['coach','athlete']){
+            const launch=button(editionRole==='coach'?'Review coach edition':'Review athlete edition',async()=>{
+              if(!alive(id))return;launches.forEach(b=>b.disabled=true);message.textContent='Loading authorised candidate…';
+              try{
+                const response=await requestToolkit({action:'refined_candidate',event:eventId,role:editionRole});
+                if(!alive(id))return;
+                const event=response?.event;
+                if(response?.draftPreview!==true||response.version!==version||response.role!==editionRole||event?.role!==editionRole||event.id!==eventId||event.refinedVersion!==version||event.learningGuidesVersion!==version)throw Error();
+                if(!root.DuPerformanceHub?.openAssignedLesson)throw Error();
+                root.DuPerformanceHub.openAssignedLesson(lessonHost,event,editionRole,6,launch);
+                message.textContent='Founder only · V'+version+' · existing customer publications unchanged.';
+              }catch{if(alive(id))message.textContent='Candidate unavailable. Published programmes remain unchanged.';}
+              finally{if(alive(id))launches.forEach(b=>b.disabled=false);}
+            });
+            launch.className='hub-button';launches.push(launch);controls.append(launch);
+          }
+          copy.append(controls,message,lessonHost);candidate.append(copy);content.append(candidate);
+        }
+      }
       const studio=node('a');studio.className='founder-library founder-studio';studio.href='/hub/specialist-toolkits/editor/';
       const studioCopy=node('div');studioCopy.append(node('small','FOUNDER-ONLY · DRAFT WORKSPACE'),node('strong','Toolkit Draft Studio'),node('span','Refine educational text, preview both editions and save a new private version.'));
       studio.append(studioCopy,node('span','↗'));content.append(studio);

@@ -2,6 +2,9 @@
 // do not commit either file to GitHub. This function never queries or mutates real programmes.
 import {createClient} from 'npm:@supabase/supabase-js@2.95.0';
 import postgres from 'npm:postgres@3.4.7';
+import {readRefinedDesign,projectRefinedSprint} from './refined-candidates.mjs';
+import {readSprintV225} from './sprint-v225-loader.mjs';
+import {projectSprintV225} from './sprint-v225-projection.mjs';
 import {makeQaApi} from './api-handler.mjs';
 import {projectTripleJumpV22} from './tj-v22-projection.mjs';
 import {projectLongJumpV22} from './lj-v22-projection.mjs';
@@ -48,10 +51,10 @@ Deno.serve(async request=>{
  // Read-only exact version, pinned to the founder-approved design fingerprint.
  // The prototype and historical diagnostic/simulator fields are never queried
  // by the customer-facing projection. Reuse the existing authorised photographs.
- const loadTripleJumpV22=async(role:string)=>{
+ const loadTripleJumpV22=async(role:string,refined=false)=>{
   if(!sql||!['coach','athlete'].includes(role))throw Error('Preview unavailable');
   return sql.begin('read only',async tx=>{
-   const designs=await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='triple-jump-cloud-matrix' and version='2.2.1' and md5((content->'approvedDesign')::text)='8bccc939763ab8fdb847639983c2eeda'`;
+   const designs=refined?[{design:await readRefinedDesign(tx,'TJ',role)}]:await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='triple-jump-cloud-matrix' and version='2.2.1' and md5((content->'approvedDesign')::text)='8bccc939763ab8fdb847639983c2eeda'`;
    const editions=await tx`select athlete_content,coach_content from public.hub_toolkit_editions where event_key='TJ' and version='saints-existing-catalogue-2.1.0' and published_at<=now()`;
    const exercises=await tx`select code,name,active,video_id from public.exercises where active=true and code in ('ACC04','PLY01','PLY02','PLY05','PLY17','POST01','RUN01','SPR01','SPR02','TJ01','TJ02','TJ03','TJ04','TJ05','TJ06')`;
    if(designs.length!==1||editions.length!==1)throw Error('Preview unavailable');
@@ -59,12 +62,12 @@ Deno.serve(async request=>{
   });
  };
  // Same restricted identity gate and read-only, version-pinned design projection.
- const loadLongJumpV22=async(role:string)=>{
+ const loadLongJumpV22=async(role:string,refined=false)=>{
   if(!sql||!['coach','athlete'].includes(role))throw Error('Preview unavailable');
   // Deployment-only optional registry; no private assets or credentials in GitHub.
   const mediaConfig=privateConfig as {longJumpMedia?:Record<string,unknown>,longJumpPhasePhotos?:Record<string,unknown>};
   return sql.begin('read only',async tx=>{
-   const designs=await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='long-jump-cloud-matrix' and version='2.2.1' and md5((content->'approvedDesign')::text)='2019c1ecae537b19bbee2f1a1353c1fc'`;
+   const designs=refined?[{design:await readRefinedDesign(tx,'LJ',role)}]:await tx`select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='long-jump-cloud-matrix' and version='2.2.1' and md5((content->'approvedDesign')::text)='2019c1ecae537b19bbee2f1a1353c1fc'`;
    const editions=await tx`select athlete_content,coach_content from public.hub_toolkit_editions where event_key='LJ' and version='saints-existing-catalogue-2.1.0' and published_at<=now()`;
    const exercises=await tx`select code,name,active,video_id from public.exercises where active=true and code in ('LJ01','ACC04','PLY01','PLY02','PLY05','RUN01','SPR01','POST01')`;
    if(designs.length!==1||editions.length!==1)throw Error('Preview unavailable');
@@ -72,5 +75,19 @@ Deno.serve(async request=>{
   });
  };
  const loadPlyometricsV1=(role:string)=>loadApprovedPlyometricsV1(sql,role,(privateConfig as {plyometricsMedia?:Record<string,unknown>}).plyometricsMedia||{});
- return makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1})(request);
+ const loadSprintV225=async(role:string)=>{const {design,exercises}=await readSprintV225(sql,role);return projectSprintV225(design,exercises,role);};
+ const loadRefinedCandidate=async(id:string,role:string)=>{
+  if(!sql||!['coach','athlete'].includes(role))throw Error('Preview unavailable');
+  if(id==='TJ'||id==='LJ'){
+   const event=await (id==='TJ'?loadTripleJumpV22(role,true):loadLongJumpV22(role,true));
+   return {...event,learningGuidesVersion:'2.2.2',refinedVersion:'2.2.2'};
+  }
+  if(!['100','200'].includes(id))throw Error('Preview unavailable');
+  return sql.begin('read only',async tx=>{
+   const design=await readRefinedDesign(tx,id,role);
+   const exercises=await tx`select id::text,code,name,active,video_id,video_url from public.exercises where active=true and code in ('ACC01','ACC02','ACC05','SPR01','SPR02','SPR03','SPR04','SPR05','PLY03','PLY07')`;
+   return projectRefinedSprint(design,exercises,role,id);
+  });
+ };
+ return makeQaApi({loadRefinedCandidate,loadSprintV225,verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1})(request);
 });
