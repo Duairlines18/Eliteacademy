@@ -221,9 +221,26 @@ const {chromium}=require('playwright');
  }
  await page.goto(base);
  await page.locator('#audience-pathways a[href="/private-athlete-development/"]').click();
- ok(await page.locator('h1').innerText()==='Talent deserves direction.',`${width}: dedicated parent and athlete catalogue`);
+ ok(await page.locator('h1').innerText()==='Build the athlete. Elevate their game.',`${width}: dedicated parent and athlete catalogue`);
+ const family=page.locator('#family-experience');
+ ok(await family.locator('[data-pa-sport]').count()===7&&await family.locator('[data-pa-role]').count()===2,`${width}: seven sports and two family views`);
+ for(const [sport,exercise] of [['soccer','Wall March'],['basketball','A-March'],['football','Wall March'],['track','A-March'],['rugby','Wall March'],['foundations','90/90 Hip Rotation'],['volleyball','Glute Bridge']]){
+  await family.locator('[data-pa-sport="'+sport+'"]').click();
+  ok(await family.locator('#pa-move').innerText()===exercise,`${width}: sport-specific example ${sport}`);
+ }
+ await family.locator('[data-pa-role="athlete"]').click();
+ ok(await family.locator('#pa-role-label').innerText()==='PRIVATE PERFORMANCE HUB',`${width}: athlete view`);
+ await family.locator('[data-pa-day="1"]').click();
+ await family.locator('[data-pa-mode="quick"]').click();
+ ok(await family.locator('#pa-move').innerText()==='Broad Jump + Stick'&&await family.locator('#pa-mode-label').innerText()==='QUICK VIEW PREVIEW',`${width}: day and view selection`);
+ await family.locator('#pa-checkin summary').click();
+ await family.locator('.pa-check-options button').first().click();
+ ok(await family.locator('#pa-check-response').innerText().then(t=>t.includes('Nothing is saved or sent')),`${width}: local-only check-in`);
+ await family.locator('#pa-progress summary').click();
+ ok(await family.locator('#pa-metrics span').count()===3&&await family.locator('#pa-progress').innerText().then(t=>t.includes('No real athlete results')),`${width}: illustrative progress without actual records`);
+ ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: family demo fits viewport`);
  const athleteCatalogue=page.locator('#customer-catalogue');
- ok(await athleteCatalogue.locator('details').count()===2&&await athleteCatalogue.locator('details > summary strong').allTextContents().then(a=>a.join('|')==='Athlete Development Toolkits|Exclusive Private Development'),`${width}: two approved athlete development options`);
+ ok(await athleteCatalogue.locator('details').count()===2&&await athleteCatalogue.locator('details > summary strong').allTextContents().then(a=>a.join('|')==='Guided Athletic Development|Personalised Performance Development'),`${width}: two approved athlete development options`);
  ok(await athleteCatalogue.locator('details[open]').count()===0,`${width}: athlete catalogue initially compact`);
  await page.locator('#athlete-option-1 > summary').click();
  ok(await page.locator('#athlete-option-1 .athlete-feature-grid').evaluateAll(grids=>grids.length===3&&grids.every(g=>g.querySelectorAll('li').length===4&&getComputedStyle(g).gridTemplateColumns.split(' ').length===2)),`${width}: eight illustrated development areas and four learning benefits`);
@@ -529,7 +546,7 @@ const {chromium}=require('playwright');
   }else{
   ok(await proof.locator('.knowledge-grid li').count()===6&&await proof.locator('.knowledge-grid svg[aria-hidden=true]').count()===6,`${width}: six illustrated knowledge pillars ${route}`);
   ok(await proof.locator('#knowledge-title').innerText()==='International exposure.\nLocal application.',`${width}: approved knowledge headline ${route}`);
-  ok(await proof.evaluate(e=>e===e.parentElement.querySelector(':scope > section')),`${width}: knowledge proof appears first on coaching and development routes ${route}`);
+  ok(await proof.evaluate(e=>Boolean(e.parentElement.querySelector('.pa-hero').compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)),`${width}: consumer outcomes precede founder proof ${route}`);
   ok(await proof.evaluate(e=>{const items=[...e.querySelectorAll('.knowledge-grid li')];return getComputedStyle(e.querySelector('.knowledge-grid')).gridTemplateColumns.split(' ').length===2&&items.every(i=>i.scrollWidth<=i.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth+1}),`${width}: illustrated knowledge grid fits ${route}`);
   const catalogueLink=proof.locator('.knowledge-cta');const target=await catalogueLink.getAttribute('href');
   ok(target.startsWith('#')&&await page.locator(target).count()===1,`${width}: knowledge CTA points to catalogue ${route}`);
