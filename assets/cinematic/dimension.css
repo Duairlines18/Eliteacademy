@@ -1,0 +1,87 @@
+/* DU Airlines Cinematic Dimension V1 — public surfaces only; existing tokens intact. */
+#home-view #credentials,
+#home-view #du-airlines-story-intro,
+#home-view #audience-pathways,
+#home-view #performance-hub,
+#home-view .commercial-editorial,
+#home-view footer{
+ background-image:radial-gradient(ellipse at 85% 8%,rgba(220,195,140,.075),transparent 45%),radial-gradient(ellipse at 0% 85%,rgba(8,28,20,.32),transparent 68%);
+}
+#home-view #du-airlines-story-intro{
+ position:relative;isolation:isolate;
+ background-image:radial-gradient(ellipse at 100% 20%,rgba(99,139,104,.22),transparent 53%),radial-gradient(ellipse at 0% 80%,rgba(8,28,20,.38),transparent 73%);
+}
+#home-view #du-airlines-story-intro>.wrap{position:relative;z-index:1}
+#home-view .du-cinematic-flight{position:absolute;inset:0 0 auto auto;width:min(68%,650px);height:100%;max-height:310px;overflow:hidden;pointer-events:none;z-index:0;opacity:.62}
+#home-view .du-cinematic-flight svg{width:100%;height:100%;display:block}
+#home-view .du-flight-mark{transform-origin:72% 48%;transform-box:view-box;transform:perspective(600px) rotateY(var(--du-ry,0deg)) rotateX(var(--du-rx,0deg));transition:transform .4s ease-out}
+#home-view .premium-hero .hero-title{text-shadow:0 3px 24px rgba(5,21,14,.52)}
+#home-view .premium-hero .hero-inner{filter:drop-shadow(0 8px 20px rgba(5,21,14,.18))}
+#home-view #audience-pathways .audience-cards>a{
+ background-image:linear-gradient(130deg,rgba(220,195,140,.075),transparent 42%,rgba(6,23,15,.16));
+ box-shadow:inset 0 1px 0 rgba(220,195,140,.13),0 7px 17px -12px rgba(3,17,10,.85);
+ transition:box-shadow .22s ease,transform .22s ease,border-color .22s ease;
+}
+#home-view #audience-pathways .audience-cards>a:focus-visible{box-shadow:0 0 0 2px var(--gold-soft),0 8px 22px -12px #0a1c14}
+#home-view #performance-hub{background-image:radial-gradient(ellipse at 85% 15%,rgba(109,145,108,.2),transparent 55%),linear-gradient(155deg,transparent 30%,rgba(8,29,20,.26))}
+#home-view .premium-role-panel{background-image:linear-gradient(135deg,rgba(220,195,140,.07),transparent 45%,rgba(8,29,20,.2));box-shadow:0 14px 30px -22px #0a1c14}
+#home-view .du-cinematic-hub{margin:1rem 0 .8rem;position:relative;isolation:isolate;max-width:600px;margin-inline:auto;overflow:hidden;aspect-ratio:2.65/1;perspective:850px;background:radial-gradient(ellipse at 50% 70%,rgba(220,195,140,.12),transparent 55%);border-radius:10px}
+#home-view .du-cinematic-hub svg{display:block;width:100%;height:100%;transform:rotateX(var(--du-rx,0deg)) rotateY(var(--du-ry,0deg));transition:transform .35s ease-out;transform-origin:50% 50%}
+#home-view .du-cinematic-hub-caption{margin:0 auto 1.1rem;font-size:.73rem;line-height:1.45;color:var(--sage);text-align:center}
+#home-view .du-story-intro-photos img,#home-view .story-card{box-shadow:0 12px 24px -18px #081d14,inset 0 1px 0 rgba(220,195,140,.1)}
+#home-view .commercial-final .btn,#home-view .hero-actions .btn-primary{box-shadow:0 8px 22px -14px rgba(220,195,140,.7)}
+body.speaking-page{background-image:radial-gradient(ellipse at 88% 0%,rgba(220,195,140,.09),transparent 36rem),radial-gradient(ellipse at 0% 30%,rgba(8,28,20,.33),transparent 65rem)}
+body.speaking-page .speaker-hero-copy h1{text-shadow:0 4px 18px rgba(8,28,20,.28)}
+body.speaking-page .speaker-portrait img,body.speaking-page .speaker-photo img{box-shadow:0 0 0 1px rgba(220,195,140,.24),0 14px 36px -16px rgba(5,21,14,.75)}
+body.speaking-page .speaker-proof{background-image:linear-gradient(90deg,transparent,rgba(220,195,140,.055),transparent)}
+body.speaking-page .speaker-talks .leadership-theme,body.speaking-page .sp-corporate-outcomes>div{background-image:linear-gradient(135deg,rgba(220,195,140,.06),transparent 60%);box-shadow:0 9px 18px -15px #0a1c14}
+body.speaking-page #customer-catalogue{box-shadow:0 18px 38px -26px #0a1c14}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #home-view #audience-pathways .audience-cards>a:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(220,195,140,.22),0 12px 26px -15px #0a1c14;border-color:rgba(220,195,140,.55)!important}
+}
+@media(max-width:600px){
+ #home-view .du-cinematic-flight{width:75%;opacity:.40;max-height:230px}
+ #home-view .du-cinematic-hub{aspect-ratio:2.3/1}
+}
+@media(prefers-reduced-motion:reduce){
+ #home-view .du-flight-mark,#home-view .du-cinematic-hub svg,#home-view #audience-pathways .audience-cards>a{transform:none!important;transition:none!important}
+}
+
+/* Fluid public desktop canvas: expand the layout, not the reading measure.
+   Keep phones/tablets and all authenticated routes on their existing rules. */
+@media(min-width:1200px){
+ #home-view{
+   --maxw:clamp(1120px,90vw,1880px);
+   --pad:clamp(32px,3.15vw,76px);
+ }
+ #home-view > :is(header,section,footer) > .wrap,
+ #home-view .premium-hero .hero-inner>.wrap{width:100%;max-width:var(--maxw)}
+ #home-view #audience-pathways .audience-cards{max-width:none!important;width:100%}
+ #home-view #audience-pathways .audience-cards>a{min-height:clamp(76px,5.5vw,110px)!important;padding:clamp(16px,1.4vw,26px)!important}
+ #home-view #audience-pathways .audience-cards>a>span:first-of-type{max-width:none}
+ #home-view #audience-pathways .audience-cards>a>span:last-child{margin-left:auto}
+ #home-view .du-cinematic-hub{max-width:clamp(600px,54vw,960px)}
+ #home-view .du-cinematic-flight{width:min(61%,920px);max-height:360px}
+ #home-view .premium-hero h1.hero-title{font-size:clamp(3.25rem,4vw,5.4rem)!important;max-width:min(46%,16ch)!important}
+ #home-view .premium-hero .hero-sub{max-width:min(46%,62ch)!important;font-size:clamp(1rem,1.18vw,1.25rem)}
+ #home-view :is(#du-airlines-story-intro,#audience-pathways,#performance-hub,.commercial-editorial) .head{font-size:clamp(2.2rem,3vw,3.65rem)}
+ #home-view .du-story-intro-disclosure>summary .head{max-width:24ch}
+ #home-view .du-story-intro-photos img{max-height:560px;object-fit:cover}
+ body.du-cinematic-public{
+   --du-public-width:clamp(1120px,90vw,1880px);
+   --pad:clamp(32px,3.15vw,76px);
+ }
+ body.du-cinematic-public > main,
+ body.du-cinematic-public > header nav,
+ body.du-cinematic-public > footer{max-width:var(--du-public-width)}
+ body.du-cinematic-public > main > section{min-width:0}
+ body.du-cinematic-public .speaker-hero-body{gap:clamp(24px,3vw,54px)}
+ body.du-cinematic-public .speaker-hero-copy h1{font-size:clamp(2.8rem,3.7vw,4.8rem)}
+ body.du-cinematic-public .speaker-hero-copy .lead{max-width:60ch}
+}
+@media(min-width:1600px){
+ #home-view .premium-hero .hero-media{min-height:clamp(660px,76svh,1000px)!important}
+ #home-view .premium-hero .hero-inner{width:100%}
+ #home-view .premium-role-panel{gap:clamp(2rem,4vw,4rem)}
+ #home-view .premium-cred strong{font-size:clamp(2.5rem,2.8vw,3.3rem)}
+}

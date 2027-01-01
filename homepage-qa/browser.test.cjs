@@ -32,6 +32,13 @@ const {chromium}=require('playwright');
  await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');
  ok(await page.locator('#home-view').evaluate(e=>getComputedStyle(e).opacity==='1'),`${width}: homepage fully visible after route transition`);
  ok(await page.locator('#home-view').isVisible(),`${width}: homepage visible`);
+ await page.locator('#home-view .du-cinematic-flight').waitFor({state:'attached'});
+ await page.waitForFunction(()=>Array.from(document.styleSheets).some(s=>s.href?.includes('/assets/cinematic/dimension.css')));
+ ok(await page.locator('#home-view .du-cinematic-flight').count()===1,`${width}: one decorative flight path`);
+ ok(await page.locator('#home-view .du-cinematic-hub').count()===1,`${width}: one illustrative Hub visual`);
+ ok(!(await page.locator('#home-view .du-cinematic-hub').isVisible()),`${width}: Hub visual respects closed disclosure`);
+ ok(await page.locator('#home-view .du-flight-mark').evaluate(e=>getComputedStyle(e).transform==='none'),`${width}: reduced motion disables decorative tilt`);
+
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no horizontal overflow`);
  ok(await page.locator('#home-view > #performance-hub').count()===1,`${width}: Hub section inside homepage`);
  ok(await page.locator('#home-view .commercial-services,#home-view .commercial-service').count()===0,`${width}: no duplicate specialist services`);
@@ -81,6 +88,8 @@ const {chromium}=require('playwright');
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await page.locator('.premium-hero').screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'hero-'+width+'.png')});}
 
  await page.locator('#performance-hub details > summary').click();
+ ok(await page.locator('#home-view .du-cinematic-hub').isVisible(),`${width}: Hub artwork appears on disclosure`);
+ ok(await page.locator('#home-view .du-cinematic-hub').getAttribute('aria-hidden')==='true',`${width}: decorative art excluded from accessibility tree`);
  const roleRows=await page.locator('[data-premium-role]').evaluateAll(items=>items.map(e=>Math.round(e.getBoundingClientRect().top)));
  ok(new Set(roleRows).size===(width<=480?2:1),`${width}: Hub roles use approved responsive grid`);
  ok(await page.locator('[data-premium-role]').count()===4,`${width}: four public role tabs`);
@@ -528,6 +537,44 @@ const {chromium}=require('playwright');
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){for(const [name,route] of Object.entries({schools:'/school-services/',headmasters:'/school-services/headmasters/',directors:'/school-services/directors/',coaches:'/school-services/coaches/',parents:'/private-athlete-development/',corporate:'/corporate-partners/',licences:'/school-services/licences/','legacy-coach':'/school-services/independent/',toolkits:'/school-services/toolkits/',guided:'/school-services/guided/',partnerships:'/school-services/partnerships/',demo:'/school-services/demo/',request:'/school-services/request/?plan=school-a&programme=mobility&role=School%20coach','director-expanded':'/school-services/directors/#digital-toolkits','headmaster-expanded':'/school-services/headmasters/#masterclass-engagement',booking:'/school-booking/?theme=The%20Final%20Jump#leadership-address','booking-headmaster':'/school-booking/?role=School%20leader&engagement=performance-masterclass&theme=Leadership%20and%20accountability#f','booking-director':'/school-booking/?role=Sports%20director&engagement=technical-clinic&theme=Horizontal%20jumps#f'})){await page.goto(base+route);ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}: ${name} fits viewport`);ok(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(32, 71, 53)'&&getComputedStyle(document.body).color==='rgb(243, 239, 228)'&&getComputedStyle(document.body).fontFamily.includes('Inter')&&getComputedStyle(document.querySelector('h1')).fontFamily.includes('Playfair Display')),`${width}: ${name} matches original homepage design tokens`);await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,name+'-'+width+'.png'),fullPage:true});}}
  console.log(`${width}px viewport checks passed`);
  }
- console.log(`Homepage browser QA passed: ${checks} assertions across five viewport widths.`);
+
+ // Targeted cross-resolution visual matrix; leave the full functional suite above unchanged.
+ const desktopContext=await browser.newContext({reducedMotion:'reduce',deviceScaleFactor:1});
+ const desktop=await desktopContext.newPage();
+ const responsiveRoutes=['/','/school-services/headmasters/','/school-services/directors/','/school-services/coaches/','/private-athlete-development/','/corporate-partners/','/school-services/','/school-services/toolkits/','/school-services/toolkits/jumps/','/school-services/licences/','/school-services/guided/','/school-services/demo/','/school-services/partnerships/','/school-booking/','/enquire/','/my-journey/'];
+ try{
+ for(const [width,height] of [[360,800],[768,1024],[1024,768],[1280,720],[1536,864],[1920,1080],[2560,1440],[3440,1440]]){
+  await desktop.setViewportSize({width,height});
+  for(const route of responsiveRoutes){
+   await desktop.goto(base+route,{waitUntil:'load'});
+   if(route==='/'||route.startsWith('/school-services/')||['/private-athlete-development/','/corporate-partners/'].includes(route)){
+    await desktop.waitForFunction(()=>Array.from(document.styleSheets).some(s=>s.href?.includes('/assets/cinematic/dimension.css')));
+   }
+   if(route==='/')await desktop.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');
+   const dimensions=await desktop.evaluate(()=>{
+    const home=document.querySelector('#home-view'),isHome=home&&home.checkVisibility();
+    const primary=isHome?home.querySelector('#audience-pathways>.wrap'):document.querySelector('main');
+    const h=document.querySelector(isHome?'#home-view h1':'main h1, header h1');
+    return {page:document.documentElement.scrollWidth,viewport:innerWidth,primary:primary?.getBoundingClientRect().width||0,heading:!!h&&h.getBoundingClientRect().width>0&&h.scrollWidth<=h.clientWidth+2,wide:!!isHome||document.body.classList.contains('du-cinematic-public'),hero:isHome?home.querySelector('.premium-hero').getBoundingClientRect().width:0};
+   });
+   ok(dimensions.page<=width+1,width+': no horizontal overflow '+route);
+   ok(dimensions.heading,width+': visible contained title '+route);
+   if(width>=1200&&dimensions.wide)ok(dimensions.primary>=Math.min(width*.82,1850)-2&&dimensions.primary<=width,width+': fluid desktop canvas '+route+' ('+dimensions.primary+')');
+   if(route==='/'){
+    ok(Math.abs(dimensions.hero-width)<=2,width+': full-bleed hero');
+    const service=await desktop.locator('#audience-pathways .audience-cards').evaluate(e=>({w:e.getBoundingClientRect().width,parent:e.parentElement.clientWidth-parseFloat(getComputedStyle(e.parentElement).paddingLeft)-parseFloat(getComputedStyle(e.parentElement).paddingRight)}));
+    if(width>=1200)ok(service.w>=service.parent-2,width+': service cards use entire editorial canvas');
+    await desktop.locator('#performance-hub details > summary').click();
+    ok(await desktop.locator('.du-cinematic-hub').isVisible(),width+': illustrative Hub opens');
+   }
+   if(process.env.HOMEPAGE_SCREENSHOT_DIR&&[1280,1920,2560,3440].includes(width)&&['/','/school-services/headmasters/','/school-services/directors/','/corporate-partners/'].includes(route)){
+    await desktop.evaluate(()=>document.fonts.ready);
+    await desktop.screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'responsive-'+(route==='/'?'home':route.split('/').filter(Boolean).at(-1))+'-'+width+'.png'),fullPage:true});
+   }
+  }
+ }
+ }finally{await desktopContext.close();}
+ console.log('Homepage browser and responsive matrix QA passed: '+checks+' assertions.');
+
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
