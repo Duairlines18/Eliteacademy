@@ -407,6 +407,8 @@ const {chromium}=require('playwright');
  if(width===390){const stale=await context.newPage();await stale.route('**/school-services/commercial.css*',r=>r.abort());await stale.goto(base+'/school-services/toolkits/jumps/');ok(await stale.locator('.catalogue-preview .preview-grid').evaluate(e=>getComputedStyle(e).display==='grid'&&getComputedStyle(e).gridTemplateColumns.split(' ').length===2),'learning tiles retain compact grid without commercial stylesheet');await stale.close();}
  await page.goto(base+'/school-services/toolkits/mobility/');
  await page.locator('a[href*="plan=school-a"][href*="programme=mobility"]').first().click();
+ await page.waitForURL(u=>u.pathname==='/school-services/request/'&&u.searchParams.get('plan')==='school-a'&&u.searchParams.getAll('programme').includes('mobility'));
+ await page.waitForFunction(()=>document.querySelector('#plan')?.value==='school-a'&&document.querySelector('input[name="programme"][value="mobility"]')?.checked===true);
  ok(await page.locator('#plan').inputValue()==='school-a'&&await page.locator('input[name="programme"][value="mobility"]').isChecked(),`${width}: standalone mobility preselection`);
  await page.goto(base+'/school-services/toolkits/jumps/');
  await page.locator('.compact-disclosure > summary').click();
