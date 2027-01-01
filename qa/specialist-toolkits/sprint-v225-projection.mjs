@@ -27,5 +27,10 @@ export function projectSprintV225(d,rows,role){
  if(starts.map(s=>s.id).join(',')!=='block,no-block'||starts.some(s=>s.label!=='Four-point crouch start'))fail();
  const paths=arr(d.pathways).map(p=>({...pick(p,['id','phase','title','measure','practice']),exercises:refs(p.exercises)}));
  if(paths.length!==7)fail();
- return {id:'100',role,sprintVersion:'2.2.5',title:str(d.title),cue:str(d.tagline),navigation:[['understand','Understand'],['visualise','Visualise'],['apply','Apply'],['competition','Competition'],['plan','Develop'],['reflect','Reflect']],learningGuides:guides,paths,sprint:{phases,starts,exerciseLibrary,startRules:str(d.startTechniques.rules),startSafety:str(d.startTechniques.safety)}};
+ const visual={topics:texts(d.visual.topics),analogies:arr(d.visual.analogies).map(a=>pick(a,['cue','name','explanation'])),startComparison:{...pick(d.visual.startComparison,['title','note']),frames:texts(d.visual.startComparison.frames),techniques:texts(d.visual.startComparison.techniques)},studyStatus:'Race data and media pending independent verification'};
+ const competition=Object.fromEntries(['before','during','after'].map(k=>[k,texts(d.competition[k])]));
+ const weeks=arr(d.weeks).map((w,i)=>{if(w.week!==i+1)fail();return {week:w.week,focus:str(w.focus)};});
+ if(weeks.length!==4)fail();
+ const reflect={prompts:texts(d.reflect[role]),metrics:texts(d.reflect.metrics),decisionRule:str(d.reflect.decisionRule)};
+ return {id:'100',role,sprintVersion:'2.2.5',title:str(d.title),cue:str(d.tagline),navigation:[['understand','Understand'],['visualise','Visualise'],['apply','Apply'],['competition','Competition'],['plan','Develop'],['reflect','Reflect']],learningGuides:guides,paths,weeks,sprint:{visual,competition,reflect,phases,starts,exerciseLibrary,startRules:str(d.startTechniques.rules),startSafety:str(d.startTechniques.safety)}};
 }
