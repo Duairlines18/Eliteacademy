@@ -72,6 +72,31 @@
       const library=node('a');library.className='founder-library';library.href='/hub/specialist-toolkits/';
       const copy=node('div');copy.append(node('small','RESTRICTED FOUNDER PREVIEW'),node('strong','Digital Coaching Toolkits'),node('span','Review athlete and coach editions, draft material and published coaching education.'));
       library.append(copy,node('span','↗'));content.append(libraryTitle,library);
+      // Standalone product acceptance, never contingent on a published school assignment.
+      if(typeof requestToolkit==='function'){
+        const id=revision;
+        const candidate=node('section');candidate.className='founder-library';candidate.dataset.plyoCandidate='true';
+        const copy=node('div');copy.append(node('small','FOUNDER-ONLY · PRODUCT ACCEPTANCE'),node('strong','Plyometrics & Explosive Power · V1.0'),node('span','Review the approved education and existing exercise video links. No customer publication or assignment changes.'));
+        const controls=node('div'),message=node('p');message.setAttribute('role','status');
+        const lessonHost=node('div');lessonHost.dataset.founderToolkitTheme='true';
+        const launches=[];
+        for(const editionRole of ['coach','athlete']){
+          const launch=button(editionRole==='coach'?'Review coach edition':'Review athlete edition',async()=>{
+            if(!alive(id))return;launches.forEach(b=>b.disabled=true);message.textContent='Loading authorised candidate…';
+            try{
+              const response=await requestToolkit({action:'plyometrics_candidate',role:editionRole});
+              if(!alive(id))return;
+              const event=response?.event;
+              if(response?.draftPreview!==true||response.version!=='1.0.0'||response.role!==editionRole||event?.role!==editionRole||event.id!=='PLYO'||event.plyoVersion!=='1.0.0')throw Error();
+              root.DuPerformanceHub.openAssignedLesson(lessonHost,event,editionRole,6,launch);
+              message.textContent='Founder only · V1.0 candidate · existing customer publications unchanged.';
+            }catch{if(alive(id))message.textContent='Candidate unavailable. Published programmes remain unchanged.';}
+            finally{if(alive(id))launches.forEach(b=>b.disabled=false);}
+          });
+          launch.className='hub-button';launches.push(launch);controls.append(launch);
+        }
+        copy.append(controls,message,lessonHost);candidate.append(copy);content.append(candidate);
+      }
       const studio=node('a');studio.className='founder-library founder-studio';studio.href='/hub/specialist-toolkits/editor/';
       const studioCopy=node('div');studioCopy.append(node('small','FOUNDER-ONLY · DRAFT WORKSPACE'),node('strong','Toolkit Draft Studio'),node('span','Refine educational text, preview both editions and save a new private version.'));
       studio.append(studioCopy,node('span','↗'));content.append(studio);
