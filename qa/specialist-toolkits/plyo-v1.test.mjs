@@ -33,9 +33,11 @@ test('restricted candidate gate runs before content read, validates role, return
 });
 
 test('exact deployable SQL stays syntactically intact and version pinned',()=>{
- const source=readFileSync(new URL('./edge-entry.ts',import.meta.url),'utf8');
- const block=source.slice(source.indexOf(' const loadPlyometricsV1'));
- const queries=[...block.matchAll(/await tx`([^`]+)`/g)].map(m=>m[1]);
+ const entry=readFileSync(new URL('./edge-entry.ts',import.meta.url),'utf8');
+ assert.match(entry,/import \{loadPlyometricsV1 as loadApprovedPlyometricsV1\} from '.\/plyo-v1-loader\.mjs'/);
+ assert.match(entry,/const loadPlyometricsV1=\(role:string\)=>loadApprovedPlyometricsV1\(sql,role,/);
+ const source=readFileSync(new URL('./plyo-v1-loader.mjs',import.meta.url),'utf8');
+ const queries=[...source.matchAll(/await tx`([^`]+)`/g)].map(m=>m[1]);
  assert.equal(queries.length,2);
  assert.equal(queries[0],"select content->'approvedDesign' as design from product_lab_private.toolkit_versions where toolkit_key='plyometrics-explosive-power' and version='1.0.0' and md5((content->'approvedDesign')::text)='2419a69e8c2691d3fc72ae538101d740'");
  assert.equal(queries[1],"select id::text,code,name,active,video_id,video_url from public.exercises where active=true and (code in ('LJ01','TJ05','WU01','WU03','WU05','ANK01','POST01') or code ~ '^PLY(0[1-9]|1[0-9]|2[0-8])$')");
