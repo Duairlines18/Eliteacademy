@@ -32,7 +32,9 @@ try{
    assert.equal(await frame.locator('.hj-guide-points li>span').first().evaluate(el=>getComputedStyle(el).color),'rgb(22, 62, 45)');
    await shot(role);
    await page.getByRole('button',{name:'Close lesson'}).click();
+   await page.locator('.ph-lesson').waitFor({state:'detached'});
    assert.equal(await page.locator('.ph-lesson').count(),0);
+   assert.equal(await card.getByRole('button',{name:'Review '+role+' edition'}).evaluate(el=>el===document.activeElement),true);
   }
   assert.deepEqual(await page.evaluate(()=>window.calls),[{action:'founder-list'},{action:'plyometrics_candidate',role:'coach'},{action:'plyometrics_candidate',role:'athlete'}]);
   await page.evaluate(()=>window.mode='bad-role');
