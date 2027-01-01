@@ -26,5 +26,25 @@
    motion.addEventListener?.('change',clear);
  }
  tilt(story,flight,7);tilt(visual,visual,9);
- // Touch remains natural scrolling. The physical layers and metallic mark are visible without motion.
+ // On touch, natural scrolling gently changes perspective only while the artwork is in view.
+ const coarse=matchMedia('(pointer:coarse)');
+ let scrollFrame=0;
+ function scrollDepth(){
+   scrollFrame=0;
+   for(const [target,element,limit] of [[story,flight,5],[visual,visual,6]]){
+     if(motion.matches||!coarse.matches){reset(element);continue}
+     const r=target.getBoundingClientRect();
+     if(!r.height||r.bottom<=0||r.top>=innerHeight)continue;
+     const p=Math.max(-1,Math.min(1,(r.top+r.height/2-innerHeight/2)/(innerHeight/2)));
+     element.style.setProperty('--du-rx',(p*limit).toFixed(2)+'deg');
+     element.style.setProperty('--du-ry',(p*limit*.7).toFixed(2)+'deg');
+   }
+ }
+ function scheduleDepth(){if(coarse.matches&&!motion.matches&&!scrollFrame)scrollFrame=requestAnimationFrame(scrollDepth)}
+ window.addEventListener('scroll',scheduleDepth,{passive:true});
+ window.addEventListener('resize',scheduleDepth,{passive:true});
+ hub.addEventListener('toggle',scheduleDepth);
+ motion.addEventListener?.('change',()=>{if(motion.matches){cancelAnimationFrame(scrollFrame);scrollFrame=0;reset(flight);reset(visual)}else scheduleDepth()});
+ coarse.addEventListener?.('change',()=>{reset(flight);reset(visual);scheduleDepth()});
+ scheduleDepth();
 })();
