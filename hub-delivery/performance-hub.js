@@ -318,7 +318,8 @@
         try{
           const child=currentFrame.contentWindow,doc=currentFrame.contentDocument;
           if(doc?.body?.hasAttribute('data-assigned-toolkit')&&typeof child?.renderAssignedLesson==='function'){
-            if(host.dataset.coachLayout==='saints'||host.dataset.athleteLayout==='saints'){
+            if(host.dataset.founderToolkitTheme==='true')doc.body.dataset.founderToolkit='';
+            else if(host.dataset.coachLayout==='saints'||host.dataset.athleteLayout==='saints'){
               const shell=host.closest('[data-school-theme]');
               doc.body.dataset.schoolTheme=shell?.dataset.schoolTheme||'saints';
               if(shell?.dataset.schoolTheme==='institution'){
@@ -337,7 +338,7 @@
       }
       currentFrame.addEventListener('load',ready);
       currentFrame.addEventListener('error',()=>failure(id),{once:true});
-      currentFrame.src='/hub/specialist-toolkits/assigned.html?v=20261231-plyo-v1'+(reload?'&retry='+id:'');
+      currentFrame.src='/hub/specialist-toolkits/assigned.html?v=20270101-plyo-review'+(reload?'&retry='+id:'');
       timer=setInterval(ready,120);
     }
     dialog.addEventListener('close',()=>{closed=true;stop();dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
