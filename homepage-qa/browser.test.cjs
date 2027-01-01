@@ -32,6 +32,13 @@ const {chromium}=require('playwright');
  await page.waitForFunction(()=>!document.body.classList.contains('route-transitioning')&&getComputedStyle(document.getElementById('home-view')).opacity==='1');
  ok(await page.locator('#home-view').evaluate(e=>getComputedStyle(e).opacity==='1'),`${width}: homepage fully visible after route transition`);
  ok(await page.locator('#home-view').isVisible(),`${width}: homepage visible`);
+ await page.locator('#home-view .du-cinematic-flight').waitFor({state:'attached'});
+ await page.waitForFunction(()=>Array.from(document.styleSheets).some(s=>s.href?.includes('/assets/cinematic/dimension.css')));
+ ok(await page.locator('#home-view .du-cinematic-flight').count()===1,`${width}: one decorative flight path`);
+ ok(await page.locator('#home-view .du-cinematic-hub').count()===1,`${width}: one illustrative Hub visual`);
+ ok(!(await page.locator('#home-view .du-cinematic-hub').isVisible()),`${width}: Hub visual respects closed disclosure`);
+ ok(await page.locator('#home-view .du-flight-mark').evaluate(e=>getComputedStyle(e).transform==='none'),`${width}: reduced motion disables decorative tilt`);
+
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no horizontal overflow`);
  ok(await page.locator('#home-view > #performance-hub').count()===1,`${width}: Hub section inside homepage`);
  ok(await page.locator('#home-view .commercial-services,#home-view .commercial-service').count()===0,`${width}: no duplicate specialist services`);
@@ -81,6 +88,8 @@ const {chromium}=require('playwright');
  if(process.env.HOMEPAGE_SCREENSHOT_DIR){await page.evaluate(()=>document.fonts.ready);await page.locator('.premium-hero').screenshot({path:path.join(process.env.HOMEPAGE_SCREENSHOT_DIR,'hero-'+width+'.png')});}
 
  await page.locator('#performance-hub details > summary').click();
+ ok(await page.locator('#home-view .du-cinematic-hub').isVisible(),`${width}: Hub artwork appears on disclosure`);
+ ok(await page.locator('#home-view .du-cinematic-hub').getAttribute('aria-hidden')==='true',`${width}: decorative art excluded from accessibility tree`);
  const roleRows=await page.locator('[data-premium-role]').evaluateAll(items=>items.map(e=>Math.round(e.getBoundingClientRect().top)));
  ok(new Set(roleRows).size===(width<=480?2:1),`${width}: Hub roles use approved responsive grid`);
  ok(await page.locator('[data-premium-role]').count()===4,`${width}: four public role tabs`);

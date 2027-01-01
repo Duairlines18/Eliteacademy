@@ -138,3 +138,12 @@
  const form=document.querySelector('#enquiry'),summary=document.querySelector('#selected-package');if(form&&summary){const plan=form.querySelector('#plan');const refresh=()=>{summary.hidden=!plan.value;document.querySelector('#selected-package-name').textContent=plan.selectedOptions[0]?.textContent||'';document.querySelector('#selected-package-areas').textContent=[...form.querySelectorAll('[name=programme]:checked')].map(c=>c.closest('label').textContent.trim()).join(' · ')};form.addEventListener('change',refresh);refresh()}
  bindBack(crumb?.querySelector('a'));bindBack(crumb?.querySelector('.catalogue-return'),true);
 })();
+
+/* Cinematic public presentation only. No route, account or enquiry logic. */
+(()=>{
+ const home=location.pathname==='/'||location.pathname==='/index.html';
+ if(!home&&!document.body.classList.contains('speaking-page'))return;
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=1';document.head.append(css);
+ if(!home)return;
+ const script=document.createElement('script');script.src='/assets/cinematic/dimension.js?v=1';script.defer=true;document.head.append(script);
+})();
