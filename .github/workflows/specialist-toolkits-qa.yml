@@ -42,6 +42,7 @@ jobs:
           node qa/specialist-toolkits/browser.test.mjs
           node qa/specialist-toolkits/horizontal-v221.browser.mjs
           node qa/specialist-toolkits/plyo-v1.browser.mjs
+          node qa/specialist-toolkits/sprint-v225.browser.mjs
           node qa/specialist-toolkits/plyo-founder-review.browser.mjs
           node qa/founder-parent-400m-preview.browser.mjs
       - uses: actions/upload-artifact@v4
