@@ -57,7 +57,7 @@
  function save(link){
    const root=publicRoot();if(!root||root.hidden||!root.contains(link)&&!(link.closest('header')&&!home))return;
    const anchors=[...root.querySelectorAll('a[href]')],rect=link.getBoundingClientRect();
-   writeState({duPublicView:{url:relative(current()),y:scrollY,expanded:[...root.querySelectorAll('details')].map(d=>d.open),anchor:{id:link.id||null,index:anchors.indexOf(link),href:link.getAttribute('href'),top:rect.top}}});
+   writeState({duPublicView:{url:relative(current()),y:scrollY,expanded:[...root.querySelectorAll('details')].map(d=>d.open),hubRole:home?root.querySelector('[data-premium-role][aria-selected=true]')?.dataset.premiumRole:null,hubTile:home?[...root.querySelectorAll('.du-hub-preview-tile')].findIndex(t=>t.getAttribute('aria-pressed')==='true'):-1,anchor:{id:link.id||null,index:anchors.indexOf(link),href:link.getAttribute('href'),top:rect.top}}});
  }
  document.addEventListener('click',event=>{
    const link=event.target.closest?.('a[href]');
@@ -66,13 +66,19 @@
    if(!publicPath(from)||!publicPath(to)||documentKey(to)===documentKey(from)||!root||root.hidden)return;
    save(link);
    const anchorId=link.id||link.closest('details[id]')?.id;
-   const fallback=anchorId?documentKey(from)+'#'+encodeURIComponent(anchorId):relative(from);
+   const fallback=home&&link.closest('#premium-role-panel')?documentKey(from)+'#premium-role-panel':anchorId?documentKey(from)+'#'+encodeURIComponent(anchorId):relative(from);
    try{sessionStorage.setItem(key,JSON.stringify({from:relative(from),fromDocument:documentKey(from),fallback,to:relative(to),at:Date.now()}));}catch{}
  });
  function restore(){
    const saved=readState().duPublicView,root=publicRoot();
    if(!saved||saved.url!==relative(current())||!root||root.hidden||(!persisted&&navType()!=='back_forward')||!publicPath(current()))return false;
    [...root.querySelectorAll('details')].forEach((d,i)=>{if(i<saved.expanded.length)d.open=Boolean(saved.expanded[i]);});
+   if(home&&saved.hubRole){
+     const role=[...root.querySelectorAll('[data-premium-role]')].find(t=>t.dataset.premiumRole===saved.hubRole);
+     if(role&&role.getAttribute('aria-selected')!=='true')role.click();
+     const tile=root.querySelectorAll('.du-hub-preview-tile')[saved.hubTile];
+     if(tile&&tile.getAttribute('aria-pressed')!=='true')tile.click();
+   }
    const anchor=saved.anchor?.id?document.getElementById(saved.anchor.id):root.querySelectorAll('a[href]')[saved.anchor?.index];
    const target=anchor&&anchor.getAttribute('href')===saved.anchor.href&&anchor.getClientRects().length?scrollY+anchor.getBoundingClientRect().top-saved.anchor.top:saved.y;
    window.scrollTo({top:Math.max(0,target),behavior:'instant'});return true;
@@ -147,9 +153,9 @@
  if(!home&&!publicCatalogue&&!story)return;
  if(publicCatalogue)document.body.classList.add('du-cinematic-public');
  if(story)document.body.classList.add('du-story-cinematic');
- const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=2.7';document.head.append(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/cinematic/dimension.css?v=2.8';document.head.append(css);
  if(story)return;
- const honours=document.createElement('script');honours.src='/assets/cinematic/honours.js?v=1.3';honours.defer=true;document.head.append(honours);
+ const honours=document.createElement('script');honours.src='/assets/cinematic/honours.js?v=1.4';honours.defer=true;document.head.append(honours);
  if(!home)return;
- const script=document.createElement('script');script.src='/assets/cinematic/dimension.js?v=2.4';script.defer=true;document.head.append(script);
+ const script=document.createElement('script');script.src='/assets/cinematic/dimension.js?v=2.5';script.defer=true;document.head.append(script);
 })();
