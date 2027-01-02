@@ -2,7 +2,7 @@
 // do not commit either file to GitHub. This function never queries or mutates real programmes.
 import {createClient} from 'npm:@supabase/supabase-js@2.95.0';
 import postgres from 'npm:postgres@3.4.7';
-import {readSprintV225} from './sprint-v225-loader.mjs';
+import {readSprintV225,readSprintV227} from './sprint-v225-loader.mjs';
 import {projectSprintV225} from './sprint-v225-projection.mjs';
 import {makeQaApi} from './api-handler.mjs';
 import {projectTripleJumpV22} from './tj-v22-projection.mjs';
@@ -75,6 +75,7 @@ Deno.serve(async request=>{
  };
  const loadPlyometricsV1=(role:string)=>loadApprovedPlyometricsV1(sql,role,(privateConfig as {plyometricsMedia?:Record<string,unknown>}).plyometricsMedia||{});
  const loadSprintV225=async(role:string)=>{const {design,exercises}=await readSprintV225(sql,role);return projectSprintV225(design,exercises,role);};
+ const loadSprintV227=async(role:string)=>{const {design,exercises}=await readSprintV227(sql,role);return projectSprintV225(design,exercises,role,'2.2.7');};
  // Read only a fixed, fingerprinted projection after founder verification; never return raw research or HTML.
  const loadPerformanceTools=async()=>{
   if(!sql)throw Error('Preview unavailable');
@@ -82,5 +83,5 @@ Deno.serve(async request=>{
   if(rows.length!==1||rows[0].payload?.version!=='1.5.0')throw Error('Preview unavailable');
   return rows[0].payload;
  };
- return makeQaApi({loadSprintV225,verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1,loadPerformanceTools})(request);
+ return makeQaApi({loadSprintV225,loadSprintV227,verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1,loadPerformanceTools})(request);
 });

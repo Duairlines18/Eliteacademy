@@ -101,7 +101,7 @@
       if(typeof requestToolkit==='function'){
         const id=revision;
         const candidate=node('section');candidate.className='founder-library';candidate.dataset.sprintCandidate='true';
-        const copy=node('div');copy.append(node('small','FOUNDER-ONLY · PRODUCT ACCEPTANCE'),node('strong','Master the Art of the 100m · V2.2.5'),node('span','Review the approved education and existing exercise video links. No customer publication or assignment changes.'));
+        const copy=node('div');copy.append(node('small','FOUNDER-ONLY · PRODUCT ACCEPTANCE'),node('strong','Master the Art of the 100m · V2.2.7'),node('span','Review the approved education and existing exercise video links. No customer publication or assignment changes.'));
         const controls=node('div'),message=node('p');message.setAttribute('role','status');
         const lessonHost=node('div');lessonHost.className='ph-hub';lessonHost.dataset.founderToolkitTheme='true';
         const launches=[];
@@ -112,10 +112,10 @@
               const response=await requestToolkit({action:'sprint_candidate',role:editionRole});
               if(!alive(id))return;
               const event=response?.event;
-              if(response?.draftPreview!==true||response.version!=='2.2.5'||response.role!==editionRole||event?.role!==editionRole||event.id!=='100'||event.sprintVersion!=='2.2.5')throw Error();
+              if(response?.draftPreview!==true||!['2.2.5','2.2.7'].includes(response.version)||response.role!==editionRole||event?.role!==editionRole||event.id!=='100'||event.sprintVersion!==response.version)throw Error();
               if(!root.DuPerformanceHub?.openAssignedLesson)throw Error();
-              root.DuPerformanceHub.openAssignedLesson(lessonHost,event,editionRole,6,launch);
-              message.textContent='Founder only · V2.2.5 candidate · existing customer publications unchanged.';
+              root.DuPerformanceHub.openAssignedLesson(lessonHost,{...event,...(response.version==='2.2.7'&&response.performanceTools?.version==='1.5.0'?{founderPerformanceTools:response.performanceTools}:{})},editionRole,6,launch);
+              message.textContent='Founder only · V'+response.version+' candidate · existing customer publications unchanged.';
             }catch{if(alive(id))message.textContent='Candidate unavailable. Published programmes remain unchanged.';}
             finally{if(alive(id))launches.forEach(b=>b.disabled=false);}
           });
