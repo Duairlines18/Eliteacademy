@@ -55,7 +55,7 @@
  if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting},{threshold:.4}).observe(shell);
  else visible=true;
  let timer=0;
- function start(){if(timer)return;timer=setInterval(()=>{if(!shell.isConnected){stop();return}if(visible&&!document.hidden&&!reduced.matches&&!paused&&!hover&&!focused)move(1,true)},6000)}
+ function start(){if(timer)return;timer=setInterval(()=>{if(!shell.isConnected){stop();return}if(visible&&!document.hidden&&!reduced.matches&&!paused&&!hover&&!focused)move(1,true)},4000)}
  function stop(){clearInterval(timer);timer=0}
  start();window.addEventListener('pagehide',stop);window.addEventListener('pageshow',start);
  // The progressively enhanced ribbon has a different height from the static fallback.

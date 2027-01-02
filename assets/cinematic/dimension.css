@@ -260,3 +260,34 @@ body.du-story-cinematic .journey-overview{background-image:radial-gradient(ellip
 #home-view #performance-hub .du-hub-preview-tile[aria-pressed=true]{background-color:rgba(199,162,90,.14)}
 #home-view #performance-hub .du-hub-buyer-actions .btn-primary{background-image:linear-gradient(180deg,rgba(255,255,255,.22),transparent 40%,rgba(92,65,21,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 2px 0 #8d703c,0 7px 13px -6px rgba(5,21,13,.52)}
 @media(max-width:600px){#home-view #performance-hub::before{opacity:.36}}
+
+/* Public Hub: size the preview by its own container, not the viewport.
+   Keep all role copy and buyer actions in one readable vertical flow. */
+#home-view #performance-hub .premium-role-panel{
+ display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;justify-content:stretch;
+ gap:.65rem;width:100%;max-width:760px;margin-inline:auto;box-sizing:border-box;
+}
+#home-view #performance-hub .premium-role-tabs{max-width:760px;margin-inline:auto}
+#home-view #performance-hub .premium-role-panel>div{min-width:0;width:100%}
+#home-view #performance-hub .du-hub-screen{width:100%;max-width:100%;box-sizing:border-box;container-type:inline-size}
+#home-view #performance-hub .du-hub-screen-top{flex-wrap:wrap}
+#home-view #performance-hub .du-hub-screen-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#home-view #performance-hub .du-hub-preview-tile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px}
+#home-view #performance-hub .du-hub-preview-tile span{overflow-wrap:normal;word-break:normal;hyphens:none}
+#home-view #performance-hub .du-hub-preview-tile i{margin:0}
+#home-view #performance-hub .du-hub-buyer-actions{margin-top:0}
+#home-view #performance-hub #du-hub-buyer-link{color:#183a2b}
+#home-view #performance-hub .premium-role-panel>.du-hub-proof-note{margin:0;max-width:none}
+#home-view #performance-hub .premium-role-panel>.du-hub-member-link{width:100%;min-width:0;box-sizing:border-box}
+#home-view #performance-hub .premium-role-panel>.du-hub-member-link[hidden],#home-view #performance-hub .premium-role-panel>.du-hub-proof-note[hidden]{display:none}
+@container (min-width: 520px){#home-view #performance-hub .du-hub-screen-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (max-width: 265px){#home-view #performance-hub .du-hub-screen-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:340px){#home-view #performance-hub .du-hub-screen-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Narrow two-column previews: icon and chevron above a full-width label. */
+@container (max-width: 420px){
+ #home-view #performance-hub .du-hub-preview-tile{grid-template-columns:1fr auto;grid-template-rows:auto 1fr;gap:5px 6px;min-height:72px;align-items:start}
+ #home-view #performance-hub .du-hub-preview-tile svg{grid-area:1/1}
+ #home-view #performance-hub .du-hub-preview-tile span{grid-area:2/1/3/3;align-self:center}
+ #home-view #performance-hub .du-hub-preview-tile i{grid-area:1/2}
+}
