@@ -8,6 +8,16 @@ const {chromium}=require('playwright');
  const base=process.env.HOMEPAGE_BASE_URL||`http://127.0.0.1:${server.address().port}`;
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process']}: {})});
  let checks=0;const ok=(v,msg)=>{assert.ok(v,msg);checks++;};
+ const hubFits=async p=>p.locator('#premium-role-panel').evaluate(panel=>{
+   const grid=panel.querySelector('#du-hub-screen-grid'),screen=panel.querySelector('.du-hub-screen'),cta=panel.querySelector('#du-hub-buyer-link');
+   const sr=screen.getBoundingClientRect(),cr=cta.getBoundingClientRect(),ctx=document.createElement('canvas').getContext('2d');
+   return cr.top>=sr.bottom-1&&sr.width<=panel.clientWidth+1&&cr.right<=innerWidth+1&&[...grid.querySelectorAll('button')].every(b=>{
+     const label=b.querySelector('span'),style=getComputedStyle(label),rect=b.getBoundingClientRect();
+     ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+     return rect.height>=44&&rect.right<=innerWidth+1&&label.scrollWidth<=label.clientWidth+1&&label.textContent.split(/\s+/).every(word=>ctx.measureText(word).width<=label.clientWidth+2);
+   });
+ });
+
  try{
  // Social crawlers read initial HTML, not client-side route state.
  const shareRoutes=['/','/school-services/headmasters/','/school-services/directors/','/school-services/coaches/','/private-athlete-development/','/corporate-partners/','/school-services/','/school-services/guided/','/school-services/licences/','/school-services/demo/','/school-services/partnerships/'];
@@ -117,6 +127,7 @@ const {chromium}=require('playwright');
    const tiles=page.locator('#du-hub-screen-grid .du-hub-preview-tile');
    ok(await tiles.count()===6,`${width}: ${key} six grounded illustrative tiles`);
    ok(await tiles.evaluateAll(items=>items.every(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>=44&&b.left>=0&&b.right<=innerWidth+1})),`${width}: ${key} touch tiles fit viewport`);
+   ok(await hubFits(page),`${width}: ${key} whole words fit and CTA sits below preview`);
    await tiles.nth(2).click();
    ok(await tiles.nth(2).getAttribute('aria-pressed')==='true'&&await page.locator('.du-hub-tile-detail').innerText()!=='Choose a tile to see how it works.',`${width}: ${key} interactive feature explanation`);
  }
@@ -626,6 +637,29 @@ const {chromium}=require('playwright');
  console.log(`${width}px viewport checks passed`);
  }
 
+
+ // Exercise explicit and native Back from every public Hub role entry.
+ for(const width of [390,1280]){
+  await page.setViewportSize({width,height:900});
+  for(const [role,destination] of Object.entries({athlete:'/school-services/demo/',coach:'/school-services/request/',parent:'/enquire/',private:'/private-athlete-development/',director:'/school-services/request/'})){
+   for(const native of [false,true]){
+    await page.goto(base);
+    await page.locator('#performance-hub details > summary').click();
+    await page.locator('[data-premium-role="'+role+'"]').click();
+    const cta=page.locator('#du-hub-buyer-link');
+    await cta.waitFor({state:'visible'});
+    await page.locator('#du-hub-screen-grid button').nth(2).click();
+    await cta.scrollIntoViewIfNeeded();
+    const top=await cta.evaluate(e=>e.getBoundingClientRect().top);
+    await cta.click();await page.waitForURL(u=>u.pathname===destination);
+    if(native)await page.goBack();else await page.locator('#catalogue-back,main > nav.crumb a:first-child').first().click();
+    await page.waitForURL(u=>u.pathname==='/');
+    await page.waitForFunction(({role,top})=>document.querySelector('#performance-hub details').open&&document.querySelector('[data-premium-role][aria-selected=true]')?.dataset.premiumRole===role&&document.querySelectorAll('#du-hub-screen-grid button')[2]?.getAttribute('aria-pressed')==='true'&&Math.abs(document.getElementById('du-hub-buyer-link').getBoundingClientRect().top-top)<12,{role,top});
+    ok(true,`${width}: ${role} ${native?'browser':'explicit'} Back restores role, tile and position`);
+   }
+  }
+ }
+ ok(fs.readFileSync(path.join(process.cwd(),'assets/cinematic/honours.js'),'utf8').includes('},4000)}'),'Shared honours carousel uses four-second interval');
  // Targeted cross-resolution visual matrix; leave the full functional suite above unchanged.
  const desktopContext=await browser.newContext({reducedMotion:'reduce',deviceScaleFactor:1});
  const desktop=await desktopContext.newPage();
@@ -661,6 +695,11 @@ const {chromium}=require('playwright');
     await desktop.locator('#performance-hub details > summary').click();
     ok(!await desktop.locator('.du-hub-teaser').isVisible(),width+': teaser yields to full illustration');
     ok(await desktop.locator('.du-cinematic-hub').isVisible(),width+': illustrative Hub opens');
+    for(const role of ['athlete','coach','parent','private','director']){
+     await desktop.locator('[data-premium-role="'+role+'"]').click();
+     await desktop.locator('#du-hub-screen-grid button').first().waitFor({state:'visible'});
+     ok(await hubFits(desktop),width+': '+role+' role preview fits real container, no broken words');
+    }
    }
    if(process.env.HOMEPAGE_SCREENSHOT_DIR&&[1280,1920,2560,3440].includes(width)&&['/','/school-services/headmasters/','/school-services/directors/','/corporate-partners/'].includes(route)){
     await desktop.evaluate(()=>document.fonts.ready);
