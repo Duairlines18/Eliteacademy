@@ -1,6 +1,6 @@
 // Read-only, QA-only API. No toolkit material is sent before the identity gate.
 const allowedOrigins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
-export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1}){
+export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1,loadSprintV225}){
  return async request=>{
   const origin=request.headers.get('origin')||'';
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -19,7 +19,7 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
    if(!await verify(token))return reply(403,{error:'QA Preview access required.'});
    let body;try{body=await request.json()}catch{return reply(400,{error:'Invalid request.'})}
    if(body?.action==='eligibility')return reply(200,{eligible:true,version:'2.1.0'});
-   if(body?.action&&!['catalogue','draft_catalogue','triple_jump_candidate','long_jump_candidate','plyometrics_candidate'].includes(body.action))return reply(400,{error:'Unsupported action.'});
+   if(body?.action&&!['catalogue','draft_catalogue','triple_jump_candidate','long_jump_candidate','plyometrics_candidate','sprint_candidate'].includes(body.action))return reply(400,{error:'Unsupported action.'});
    const role=body?.role;
    if(role!=='coach'&&role!=='athlete')return reply(400,{error:'Unsupported scenario.'});
    if(body?.action==='triple_jump_candidate'){
@@ -39,6 +39,12 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
     const event=await loadPlyometricsV1(role);
     if(event?.id!=='PLYO'||event.role!==role||event.plyoVersion!=='1.0.0')return reply(503,{error:'Plyometrics candidate unavailable.'});
     return reply(200,{role,version:'1.0.0',event,draftPreview:true});
+   }
+   if(body?.action==='sprint_candidate'){
+    if(typeof loadSprintV225!=='function')return reply(503,{error:'Sprint candidate unavailable.'});
+    const event=await loadSprintV225(role);
+    if(event?.id!=='100'||event.role!==role||event.sprintVersion!=='2.2.5')return reply(503,{error:'Sprint candidate unavailable.'});
+    return reply(200,{role,version:'2.2.5',event,draftPreview:true});
    }
    const selected=events[role];
    if(!Array.isArray(selected)||selected.length!==5)return reply(503,{error:'Preview unavailable.'});
