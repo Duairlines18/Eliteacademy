@@ -283,3 +283,11 @@ body.du-story-cinematic .journey-overview{background-image:radial-gradient(ellip
 @container (min-width: 520px){#home-view #performance-hub .du-hub-screen-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (max-width: 265px){#home-view #performance-hub .du-hub-screen-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:340px){#home-view #performance-hub .du-hub-screen-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Narrow two-column previews: icon and chevron above a full-width label. */
+@container (max-width: 420px){
+ #home-view #performance-hub .du-hub-preview-tile{grid-template-columns:1fr auto;grid-template-rows:auto 1fr;gap:5px 6px;min-height:72px;align-items:start}
+ #home-view #performance-hub .du-hub-preview-tile svg{grid-area:1/1}
+ #home-view #performance-hub .du-hub-preview-tile span{grid-area:2/1/3/3;align-self:center}
+ #home-view #performance-hub .du-hub-preview-tile i{grid-area:1/2}
+}
