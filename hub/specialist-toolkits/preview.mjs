@@ -1,4 +1,5 @@
 import {approach,adjustment} from './lesson-core.mjs?v=20261217-saints-journey';
+import {mountPerformanceTools} from './performance-tools.mjs?v=1.4.0';
 const config={"url":"https://hiktwkdfvlujszczthdu.supabase.co","key":"sb_publishable_MKg9hNp7WuDlnK0TnlwwtQ_n8j4-dYx"};
 function boot(approach,adjustment,config,assigned){
 const app=document.getElementById("specialist-app"),status=document.getElementById("qa-status"),sb=assigned?null:supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
@@ -6,22 +7,24 @@ const esc=x=>String(x??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&
 const p=x=>x?`<p>${esc(x)}</p>`:"",h=(t,x)=>`<section class="hub-card"><h3>${esc(t)}</h3>${p(x)}</section>`,details=(t,x)=>`<details class="hub-card"><summary>${esc(t)}</summary>${x}</details>`,btn=(t,k,s="")=>`<button type="button" class="hub-button ${s}" data-go="${esc(k)}">${esc(t)} <span aria-hidden="true">›</span></button>`;
 const names={"100":"100m","200":"200m","400":"400m","800":"800m",LJ:"Long Jump",TJ:"Triple Jump",PLYO:"Plyometrics",ATHLETIC_PERFORMANCE:"Athletic Performance"};
 const routeLabels={understand:"Understand",visualise:"Visualise",apply:"Apply",champions:"Championship insights",competition:"Competition",reflect:"Reflect",plan:"My plan"};
+let performanceTools=null;
 let data=[],role="coach",route={event:"",page:"catalogue",resource:""},generation=0,scrolls=new Map(),lessonHistory=[];
 const key=r=>[r.event,r.page,r.resource].join("/");
 const current=()=>data.find(x=>x.id===route.event);
 const fail=x=>{status.textContent=x;};
 const safeSource=x=>{try{const u=new URL(x);return u.protocol==="https:"&&["worldathletics.org","www.worldathletics.org"].includes(u.hostname)?`<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">World Athletics source</a>`:""}catch{return ""}};
 function login(message=""){
- data=[];flagship.reset();route={event:"",page:"catalogue",resource:""};fail(message);
+ data=[];performanceTools=null;flagship.reset();route={event:"",page:"catalogue",resource:""};fail(message);
  app.innerHTML=`<section class="hub-card"><h2>Founder sign-in</h2><p>Sign in using your existing QA Preview account. No new accounts or assignments are created.</p><form id="qa-login"><label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="hub-button primary" type="submit">Sign in</button></form></section>`;
  document.getElementById("qa-login").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),button=e.target.querySelector("button");button.disabled=true;fail("Checking founder access…");try{const {error}=await sb.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error)throw Error("Sign-in failed.");await load("coach")}catch(e){login(e.message)}};
 }
 async function load(next){
- const g=++generation;data=[];app.replaceChildren();fail("Checking authorised preview…");
+ const g=++generation;data=[];performanceTools=null;app.replaceChildren();fail("Checking authorised preview…");
  try{const {data:s}=await sb.auth.getSession(),token=s.session?.access_token;if(!token){login();return}
  const r=await fetch(config.url+"/functions/v1/specialist-toolkit-qa",{method:"POST",headers:{"Content-Type":"application/json",apikey:config.key,Authorization:"Bearer "+token},body:JSON.stringify({action:'draft_catalogue',role:next})});
  if(g!==generation)return;if(!r.ok){login("Founder access required. No toolkit content was loaded.");return}
  const payload=await r.json();if(g!==generation)return;if(payload.role!==next||payload.draftPreview!==true||!Array.isArray(payload.events)||payload.events.length!==6||!["100","200","400","LJ","TJ","PLYO"].every(id=>payload.events.filter(e=>e.id===id&&e.role===next).length===1))throw Error("Preview response invalid.");
+ performanceTools=payload.performanceTools?.version==="1.4.0"?payload.performanceTools:null;
  flagship.reset();role=next;data=[...payload.events,{id:"800",title:"800m · Framework only",role:next,frameworkOnly:true,navigation:["understand","visualise","apply","competition","plan","reflect"].map(key=>[key])}];route={event:"",page:"catalogue",resource:""};scrolls.clear();history.replaceState({qa:true,route,role},"",location.pathname);fail([payload.tjCandidateUnavailable?"Triple Jump v2.2.0 is unavailable; legacy edition shown.":"",payload.ljCandidateUnavailable?"Long Jump v2.2.0 is unavailable; legacy edition shown.":"",payload.plyoCandidateUnavailable?"Plyometrics V1.0 is unavailable; legacy preview shown.":""].filter(Boolean).join(" "));render();
  }catch(e){if(g===generation)login("Unable to load restricted preview. Please sign in again.")}
 }
@@ -278,6 +281,7 @@ function render(){
  else if(pg==="plan"){const i=route.resource===""?0:Number(route.resource),w=e.weeks[i]||e.weeks[0];content+=`<h3>Four weeks · progressive learning</h3><p class="fineprint">Education companion · your assigned training stays separate.</p><div class="week-tabs">${e.weeks.map((x,k)=>`<button data-go="plan:${k}" aria-pressed="${k===i}">W${k+1}</button>`).join("")}</div><section class="hub-card"><div class="eyebrow">WEEK ${i+1}</div><h3>${esc(w.title)}</h3>${w.resources.map((r,k)=>`<button type="button" class="resource-tile" data-go="resource:${esc(r.pathwayId)}"><span class="step-number">${k+1}</span><span><strong>${esc(r.title)}</strong><small>${esc(r.cue||r.application)}</small></span><b aria-hidden="true">›</b></button>`).join("")}</section><p class="fineprint">Choose a resource to see the teaching cues and exercises.</p>`}
  }
  app.innerHTML=(assigned?'':header)+content;
+ if(!assigned&&e&&performanceTools)mountPerformanceTools(app,performanceTools,e.id,pg);
  if(assigned && e.sprintVersion!=='2.2.5' && pg==='understand' && e.id!=='TJ' && e.ljVersion!=='2.2.0' && e.id!=='PLYO' && e.id!=='ATHLETIC_PERFORMANCE'){
    app.insertAdjacentHTML('beforeend',details('Advanced technical guidance',e.modules.map(m=>h(m.name,m.science||m.athlete||m.goal)).join(''))+h('Video lesson · 30–45 seconds','Specialist footage in preparation.'));
  }

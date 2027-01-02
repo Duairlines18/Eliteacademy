@@ -1,6 +1,6 @@
 // Read-only, QA-only API. No toolkit material is sent before the identity gate.
 const allowedOrigins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
-export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1,loadSprintV225}){
+export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1,loadSprintV225,loadPerformanceTools}){
  return async request=>{
   const origin=request.headers.get('origin')||'';
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -81,7 +81,11 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
     }catch{plyoCandidateUnavailable=true;}
    }
    const projected=phasePhotos?preview.map(event=>event.id==='TJ'&&event.tjVersion!=='2.2.0'?{...event,phasePhotos}:event):preview;
-   return reply(200,{role,version:'2.1.0',events:projected,...(body?.action==='draft_catalogue'?{draftPreview:true,...(tjCandidateUnavailable?{tjCandidateUnavailable:true}:{}),...(ljCandidateUnavailable?{ljCandidateUnavailable:true}:{}),...(plyoCandidateUnavailable?{plyoCandidateUnavailable:true}:{})}:{})});
+   let performanceTools;
+   if(body?.action==='draft_catalogue'&&typeof loadPerformanceTools==='function'){
+    try{const candidate=await loadPerformanceTools();if(candidate?.version==='1.4.0')performanceTools=candidate;}catch{/* optional candidate must not break existing preview */}
+   }
+   return reply(200,{role,version:'2.1.0',events:projected,...(performanceTools?{performanceTools}:{}),...(body?.action==='draft_catalogue'?{draftPreview:true,...(tjCandidateUnavailable?{tjCandidateUnavailable:true}:{}),...(ljCandidateUnavailable?{ljCandidateUnavailable:true}:{}),...(plyoCandidateUnavailable?{plyoCandidateUnavailable:true}:{})}:{})});
   }catch{return reply(503,{error:'Preview unavailable.'})}
  };
 }
