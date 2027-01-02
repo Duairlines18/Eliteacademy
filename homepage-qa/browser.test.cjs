@@ -107,6 +107,21 @@ const {chromium}=require('playwright');
  ok(await page.locator('[data-premium-role]').evaluateAll(items=>items.every(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.left>=0&&b.right<=innerWidth+1})),`${width}: role tabs fit viewport`);
  ok(await page.getByRole('tab',{name:'School Athlete',exact:true}).count()===1,`${width}: school athlete tab is distinct from private athlete`);
  ok(await page.getByRole('link',{name:'Access School Athlete Hub',exact:true}).isVisible(),`${width}: school athlete link is clear`);
+ ok(await page.locator('.du-hub-proof li').count()===4,`${width}: four concrete product capabilities`);
+ ok(await page.locator('#performance-hub').evaluate(e=>{const bg=getComputedStyle(e),overlay=getComputedStyle(e,'::before');return bg.backgroundImage.includes('linear-gradient')&&overlay.backgroundImage.includes('repeating-radial-gradient')&&overlay.pointerEvents==='none'&&getComputedStyle(e.querySelector('.wrap')).zIndex==='1';}),`${width}: continuous cinematic contour background stays behind interactive content`);
+ ok(await page.locator('.du-hub-proof').innerText().then(t=>t.includes('WhatsApp')&&t.includes('Coach Du')),`${width}: founder demonstration and copy/share proof`);
+ for(const [key,target] of Object.entries({athlete:'/school-services/demo/',coach:'/school-services/request/?role=School%20coach#enquiry',parent:'/enquire/?service=Digital%20coaching%20%26%20Performance%20Hub%20access#athlete',private:'/private-athlete-development/#priced-pathways',director:'/school-services/request/?role=Sports%20director#enquiry'})){
+   await page.locator('[data-premium-role="'+key+'"]').click();
+   await page.waitForFunction(target=>document.getElementById('du-hub-buyer-link')?.getAttribute('href')===target,target);
+   ok(await page.locator('#du-hub-buyer-link').isVisible(),`${width}: ${key} buyer route visible`);
+   const tiles=page.locator('#du-hub-screen-grid .du-hub-preview-tile');
+   ok(await tiles.count()===6,`${width}: ${key} six grounded illustrative tiles`);
+   ok(await tiles.evaluateAll(items=>items.every(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>=44&&b.left>=0&&b.right<=innerWidth+1})),`${width}: ${key} touch tiles fit viewport`);
+   await tiles.nth(2).click();
+   ok(await tiles.nth(2).getAttribute('aria-pressed')==='true'&&await page.locator('.du-hub-tile-detail').innerText()!=='Choose a tile to see how it works.',`${width}: ${key} interactive feature explanation`);
+ }
+ await page.locator('[data-premium-role="athlete"]').click();
+
  ok(await page.locator('.premium-story-avatar').count()===3,`${width}: existing athlete photos reused`);
  ok(await page.locator('.premium-story-avatar').evaluateAll(images=>images.every(e=>(e.getAttribute('src')||'').startsWith('data:image/'))),`${width}: every athlete photo has its original source`);
  const more=page.locator('.premium-more');await more.locator('summary').click();ok(await more.getAttribute('open')!==null,`${width}: credentials expanded`);ok(await page.locator('.premium-more-grid > div').count()===4,`${width}: four credential groups`);ok(await page.locator('.premium-more-grid .du-chapter-mark svg[aria-hidden=true]').count()===4&&await page.locator('.premium-more-grid .du-chapter-achievement').count()===12,`${width}: illustrated archive preserves all achievement details`);ok((await page.locator('.premium-more-grid > div > strong').allTextContents()).join('|')==='International championships|National recognition|NCAA & conference honours|University honours & records',`${width}: approved credential headings`);ok(await page.locator('.premium-more-grid li').count()===12,`${width}: twelve approved career achievements without duplicate silver medal`);ok(await more.getByText('5× World Championships Competitor · Doha 2019, Oregon 2022, Nanjing 2025, Tokyo 2025, Toruń 2026',{exact:true}).isVisible(),`${width}: five verified World Championships appearances`);
@@ -131,6 +146,7 @@ const {chromium}=require('playwright');
  await page.locator('#premium-role-link').click();
  await page.waitForFunction(()=>!document.getElementById('home-view').checkVisibility());
  ok(await page.locator('#hub-root').isVisible(),`${width}: ${role} login rendered`);
+ await page.locator('#hub-root input:visible').first().waitFor({state:'visible',timeout:15000});
  ok(await page.locator('#hub-root input').count()>0,`${width}: ${role} login inputs present`);
  ok(await page.locator('#home-view .premium-pathways').evaluateAll(sections=>sections.length>0&&sections.every(e=>!e.checkVisibility())),`${width}: all homepage pathways hidden on Hub`);
  await page.goto(base);
