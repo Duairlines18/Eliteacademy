@@ -235,3 +235,28 @@ body.du-story-cinematic .journey-overview{background-image:radial-gradient(ellip
 #home-view #performance-hub :is(.du-hub-preview-tile,.du-hub-tour,.du-hub-member-link,#du-hub-buyer-link):focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px}
 @media(min-width:650px){#home-view #performance-hub .du-hub-proof{grid-template-columns:repeat(4,minmax(0,1fr))}#home-view #performance-hub .du-hub-screen-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:360px){#home-view #performance-hub .du-hub-preview-tile{padding:8px 6px;gap:5px}#home-view #performance-hub .du-hub-preview-tile svg{width:17px;height:17px}}
+
+/* V2.1 Hub continuity — carry the audience section's forest-green contour field
+   into the product stage, using the same palette and shared elevation tokens. */
+#home-view #performance-hub{
+ position:relative;isolation:isolate;
+ background-color:#173b2b;
+ background-image:radial-gradient(ellipse 75% 28rem at 89% 13%,rgba(153,181,134,.19),transparent 72%),radial-gradient(ellipse 58% 23rem at 48% 23%,rgba(220,195,140,.065),transparent 76%),linear-gradient(180deg,#173b2b 0%,#204735 32%,#193e2e 65%,#173b2b 100%);
+ box-shadow:inset 0 -12px 24px -24px #071b11;
+}
+#home-view #performance-hub::before{
+ content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:repeating-radial-gradient(ellipse at 105% 0%,transparent 0 34px,rgba(220,195,140,.085) 35px 36px,rgba(4,24,15,.12) 37px 39px,transparent 40px 70px);
+ mask-image:linear-gradient(180deg,rgba(0,0,0,.58),#000 12%,transparent 64%);opacity:.55;
+}
+#home-view #performance-hub>.wrap{position:relative;z-index:1;min-width:0}
+#home-view #performance-hub .head{text-shadow:0 3px 12px rgba(7,26,17,.28)}
+#home-view #performance-hub .du-hub-teaser,#home-view #performance-hub .du-cinematic-hub{
+ background:radial-gradient(ellipse at 50% 64%,rgba(220,195,140,.12),transparent 68%);
+ filter:none;
+}
+#home-view #performance-hub .du-hub-screen{background:var(--du-surface),#173b2b;box-shadow:var(--du-edge),var(--du-elevation);border-color:rgba(220,195,140,.58)}
+#home-view #performance-hub :is(.du-hub-proof li,.du-hub-preview-tile){background-image:var(--du-surface);box-shadow:var(--du-edge),var(--du-elevation)}
+#home-view #performance-hub .du-hub-preview-tile[aria-pressed=true]{background-color:rgba(199,162,90,.14)}
+#home-view #performance-hub .du-hub-buyer-actions .btn-primary{background-image:linear-gradient(180deg,rgba(255,255,255,.22),transparent 40%,rgba(92,65,21,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 2px 0 #8d703c,0 7px 13px -6px rgba(5,21,13,.52)}
+@media(max-width:600px){#home-view #performance-hub::before{opacity:.36}}
