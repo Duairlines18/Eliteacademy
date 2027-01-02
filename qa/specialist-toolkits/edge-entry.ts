@@ -78,8 +78,8 @@ Deno.serve(async request=>{
  // Read only a fixed, fingerprinted projection after founder verification; never return raw research or HTML.
  const loadPerformanceTools=async()=>{
   if(!sql)throw Error('Preview unavailable');
-  const rows=await sql.begin('read only',tx=>tx`select content->'reviewPayload' as payload from product_lab_private.toolkit_versions where toolkit_key='performance-intelligence-trackside-utilities' and version='1.4.0' and status='draft' and md5((content->'reviewPayload')::text)='488f1bc875c6d9516260715a2be23cfc'`);
-  if(rows.length!==1||rows[0].payload?.version!=='1.4.0')throw Error('Preview unavailable');
+  const rows=await sql.begin('read only',tx=>tx`select content->'reviewPayload' as payload from product_lab_private.toolkit_versions where toolkit_key='performance-intelligence-trackside-utilities' and version='1.5.0' and status='draft' and md5((content->'reviewPayload')::text)='602cba8422067626bb6bf476d606ae96'`);
+  if(rows.length!==1||rows[0].payload?.version!=='1.5.0')throw Error('Preview unavailable');
   return rows[0].payload;
  };
  return makeQaApi({loadSprintV225,verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1,loadPerformanceTools})(request);

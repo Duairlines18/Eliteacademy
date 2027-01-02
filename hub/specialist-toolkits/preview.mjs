@@ -23,7 +23,7 @@ async function load(next){
  const r=await fetch(config.url+"/functions/v1/specialist-toolkit-qa",{method:"POST",headers:{"Content-Type":"application/json",apikey:config.key,Authorization:"Bearer "+token},body:JSON.stringify({action:'draft_catalogue',role:next})});
  if(g!==generation)return;if(!r.ok){login("Founder access required. No toolkit content was loaded.");return}
  const payload=await r.json();if(g!==generation)return;if(payload.role!==next||payload.draftPreview!==true||!Array.isArray(payload.events)||payload.events.length!==6||!["100","200","400","LJ","TJ","PLYO"].every(id=>payload.events.filter(e=>e.id===id&&e.role===next).length===1))throw Error("Preview response invalid.");
- performanceTools=payload.performanceTools?.version==="1.4.0"?payload.performanceTools:null;
+ performanceTools=payload.performanceTools?.version==="1.5.0"?payload.performanceTools:null;
  flagship.reset();role=next;data=[...payload.events,{id:"800",title:"800m · Framework only",role:next,frameworkOnly:true,navigation:["understand","visualise","apply","competition","plan","reflect"].map(key=>[key])}];route={event:"",page:"catalogue",resource:""};scrolls.clear();history.replaceState({qa:true,route,role},"",location.pathname);fail([payload.tjCandidateUnavailable?"Triple Jump v2.2.0 is unavailable; legacy edition shown.":"",payload.ljCandidateUnavailable?"Long Jump v2.2.0 is unavailable; legacy edition shown.":"",payload.plyoCandidateUnavailable?"Plyometrics V1.0 is unavailable; legacy preview shown.":""].filter(Boolean).join(" "));render();
  }catch(e){if(g===generation)login("Unable to load restricted preview. Please sign in again.")}
 }
@@ -282,7 +282,7 @@ function render(){
  app.innerHTML=(assigned?'':header)+content;
  if(!assigned&&e&&performanceTools){
   const candidate=performanceTools,slot=document.createElement('div');app.append(slot);
-  import('./performance-tools.mjs?v=1.4.0').then(({mountPerformanceTools})=>{
+  import('./performance-tools.mjs?v=1.5.0').then(({mountPerformanceTools})=>{
    if(slot.isConnected&&candidate===performanceTools&&route.event===e.id&&route.page===pg)mountPerformanceTools(slot,candidate,e.id,pg);
   }).catch(()=>{if(slot.isConnected)slot.textContent='Practical performance tools temporarily unavailable.'});
  }

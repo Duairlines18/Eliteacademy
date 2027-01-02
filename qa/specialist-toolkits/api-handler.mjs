@@ -83,7 +83,7 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
    const projected=phasePhotos?preview.map(event=>event.id==='TJ'&&event.tjVersion!=='2.2.0'?{...event,phasePhotos}:event):preview;
    let performanceTools;
    if(body?.action==='draft_catalogue'&&typeof loadPerformanceTools==='function'){
-    try{const candidate=await loadPerformanceTools();if(candidate?.version==='1.4.0')performanceTools=candidate;}catch{/* optional candidate must not break existing preview */}
+    try{const candidate=await loadPerformanceTools();if(candidate?.version==='1.5.0')performanceTools=candidate;}catch{/* optional candidate must not break existing preview */}
    }
    return reply(200,{role,version:'2.1.0',events:projected,...(performanceTools?{performanceTools}:{}),...(body?.action==='draft_catalogue'?{draftPreview:true,...(tjCandidateUnavailable?{tjCandidateUnavailable:true}:{}),...(ljCandidateUnavailable?{ljCandidateUnavailable:true}:{}),...(plyoCandidateUnavailable?{plyoCandidateUnavailable:true}:{})}:{})});
   }catch{return reply(503,{error:'Preview unavailable.'})}
