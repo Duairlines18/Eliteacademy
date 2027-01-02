@@ -280,9 +280,11 @@ function render(){
  else if(pg==="plan"){const i=route.resource===""?0:Number(route.resource),w=e.weeks[i]||e.weeks[0];content+=`<h3>Four weeks · progressive learning</h3><p class="fineprint">Education companion · your assigned training stays separate.</p><div class="week-tabs">${e.weeks.map((x,k)=>`<button data-go="plan:${k}" aria-pressed="${k===i}">W${k+1}</button>`).join("")}</div><section class="hub-card"><div class="eyebrow">WEEK ${i+1}</div><h3>${esc(w.title)}</h3>${w.resources.map((r,k)=>`<button type="button" class="resource-tile" data-go="resource:${esc(r.pathwayId)}"><span class="step-number">${k+1}</span><span><strong>${esc(r.title)}</strong><small>${esc(r.cue||r.application)}</small></span><b aria-hidden="true">›</b></button>`).join("")}</section><p class="fineprint">Choose a resource to see the teaching cues and exercises.</p>`}
  }
  app.innerHTML=(assigned?'':header)+content;
- if(!assigned&&e&&performanceTools){
-  const candidate=performanceTools,slot=document.createElement('div');app.append(slot);
-  import('./performance-tools.mjs?v=1.5.0').then(({mountPerformanceTools})=>{
+ if(!assigned&&e&&performanceTools&&['understand','apply','competition','plan','reflect'].includes(pg)){
+  const candidate=performanceTools,slot=document.createElement('div');
+  if(['understand','apply','competition','plan','reflect'].includes(pg)){app.querySelector('.event-title')?.after(slot);}
+  else app.append(slot);
+  import('./performance-tools.mjs?v=1.5.1-ui').then(({mountPerformanceTools})=>{
    if(slot.isConnected&&candidate===performanceTools&&route.event===e.id&&route.page===pg)mountPerformanceTools(slot,candidate,e.id,pg);
   }).catch(()=>{if(slot.isConnected)slot.textContent='Practical performance tools temporarily unavailable.'});
  }

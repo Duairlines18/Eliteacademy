@@ -137,3 +137,49 @@ body[data-founder-toolkit] .hub-button.primary span{color:inherit}
 .hj-guide-cue{border-inline-start:3px solid var(--lesson-accent,var(--gold-soft));padding-inline-start:12px;margin-block:14px}
 .hj-guide-cue h4,.hj-guide-body h4{margin-block:10px 4px}
 .hj-guide-cue p{font-weight:600}
+
+/* Restricted Founder Review: native contextual tools, no changes to assigned publications. */
+body[data-founder-toolkit] .du-quick-guide{background:var(--lesson-tint,var(--green-2));margin:12px 0}
+body[data-founder-toolkit] .du-quick-guide>summary{min-height:48px;cursor:pointer;padding:4px}
+.du-quick-guide>summary h3{display:inline;font-size:1.02rem}.du-quick-guide>summary small{padding:2px 0 2px 18px}
+.du-quick-guide[open]>summary{border-bottom:1px solid var(--line);padding-bottom:10px}
+.du-tool-shelf{margin:12px 0 20px;min-width:0}.du-tool-shelf>p,.du-tool-workspace>p{font-size:.86rem;color:var(--muted)}
+.du-tool-launchers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+body[data-founder-toolkit] .du-tool-tile{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:5px;white-space:normal;background:var(--lesson-tint,var(--green-2));border-radius:14px;padding:12px}
+.du-tool-tile svg{width:100%;height:auto;max-height:85px;color:var(--lesson-accent,var(--gold-soft));background:var(--green-3);border-radius:8px}
+.du-tool-tile strong{font-size:.95rem;line-height:1.25}.du-tool-tile small{font-size:.77rem;line-height:1.45;color:var(--muted)}
+.du-tool-tile span{float:none;margin:auto 0 0;padding-top:5px;font-size:.8rem;font-weight:650;color:var(--lesson-accent,var(--gold-soft))}
+body[data-founder-toolkit] .du-tool-tile[aria-expanded=true]{outline:2px solid var(--lesson-accent,var(--gold-soft));outline-offset:-2px}
+.du-tool-workspace{margin-top:12px}.du-tool-workspace[hidden],.du-tool-form [hidden],.du-tool-export[hidden]{display:none!important}
+.du-tool-header{display:flex;align-items:center;gap:8px;justify-content:space-between}.du-tool-header h3{font-size:1.12rem;margin:0}.du-tool-close{font-size:.75rem;flex:none}
+.du-tool-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}.du-tool-form>label{margin:0;min-width:0;font-size:.8rem;line-height:1.35}.du-tool-form>label input,.du-tool-form>label select{font-size:1rem;margin:5px 0 0;min-width:0}
+.du-tool-form>fieldset,.du-tool-form>p,.du-tool-form>small,.du-tool-form>details,.du-tool-form>.du-tool-check{grid-column:1/-1}.du-tool-form>p{font-size:.84rem;margin:3px 0}
+.du-tool-form fieldset{border:1px solid var(--line);border-radius:12px;margin:4px 0;padding:8px;min-width:0}.du-tool-form legend{font-size:.82rem;font-weight:650;padding:0 4px}
+.du-age-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body[data-founder-toolkit] .du-tool-check{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:6px 8px;line-height:1.3;border-radius:9px;background:var(--lesson-tint,var(--green-2));font-size:.82rem}
+body[data-founder-toolkit] .du-tool-check input{display:inline-block;width:20px!important;height:20px!important;min-height:20px!important;max-width:20px;flex:0 0 20px;margin:0;padding:0;accent-color:var(--lesson-accent,var(--gold-soft))}
+.du-tool-form>small,.du-tool-notice{font-size:.72rem;line-height:1.45;color:var(--muted)}.du-tool-visual{margin:12px 0;text-align:center}
+.du-tool-results{display:grid;gap:9px;min-width:0}.du-result-block{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--lesson-tint,var(--green-2))}
+.du-result-block h4,.du-tool-results>h4{font-size:.86rem;margin:0 0 5px}.du-result-block p,.du-tool-results>p{font-size:.84rem;line-height:1.45;margin:5px 0;overflow-wrap:anywhere}
+.du-tool-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.du-tool-stats>div{padding:8px;border-radius:9px;background:var(--lesson-tint,var(--green-2));min-width:0}.du-tool-stats small{font-size:.68rem}.du-tool-stats strong{font-size:1rem}
+.du-marker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.du-marker-grid details{margin:0;padding:5px 8px;border:1px solid var(--line);border-radius:9px;background:var(--lesson-tint,var(--green-2));min-width:0}
+.du-marker-grid summary{min-height:44px;list-style:none;display:flex;flex-direction:column;justify-content:center;gap:1px}.du-marker-grid summary::-webkit-details-marker{display:none}.du-marker-grid summary small{font-size:.7rem}.du-marker-grid summary strong{font-size:.9rem}.du-marker-grid details p{font-size:.73rem;margin:5px 0}
+.du-tool-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 6px}.du-tool-actions button{text-align:center;font-size:.82rem}
+.du-tool-export{border-top:1px solid var(--line);margin:6px 0}.du-tool-export summary{font-size:.78rem}.du-tool-plain{font: .78rem/1.5 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
+.du-tool-error{border-inline-start:3px solid var(--lesson-accent,var(--gold-soft));padding:8px}.du-tool-notice{display:block;margin-top:12px}
+@media(max-width:350px){.du-tool-launchers,.du-tool-form{grid-template-columns:1fr}.du-marker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Founder-approved selected marker, linked to the runway illustration. */
+body[data-founder-toolkit] .du-marker-button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;padding:7px 4px;min-width:0;text-align:center;background:var(--lesson-tint,var(--green-2));border-radius:10px}
+.du-marker-button small{font-size:.72rem}.du-marker-button strong{font-size:.9rem}
+body[data-founder-toolkit] .du-marker-button[aria-pressed=true]{background:var(--lesson-accent,var(--gold-soft));color:var(--lesson-surface,#fff);border-color:var(--lesson-accent,var(--gold-soft))}
+body[data-founder-toolkit] .du-marker-button[aria-pressed=true] small{color:inherit}
+.du-cone-detail{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--lesson-tint,var(--green-2))}
+.du-cone-detail h4{margin:0 0 4px}.du-cone-detail p{font-size:.84rem;margin:4px 0}
+.du-tool-notice{margin:10px 0}
+
+.du-time-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 0;font-size:.83rem}.du-time-row>div{min-width:0}.du-time-row>strong{white-space:nowrap;color:var(--lesson-accent,var(--gold-soft));font-size:1rem;font-variant-numeric:tabular-nums}.du-time-row small{font-size:.72rem;margin-top:2px}
+.du-board-choices{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+body[data-founder-toolkit] .du-board-choices button{display:flex;flex-direction:column;align-items:center;text-align:center;padding:5px;min-width:0;gap:4px;font-size:.72rem;background:var(--lesson-tint);border-radius:9px}
+.du-board-choices svg{width:100%;height:auto;max-height:52px;color:var(--lesson-accent)}body[data-founder-toolkit] .du-board-choices button[aria-pressed=true]{outline:2px solid var(--lesson-accent);outline-offset:-2px}
+body[data-founder-toolkit] .du-marker-button[aria-pressed=true]{color:#fff}
