@@ -1,5 +1,4 @@
 import {approach,adjustment} from './lesson-core.mjs?v=20261217-saints-journey';
-import {mountPerformanceTools} from './performance-tools.mjs?v=1.4.0';
 const config={"url":"https://hiktwkdfvlujszczthdu.supabase.co","key":"sb_publishable_MKg9hNp7WuDlnK0TnlwwtQ_n8j4-dYx"};
 function boot(approach,adjustment,config,assigned){
 const app=document.getElementById("specialist-app"),status=document.getElementById("qa-status"),sb=assigned?null:supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
@@ -281,7 +280,12 @@ function render(){
  else if(pg==="plan"){const i=route.resource===""?0:Number(route.resource),w=e.weeks[i]||e.weeks[0];content+=`<h3>Four weeks · progressive learning</h3><p class="fineprint">Education companion · your assigned training stays separate.</p><div class="week-tabs">${e.weeks.map((x,k)=>`<button data-go="plan:${k}" aria-pressed="${k===i}">W${k+1}</button>`).join("")}</div><section class="hub-card"><div class="eyebrow">WEEK ${i+1}</div><h3>${esc(w.title)}</h3>${w.resources.map((r,k)=>`<button type="button" class="resource-tile" data-go="resource:${esc(r.pathwayId)}"><span class="step-number">${k+1}</span><span><strong>${esc(r.title)}</strong><small>${esc(r.cue||r.application)}</small></span><b aria-hidden="true">›</b></button>`).join("")}</section><p class="fineprint">Choose a resource to see the teaching cues and exercises.</p>`}
  }
  app.innerHTML=(assigned?'':header)+content;
- if(!assigned&&e&&performanceTools)mountPerformanceTools(app,performanceTools,e.id,pg);
+ if(!assigned&&e&&performanceTools){
+  const candidate=performanceTools,slot=document.createElement('div');app.append(slot);
+  import('./performance-tools.mjs?v=1.4.0').then(({mountPerformanceTools})=>{
+   if(slot.isConnected&&candidate===performanceTools&&route.event===e.id&&route.page===pg)mountPerformanceTools(slot,candidate,e.id,pg);
+  }).catch(()=>{if(slot.isConnected)slot.textContent='Practical performance tools temporarily unavailable.'});
+ }
  if(assigned && e.sprintVersion!=='2.2.5' && pg==='understand' && e.id!=='TJ' && e.ljVersion!=='2.2.0' && e.id!=='PLYO' && e.id!=='ATHLETIC_PERFORMANCE'){
    app.insertAdjacentHTML('beforeend',details('Advanced technical guidance',e.modules.map(m=>h(m.name,m.science||m.athlete||m.goal)).join(''))+h('Video lesson · 30–45 seconds','Specialist footage in preparation.'));
  }
