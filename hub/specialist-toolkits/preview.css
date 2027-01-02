@@ -177,3 +177,9 @@ body[data-founder-toolkit] .du-marker-button[aria-pressed=true] small{color:inhe
 .du-cone-detail{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--lesson-tint,var(--green-2))}
 .du-cone-detail h4{margin:0 0 4px}.du-cone-detail p{font-size:.84rem;margin:4px 0}
 .du-tool-notice{margin:10px 0}
+
+.du-time-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 0;font-size:.83rem}.du-time-row>div{min-width:0}.du-time-row>strong{white-space:nowrap;color:var(--lesson-accent,var(--gold-soft));font-size:1rem;font-variant-numeric:tabular-nums}.du-time-row small{font-size:.72rem;margin-top:2px}
+.du-board-choices{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+body[data-founder-toolkit] .du-board-choices button{display:flex;flex-direction:column;align-items:center;text-align:center;padding:5px;min-width:0;gap:4px;font-size:.72rem;background:var(--lesson-tint);border-radius:9px}
+.du-board-choices svg{width:100%;height:auto;max-height:52px;color:var(--lesson-accent)}body[data-founder-toolkit] .du-board-choices button[aria-pressed=true]{outline:2px solid var(--lesson-accent);outline-offset:-2px}
+body[data-founder-toolkit] .du-marker-button[aria-pressed=true]{color:#fff}
