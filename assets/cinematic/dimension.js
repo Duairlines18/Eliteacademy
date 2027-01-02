@@ -8,14 +8,119 @@
  story.prepend(flight);
  const visual=document.createElement('div');visual.className='du-cinematic-hub';visual.setAttribute('aria-hidden','true');
  // Original vector illustration; no private data, real account screenshots, or simulated metrics.
- visual.innerHTML='<svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="du-device" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#315c47"/><stop offset="1" stop-color="#183a2b"/></linearGradient><linearGradient id="du-bezel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dcc38c"/><stop offset=".5" stop-color="#8c7549"/><stop offset="1" stop-color="#c7a25a"/></linearGradient></defs><ellipse cx="320" cy="227" rx="210" ry="22" fill="#0a1c14" opacity=".34"/><g fill="none" stroke="#c7a25a" opacity=".18"><ellipse cx="320" cy="190" rx="285" ry="43"/><ellipse cx="320" cy="190" rx="260" ry="31"/></g><g transform="translate(49 75) skewY(-8)"><rect x="4" y="5" width="151" height="131" rx="9" fill="#0a1c14" opacity=".65"/><rect width="151" height="131" rx="9" fill="url(#du-device)" stroke="url(#du-bezel)"/><text x="14" y="22" fill="#dcc38c" font-size="9" font-family="Arial" letter-spacing="1.3">COACH</text><rect x="14" y="35" width="123" height="27" rx="3" fill="#204735" stroke="#94a89a" stroke-opacity=".4"/><path d="M24 46h61m-61 7h36" stroke="#dcc38c" stroke-opacity=".65" stroke-width="2"/><g fill="#28513e" stroke="#94a89a" stroke-opacity=".34"><rect x="14" y="70" width="58" height="43" rx="3"/><rect x="79" y="70" width="58" height="43" rx="3"/></g><path d="M23 82h29m-29 8h36m35-8h29m-29 8h23" stroke="#94a89a" stroke-width="2"/></g><g transform="translate(180 18)"><rect x="5" y="9" width="282" height="191" rx="12" fill="#0a1c14" opacity=".75"/><rect width="282" height="191" rx="12" fill="url(#du-bezel)"/><rect x="4" y="4" width="274" height="183" rx="9" fill="#183a2b"/><path d="M13 32h256" stroke="#c7a25a" opacity=".35"/><text x="15" y="22" fill="#dcc38c" font-family="Arial" font-size="9" letter-spacing="1.6">DU AIRLINES PERFORMANCE HUB</text><text x="17" y="57" fill="#f3efe4" font-family="Georgia" font-size="17">Learn. Train. Improve.</text><g fill="url(#du-device)" stroke="#c7a25a" stroke-opacity=".35"><rect x="17" y="70" width="248" height="33" rx="4"/><rect x="17" y="112" width="118" height="57" rx="4"/><rect x="145" y="112" width="120" height="57" rx="4"/></g><path d="M26 81h83m-83 9h45m0 40h44m-89 0h31m-31 9h79m-79 9h62m128-18h39m-59 9h68m-68 9h54" stroke="#94a89a" stroke-width="2" opacity=".8"/><text x="158" y="82" fill="#dcc38c" font-family="Arial" font-size="10">Weekly training</text><path d="M-13 191H295L275 202H6Z" fill="url(#du-bezel)"/></g><g transform="translate(465 65) skewY(7)"><rect x="5" y="5" width="111" height="157" rx="12" fill="#0a1c14" opacity=".6"/><rect width="111" height="157" rx="12" fill="url(#du-bezel)"/><rect x="3" y="3" width="105" height="151" rx="10" fill="#183a2b"/><rect x="40" y="8" width="31" height="3" rx="1.5" fill="#94a89a"/><text x="12" y="30" fill="#dcc38c" font-family="Arial" font-size="8.5" letter-spacing="1">ATHLETE</text><g fill="#28513e" stroke="#c7a25a" stroke-opacity=".3"><rect x="12" y="42" width="87" height="27" rx="3"/><rect x="12" y="76" width="87" height="27" rx="3"/><rect x="12" y="110" width="87" height="27" rx="3"/></g><g stroke="#94a89a" stroke-width="2"><path d="M21 51h44m-44 8h27m-27 26h52m-52 8h33m-33 26h43m-43 8h30"/></g></g></svg>';
+
+ // Public product illustration: real feature names, fictional layout, no client data or invented media.
+ function hubScene(suffix){
+   const g='du-hub-metal-'+suffix, s='du-hub-screen-'+suffix, p='du-hub-paper-'+suffix;
+   return '<svg viewBox="0 0 660 360" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="'+g+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5e8bb"/><stop offset=".42" stop-color="#b89857"/><stop offset="1" stop-color="#79603b"/></linearGradient><linearGradient id="'+s+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#315b47"/><stop offset="1" stop-color="#102e23"/></linearGradient><linearGradient id="'+p+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#dcd3bc"/></linearGradient></defs>'+
+   '<ellipse cx="334" cy="316" rx="286" ry="30" fill="#061911" opacity=".56"/><path d="M42 278 338 232 624 278 338 326Z" fill="#254d3a" stroke="#b89857" stroke-opacity=".42"/>'+
+   '<g transform="translate(157 22)"><rect x="7" y="10" width="370" height="227" rx="13" fill="#071b13" opacity=".8"/><rect width="370" height="227" rx="13" fill="url(#'+g+')"/><rect x="5" y="5" width="360" height="217" rx="9" fill="#102d22"/><circle cx="185" cy="10" r="1.7" fill="#b9c8b9"/><path d="M17 38h336" stroke="#6d876d" opacity=".65"/><text x="18" y="28" fill="#e3c587" font-size="9.5" letter-spacing="1.5" font-family="Arial">DU AIRLINES · PERFORMANCE HUB</text><g font-family="Arial"><rect x="16" y="49" width="80" height="160" rx="5" fill="#1c4031"/><g font-size="9" fill="#d8e4d6"><text x="25" y="67" fill="#e5c78b">Dashboard</text><text x="25" y="89">Training week</text><text x="25" y="111">My Toolkits</text><text x="25" y="133">Exercise demos</text><text x="25" y="155">Athlete review</text></g><text x="110" y="64" fill="#fff6e6" font-family="Georgia" font-size="18">Coach dashboard</text><text x="110" y="80" fill="#b4c6b6" font-size="10">Plan. Deliver. Review.</text><g fill="url(#'+s+')" stroke="#7c987f" stroke-opacity=".7"><rect x="110" y="91" width="114" height="43" rx="5"/><rect x="232" y="91" width="120" height="43" rx="5"/><rect x="110" y="142" width="114" height="43" rx="5"/><rect x="232" y="142" width="120" height="43" rx="5"/></g><g fill="#e5c78b" font-size="10.5" font-weight="bold"><text x="119" y="108">Present workout</text><text x="241" y="108">Quick View</text><text x="119" y="159">Copy / print</text><text x="241" y="159">My Toolkits</text></g><g fill="#d8e4d6" font-size="9"><text x="119" y="123">Guide the session</text><text x="241" y="123">Review movements</text><text x="119" y="174">Take it to the field</text><text x="241" y="174">Learn and apply</text></g></g><path d="M-23 227h416l-27 16H4Z" fill="url(#'+g+')"/><path d="M152 227h66l-5 5h-56Z" fill="#725d3a"/></g>'+
+   '<g transform="translate(34 112) rotate(-7 71 54)"><rect x="5" y="8" width="150" height="108" rx="10" fill="#061911" opacity=".75"/><rect width="150" height="108" rx="10" fill="url(#'+g+')"/><rect x="4" y="4" width="142" height="100" rx="7" fill="url(#'+s+')"/><circle cx="75" cy="40" r="17" fill="#102d22" stroke="#e5c78b" stroke-width="2"/><path d="m70 31 13 9-13 9Z" fill="#e5c78b"/><text x="75" y="72" fill="#fff6e6" text-anchor="middle" font-family="Arial" font-size="11" font-weight="bold">Video demonstrations</text><text x="75" y="88" fill="#e5c78b" text-anchor="middle" font-family="Arial" font-size="11">by Coach Du</text></g>'+
+   '<g transform="translate(514 92) rotate(6 56 100)"><rect x="5" y="9" width="113" height="204" rx="17" fill="#061911" opacity=".85"/><rect width="113" height="204" rx="17" fill="url(#'+g+')"/><rect x="4" y="4" width="105" height="196" rx="14" fill="url(#'+s+')"/><rect x="40" y="9" width="33" height="4" rx="2" fill="#819584"/><text x="13" y="31" fill="#e5c78b" font-family="Arial" font-size="9">ATHLETE HUB</text><text x="13" y="49" fill="#fff6e6" font-family="Georgia" font-size="12">My training week</text><g fill="#183b2c" stroke="#8da48f" stroke-opacity=".6"><rect x="12" y="59" width="89" height="35" rx="4"/><rect x="12" y="102" width="89" height="35" rx="4"/><rect x="12" y="145" width="89" height="35" rx="4"/></g><g font-family="Arial" font-size="9" fill="#e9f0e4"><text x="19" y="73">Today’s session</text><text x="19" y="85" fill="#e5c78b">View workout</text><text x="19" y="116">Exercise guidance</text><text x="19" y="128" fill="#e5c78b">Watch demo</text><text x="19" y="159">Progress review</text><text x="19" y="171" fill="#e5c78b">Check in</text></g></g>'+
+   '<g transform="translate(114 242) rotate(-8 147 40)"><rect x="7" y="8" width="285" height="89" rx="4" fill="#071b13" opacity=".7"/><rect width="285" height="89" rx="4" fill="url(#'+p+')"/><path d="M104 0h74v8h-74z" fill="url(#'+g+')"/><text x="12" y="17" font-family="Arial" font-size="8" letter-spacing="1" fill="#325441">DU AIRLINES · SAMPLE WORKOUT SHEET</text><text x="12" y="32" font-family="Georgia" font-size="14" fill="#163e2d">Speed &amp; movement</text><path d="M12 39h261M12 56h261M12 73h261" stroke="#a0ae9c" stroke-width=".8"/><g font-family="Arial" font-size="9" fill="#244b39"><text x="13" y="51">A-March</text><text x="150" y="51">Movement guidance</text><text x="13" y="68">Wall March</text><text x="150" y="68">Technique cue</text><text x="13" y="82" font-size="7.5">Illustrative only · Not a prescribed session</text></g></g>'+
+   '<g transform="translate(419 294)"><rect width="127" height="37" rx="18" fill="#123c2a" stroke="#c9aa6b"/><path d="M13 18a8 8 0 1 1 3 6l-5 2 2-5a8 8 0 0 1 0-3Z" fill="none" stroke="#9ed7a8" stroke-width="1.4"/><path d="m15 15 4 5 4-2" fill="none" stroke="#9ed7a8" stroke-width="1.4"/><text x="29" y="15" fill="#f8edda" font-family="Arial" font-size="10">Share preview</text><text x="29" y="27" fill="#d2e3cd" font-family="Arial" font-size="8.5">WhatsApp</text></g></svg>';
+ }
+ visual.innerHTML=hubScene('open');
+
  const caption=document.createElement('p');caption.className='du-cinematic-hub-caption';caption.textContent='Illustrative view of the connected Performance Hub.';
  // Inside the existing disclosure, so initial homepage height and navigation stay unchanged.
  hub.querySelector('summary').after(visual,caption);
  // A small separate decorative stage remains visible while the real disclosure is closed.
  const teaser=document.createElement('div');teaser.className='du-hub-teaser';teaser.setAttribute('aria-hidden','true');
- teaser.innerHTML='<svg viewBox="0 0 480 160" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="du-stage-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3efe4"/><stop offset=".36" stop-color="#c7a25a"/><stop offset="1" stop-color="#796039"/></linearGradient><linearGradient id="du-stage-screen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#52745d"/><stop offset="1" stop-color="#183a2b"/></linearGradient></defs><ellipse cx="240" cy="136" rx="189" ry="19" fill="#071c12" opacity=".55"/><path d="M58 119 242 93 426 119 242 146Z" fill="#315c47" stroke="#c7a25a" stroke-opacity=".7"/><path d="M58 119v7l184 27 184-27v-7l-184 27Z" fill="#102c20"/><g transform="translate(82 43) skewY(-10)"><rect x="4" y="5" width="119" height="79" rx="5" fill="#071c12"/><rect width="119" height="79" rx="5" fill="url(#du-stage-metal)"/><rect x="3" y="3" width="113" height="73" rx="3" fill="url(#du-stage-screen)"/><path d="M12 16h47m-47 9h83" stroke="#dcc38c" stroke-width="2"/><rect x="12" y="34" width="42" height="30" rx="3" fill="#204735"/><rect x="60" y="34" width="45" height="30" rx="3" fill="#204735"/></g><g transform="translate(175 9) skewY(4)"><rect x="5" y="7" width="153" height="110" rx="7" fill="#071c12"/><rect width="153" height="110" rx="7" fill="url(#du-stage-metal)"/><rect x="4" y="4" width="145" height="102" rx="4" fill="url(#du-stage-screen)"/><path d="M13 17h93m-93 10h119" stroke="#dcc38c" stroke-width="2"/><g fill="#204735" stroke="#94a89a" stroke-opacity=".55"><rect x="13" y="37" width="127" height="24" rx="3"/><rect x="13" y="68" width="60" height="28" rx="3"/><rect x="80" y="68" width="60" height="28" rx="3"/></g><path d="M-10 110h173l-15 9H5Z" fill="url(#du-stage-metal)"/></g><g transform="translate(331 42) skewY(10)"><rect x="4" y="5" width="65" height="90" rx="8" fill="#071c12"/><rect width="65" height="90" rx="8" fill="url(#du-stage-metal)"/><rect x="3" y="3" width="59" height="84" rx="6" fill="url(#du-stage-screen)"/><path d="M11 16h34" stroke="#dcc38c" stroke-width="2"/><g fill="#204735" stroke="#94a89a" stroke-opacity=".5"><rect x="10" y="25" width="45" height="16" rx="3"/><rect x="10" y="46" width="45" height="16" rx="3"/><rect x="10" y="67" width="45" height="12" rx="3"/></g></g></svg>';
+ teaser.innerHTML=hubScene('closed');
  hub.before(teaser);
+
+ // A buyer can explore public examples without signing in. Member routes stay unchanged.
+ const sample='/school-services/demo/';
+ const family='/private-athlete-development/?sport=track#family-experience';
+ const print='/school-services/demo/print.html';
+ const publicShare='https://wa.me/?text='+encodeURIComponent('Explore the Du Airlines Performance Hub: https://duairlineseliteacademy.com/school-services/demo/');
+ const iconPaths={
+  print:'<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/>',
+  share:'<path d="M20 11a8 8 0 0 1-8 8H9l-5 2 1.5-5A8 8 0 1 1 20 11Z"/><path d="m9 9 3 4 4-2"/>',
+  phone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/>',
+  video:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 8 6 4-6 4z"/>',
+  week:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3"/>',
+  book:'<path d="M12 6c-3-3-6-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-4-1-7-1-10 2v15"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',
+  review:'<path d="m3 18 6-6 4 4 8-10m-6 0h6v6"/>',
+  people:'<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-17a3 3 0 0 1 0 6m2 5a5 5 0 0 1 4 5"/>'
+ };
+ const icon=key=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+iconPaths[key]+'</svg>';
+ const proof=document.createElement('div');proof.className='du-hub-proof';proof.setAttribute('aria-label','Explore practical Hub features');
+ const proofLinks=[['print','Print a sample sheet',print],['share','Share via WhatsApp',publicShare],['phone','Review on the go',family],['video','Coach Du demonstrations',sample]];
+ for(const [glyph,label,href] of proofLinks){const a=document.createElement('a');a.href=href;a.innerHTML=icon(glyph)+'<span>'+label+'</span>';if(glyph==='share'){a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',label+' (opens WhatsApp)');}proof.append(a);}
+ teaser.after(proof);
+ const lead=hub.parentElement.querySelector('.lede');
+ if(lead)lead.textContent='Specialist knowledge, structured training and practical development in one connected system. Learn, deliver and review on the go.';
+ caption.textContent='Illustrative product view. Demonstrations led by Coach Du. Access and sharing options vary by programme.';
+ const panel=hub.querySelector('#premium-role-panel'),grid=panel.querySelector('#du-hub-screen-grid'),member=panel.querySelector('#premium-role-link');
+ const screen=panel.querySelector('.du-hub-screen');
+ const detail=document.createElement('div');detail.className='du-hub-feature-detail';detail.setAttribute('aria-live','polite');grid.after(detail);
+ const note=screen.querySelector(':scope > small');note.textContent='Interactive public example · No live athlete data · Access varies by programme';
+ const actions=document.createElement('div');actions.className='du-hub-buyer-actions';member.before(actions);actions.append(member);
+ const buyer=document.createElement('a');buyer.className='btn btn-primary du-hub-enquire';buyer.id='du-hub-buyer-link';actions.prepend(buyer);
+ member.classList.add('du-hub-member-link');
+ const plans={
+ athlete:{cta:'Explore school athlete experience',url:sample,context:'Learn your event · Practise with purpose',tiles:[
+ ['week','My training week','See the assigned training week and what to practise next.','Explore sample sessions',family],
+ ['book','Event learning','Understand technique through specialist event learning and practical cues.','Explore the public toolkit library',sample],
+ ['video','Coach Du demonstrations','See how movement guidance supports the assigned exercises. The full demonstration library is available through eligible programmes.','Explore how demonstrations work',family],
+ ['list','Quick View','Review a sample movement sequence in one place.','Try the public workout preview',family],
+ ['print','Copy / print','Where enabled, use a workout sheet away from the screen.','View printable sample',print],
+ ['review','Athlete check-in','Review readiness and provide feedback where your programme supports it.','Explore sample check-in',family]]},
+ coach:{cta:'Enquire about coach access',url:'/school-services/request/?role=School%20coach&plan=unsure',context:'Plan. Deliver. Review.',tiles:[
+ ['week','Present workout','Guide your group through a session, movement by movement.','Try the illustrative workout flow',family],
+ ['list','Quick View','Review the exercises and teaching cues together before delivery.','Explore a sample workout',family],
+ ['print','Copy / print','Take an eligible training sheet to the field or share a public example with colleagues.','View printable sample',print],
+ ['video','Video demos by Coach Du','Current exercise demonstrations are led by Coach Du; selected specialist contributions may be added over time.','Explore the learning experience',sample],
+ ['book','Coaching toolkits','Explore event learning, technical cues and practical progression.','Explore specialist toolkits',sample],
+ ['people','Athlete review','Bring consistency to group delivery and review development within the agreed programme.','Explore coaching solutions','/school-services/coaches/']]},
+ parent:{cta:'Enquire about parent access',url:'/enquire/?service=Digital%20coaching%20%26%20Performance%20Hub%20access#athlete',context:'Understand the plan · Support development',tiles:[
+ ['week','Training week','See the structure of your athlete’s programme and the purpose behind each session.','Explore a family training example',family],
+ ['video','Coach Du demonstrations','Follow exercise guidance with demonstrations led by Coach Du.','Explore a guided workout',family],
+ ['review','Progress review','Understand what is being reviewed, without invented performance claims.','Explore a sample progress view',family],
+ ['people','Athlete check-in','Support feedback and readiness check-ins where available.','Explore sample check-in',family],
+ ['phone','Review on the go','Review the programme on a phone, tablet or laptop.','Open the family preview',family],
+ ['book','Development options','Choose a programme that fits your athlete’s needs.','Explore parent and athlete options','/private-athlete-development/']]},
+ private:{cta:'Enquire about private coaching',url:'/enquire/?service=Personalised%20training%20programmes%20%26%20progression#athlete',context:'Your goals · Your development pathway',tiles:[
+ ['week','My training week','Explore the structure of an individual programme.','View a sample training week',family],
+ ['book','Specialist toolkits','Learn the event-specific principles that support your training.','Explore public toolkits',sample],
+ ['video','Coach Du demonstrations','Review the movement guidance that supports your programme.','Explore a guided workout',family],
+ ['list','Guided workouts','Move between exercises or review the whole session with Quick View.','Try the public session preview',family],
+ ['print','Copy / print','Eligible programmes can provide workout sheets for review away from the screen.','View printable sample',print],
+ ['review','Coaching feedback','Feedback and reviews follow the scope of your agreed plan.','Explore private coaching options','/private-athlete-development/']]},
+ director:{cta:'Enquire about school development',url:'/school-services/request/?role=Sports%20director&plan=unsure',context:'Enable your coaches · Build department capability',tiles:[
+ ['book','Coach resources','Equip coaches with specialist educational resources and practical teaching cues.','Explore the coaching experience',sample],
+ ['people','Coach-led delivery','Support consistent group delivery without replacing your existing coaches.','Explore school development','/school-services/directors/'],
+ ['list','Licence options','Compare access options for your school or department.','Compare licences','/school-services/licences/?role=Sports%20director'],
+ ['review','Agreed reviews','Confirm the support and review cadence that fits your department.','Explore school development','/school-services/directors/']]}
+ };
+ const context=document.createElement('p');context.className='du-hub-screen-context';panel.querySelector('#du-hub-screen-title').after(context);
+ const roleTabs=[...hub.querySelectorAll('[data-premium-role]')];
+ function syncRole(){
+   const key=roleTabs.find(t=>t.getAttribute('aria-selected')==='true')?.dataset.premiumRole||'athlete', plan=plans[key];
+   if(!plan)return;
+   buyer.href=plan.url;buyer.textContent=plan.cta+' ↗';
+   member.classList.toggle('du-hub-director-link',key==='director');
+   context.textContent=plan.context;
+   function choose(index){
+     const tile=plan.tiles[index];
+     [...grid.querySelectorAll('button')].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+     const desc=document.createElement('p');desc.textContent=tile[2];
+     const link=document.createElement('a');link.href=tile[4];link.textContent=tile[3]+' ↗';
+     detail.replaceChildren(desc,link);
+   }
+   grid.replaceChildren(...plan.tiles.map(([glyph,label],index)=>{
+     const button=document.createElement('button');button.type='button';button.className='du-hub-feature';button.setAttribute('aria-pressed','false');
+     const title=document.createElement('strong');title.textContent=label;
+     button.innerHTML=icon(glyph);button.append(title);button.addEventListener('click',()=>choose(index));return button;
+   }));
+   choose(0);
+ }
+ roleTabs.forEach(tab=>{tab.addEventListener('click',syncRole);tab.addEventListener('keydown',event=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(event.key))syncRole();});});
+ syncRole();
+
 
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  function reset(element){element.style.removeProperty('--du-rx');element.style.removeProperty('--du-ry')}
