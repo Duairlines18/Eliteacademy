@@ -1,6 +1,6 @@
 // Read-only, QA-only API. No toolkit material is sent before the identity gate.
 const allowedOrigins=new Set(['https://duairlineseliteacademy.com','https://www.duairlineseliteacademy.com']);
-export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1,loadSprintV225,loadPerformanceTools}){
+export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV22,loadLongJumpV22,loadPlyometricsV1,loadSprintV225,loadSprintV227,loadPerformanceTools}){
  return async request=>{
   const origin=request.headers.get('origin')||'';
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -41,10 +41,12 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
     return reply(200,{role,version:'1.0.0',event,draftPreview:true});
    }
    if(body?.action==='sprint_candidate'){
-    if(typeof loadSprintV225!=='function')return reply(503,{error:'Sprint candidate unavailable.'});
-    const event=await loadSprintV225(role);
-    if(event?.id!=='100'||event.role!==role||event.sprintVersion!=='2.2.5')return reply(503,{error:'Sprint candidate unavailable.'});
-    return reply(200,{role,version:'2.2.5',event,draftPreview:true});
+    const latest=typeof loadSprintV227==='function';const load=latest?loadSprintV227:loadSprintV225;const version=latest?'2.2.7':'2.2.5';
+    if(typeof load!=='function')return reply(503,{error:'Sprint candidate unavailable.'});
+    const event=await load(role);
+    if(event?.id!=='100'||event.role!==role||event.sprintVersion!==version)return reply(503,{error:'Sprint candidate unavailable.'});
+    let performanceTools;if(latest&&typeof loadPerformanceTools==='function'){try{const p=await loadPerformanceTools();if(p?.version==='1.5.0')performanceTools=p;}catch{}}
+    return reply(200,{role,version,event,draftPreview:true,...(performanceTools?{performanceTools}:{})});
    }
    const selected=events[role];
    if(!Array.isArray(selected)||selected.length!==5)return reply(503,{error:'Preview unavailable.'});
@@ -59,6 +61,10 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
     preview=[...selected.map(e=>['100','200'].includes(e.id)?projection(e.id):e),projection('PLYO')];
    }
    // Only the founder-verified draft action may retrieve the exact new edition.
+   let sprintCandidateUnavailable=false;
+   if(body?.action==='draft_catalogue'&&typeof loadSprintV227==='function'){
+    try{const sprint=await loadSprintV227(role);if(sprint?.id!=='100'||sprint.role!==role||sprint.sprintVersion!=='2.2.7')throw Error('Candidate unavailable');preview=preview.map(event=>event.id==='100'?sprint:event);}catch{sprintCandidateUnavailable=true;}
+   }
    let tjCandidateUnavailable=false;
    if(body?.action==='draft_catalogue'&&typeof loadTripleJumpV22==='function'){
     try{const tj=await loadTripleJumpV22(role);
@@ -85,7 +91,7 @@ export function makeQaApi({verify,events,phasePhotos,loadDrafts,loadTripleJumpV2
    if(body?.action==='draft_catalogue'&&typeof loadPerformanceTools==='function'){
     try{const candidate=await loadPerformanceTools();if(candidate?.version==='1.5.0')performanceTools=candidate;}catch{/* optional candidate must not break existing preview */}
    }
-   return reply(200,{role,version:'2.1.0',events:projected,...(performanceTools?{performanceTools}:{}),...(body?.action==='draft_catalogue'?{draftPreview:true,...(tjCandidateUnavailable?{tjCandidateUnavailable:true}:{}),...(ljCandidateUnavailable?{ljCandidateUnavailable:true}:{}),...(plyoCandidateUnavailable?{plyoCandidateUnavailable:true}:{})}:{})});
+   return reply(200,{role,version:'2.1.0',events:projected,...(performanceTools?{performanceTools}:{}),...(body?.action==='draft_catalogue'?{draftPreview:true,...(sprintCandidateUnavailable?{sprintCandidateUnavailable:true}:{}),...(tjCandidateUnavailable?{tjCandidateUnavailable:true}:{}),...(ljCandidateUnavailable?{ljCandidateUnavailable:true}:{}),...(plyoCandidateUnavailable?{plyoCandidateUnavailable:true}:{})}:{})});
   }catch{return reply(503,{error:'Preview unavailable.'})}
  };
 }
