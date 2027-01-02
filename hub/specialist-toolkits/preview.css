@@ -168,3 +168,12 @@ body[data-founder-toolkit] .du-tool-check input{display:inline-block;width:20px!
 .du-tool-export{border-top:1px solid var(--line);margin:6px 0}.du-tool-export summary{font-size:.78rem}.du-tool-plain{font: .78rem/1.5 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
 .du-tool-error{border-inline-start:3px solid var(--lesson-accent,var(--gold-soft));padding:8px}.du-tool-notice{display:block;margin-top:12px}
 @media(max-width:350px){.du-tool-launchers,.du-tool-form{grid-template-columns:1fr}.du-marker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Founder-approved selected marker, linked to the runway illustration. */
+body[data-founder-toolkit] .du-marker-button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;padding:7px 4px;min-width:0;text-align:center;background:var(--lesson-tint,var(--green-2));border-radius:10px}
+.du-marker-button small{font-size:.72rem}.du-marker-button strong{font-size:.9rem}
+body[data-founder-toolkit] .du-marker-button[aria-pressed=true]{background:var(--lesson-accent,var(--gold-soft));color:var(--lesson-surface,#fff);border-color:var(--lesson-accent,var(--gold-soft))}
+body[data-founder-toolkit] .du-marker-button[aria-pressed=true] small{color:inherit}
+.du-cone-detail{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--lesson-tint,var(--green-2))}
+.du-cone-detail h4{margin:0 0 4px}.du-cone-detail p{font-size:.84rem;margin:4px 0}
+.du-tool-notice{margin:10px 0}
